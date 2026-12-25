@@ -219,6 +219,15 @@ def test_wire_pads_wider_than_long_meet_the_rule(tmp_path):
     assert 'pad 1' in found(project.WireSmd(margin=2.0, lap=2, end=0.95, min_len=2.0))[0][1]
 
 
+def test_a_flipped_copy_is_read_on_the_side_it_was_drawn_on():
+    """kh fp compare: a part on the bottom has its layers swapped, both ways: a thermal via with
+    copper on both sides is the library's via still."""
+    from kicad_harness.pcb._shared.footprint import other_side
+    drawn = ['F.Cu', 'F.Mask', 'B.Cu', 'In1.Cu', '*.Cu']
+    assert [other_side(x) for x in drawn] == ['B.Cu', 'B.Mask', 'F.Cu', 'In1.Cu', '*.Cu']
+    assert [other_side(other_side(x)) for x in drawn] == drawn
+
+
 def test_wire_pads_hole_and_limits(tmp_path):
     from kicad_harness.footprint import wire_pads
     info = wire_pads(3, 26, out=str(tmp_path), **KW)

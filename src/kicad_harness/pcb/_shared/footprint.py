@@ -329,13 +329,20 @@ def ep_coverage(fp):
 
 
 # ------------------------------------------------------------------ board copies
+def other_side(layer):
+    """The layer a flipped footprint's `layer` was drawn on: B.Mask for F.Mask and the other
+    way round, a layer of neither side as it is.  A thermal via has pads on both."""
+    side, dot, name = layer.partition('.')
+    return {'F': 'B', 'B': 'F'}.get(side, side) + dot + name
+
+
 def pad_sig(fp, sx=1, sy=1):
     """Pads as comparable tuples; sx/sy mirror the positions, and B.* layers read as F.*,
     so a footprint flipped to the bottom compares with its library copy."""
     def layers(p):
         names = {fp.GetBoard().GetLayerName(l) if fp.GetBoard() else P.LayerName(l)
                  for l in p.GetLayerSet().Seq()}
-        return tuple(sorted(n.replace('B.', 'F.', 1) if fp.IsFlipped() else n for n in names))
+        return tuple(sorted(other_side(n) if fp.IsFlipped() else n for n in names))
     return sorted((p.GetNumber(), round(sx * P.ToMM(p.GetFPRelativePosition().x), 3) + 0,
                    round(sy * P.ToMM(p.GetFPRelativePosition().y), 3) + 0,
                    round(P.ToMM(p.GetSize(P.F_Cu).x), 3), round(P.ToMM(p.GetSize(P.F_Cu).y), 3),
