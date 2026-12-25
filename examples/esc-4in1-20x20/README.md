@@ -10,7 +10,7 @@ to object to. A fault here can start a fire or drop an aircraft on somebody. Hav
 before you order it. Start it on a supply with a current limit, without propellers.
 
 ## State
-`kh review --through fab`: all six stages pass with no errors and nothing waived. 89 warnings are left;
+`kh review --through fab`: all six stages pass with no errors and nothing waived. 85 warnings are left;
 the reasons are below. Without the PDFs in `datasheets/`, `kh check` warns that they are missing (P1).
 
 `fab/` has the Gerbers, BOM and placement file, with LCSC part numbers. **`U102`, `U202`, `U302` and
@@ -85,7 +85,7 @@ There is none for this pin map yet. Each MCU is an STM32G071GBU6 on its internal
   and 146 parts in all on the bottom. The bridges and the pours need the top. Don't flex the board.
 - **L3**: the current amplifier is close to two channels. They are on the other side, behind the planes, and
   the output has a 1.6 kHz filter.
-- **L8, M1, 9 times**: no room for 177 reference names; they are on the fabrication layer. Four pin-1 marks are
+- **L8, five times**: no room for 177 reference names; they are on the fabrication layer. Four pin-1 marks are
   clipped by a pad.
 - **R4, R5, R6, 8 times**: telemetry and motor signals with more than two vias, small ground pieces on one via, no
   stitching along the motor pads, one neck in the ground planes at a corner, tracks that leave a pad at

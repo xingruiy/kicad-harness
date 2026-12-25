@@ -9,7 +9,7 @@ parts on top. No hand edits in KiCad, and nobody was asked anything on the way.
 object to. Have it reviewed before you order it.
 
 ## State
-`kh review --through fab`: all six stages pass with no errors and nothing waived. Nine warnings are
+`kh review --through fab`: all six stages pass with no errors and nothing waived. Five warnings are
 left, so `--strict` fails; the reasons are below. Without the PDFs in `datasheets/`, `kh check` warns
 that they are missing (P1): download them from the links below, with the part number in the file's
 name. The review's evidence stays on the computer that made it, so it is copied here.
@@ -34,8 +34,8 @@ or not driven, and the same line puts the transceiver in standby.
 - Vias under the MCU have 0.5 mm pads, not the preferred 0.6: a 0.2 mm track fits between them.
 
 ## Warnings left
-- **R2, eight times**: CAN_TX, CAN_RX and CAN_STB, and the two crystal lines, run closer than three
-  widths for 1 to 4 mm where they leave pins 0.5 mm apart. They spread as soon as there is room.
+- **R2, four times**: CAN_TX, CAN_RX and CAN_STB run closer than three widths for 1 to 4 mm where they
+  leave pins 0.5 mm apart. They spread as soon as there is room.
 - **R4**: CAN_STB has three vias. It serves both sides of the transceiver, and is a slow line.
 
 ## Limits

@@ -11,7 +11,7 @@ to object to. A fault in a flight controller drops an aircraft on somebody. Have
 before you order it, and test it without propellers.
 
 ## State
-`kh review --through fab`: all six stages pass with no errors and nothing waived. 38 warnings are left;
+`kh review --through fab`: all six stages pass with no errors and nothing waived. 36 warnings are left;
 the reasons are below. Without the PDFs in `datasheets/`, `kh check` warns that they are missing (P1).
 
 `fab/` has the Gerbers, BOM and placement file, with LCSC part numbers. **`U1` is left out**: no listing
@@ -86,7 +86,7 @@ For USB DFU bridge the two pads marked BOOT while the board gets power.
 - **R5, twice**: narrow necks in the ground fill of In2, between signals. The planes are In1 and In4.
 - **R6, four times**: 33 pieces of ground fill hang on one via or none, 24 tracks leave a pad at a
   corner, and `C10`'s two tracks differ in width.
-- **R7, M1**: a 0.4 mm stub of 3.3 V beside `C13`, and the clipped mark again.
+- **R7**: a 0.4 mm stub of 3.3 V beside `C13`.
 
 ## Limits
 - **5 V**: 1 A continuous, 1.5 A peak, for everything on `J3`, `J4`, `J6` and `J7` and the board itself. At
