@@ -127,6 +127,7 @@ class Build:
         if not NAME.fullmatch(self.name):
             raise TargetError(f'{self.name!r} is no project name: give one with --name')
         self._sch = self._drawn = self._spec = None
+        self._erc = []
         self._verified, self._shorts = False, []
         config = os.path.join(self.folder, CONFIG)
         if self._own:
@@ -217,9 +218,30 @@ class Build:
         if self._sch is None:
             raise BuildFailed(self.stage, 'nothing drawn: start with ctx.schematic()')
         self._sch.save()
+        self._exclude_erc()
         self._gate(self.folder, BEFORE_LAYOUT)
         self._drawn = self._digest()
         return export(self._file('.kicad_sch'))
+
+    def exclude_erc(self, type, refs, comment, match=''):
+        """Accept an ERC violation on purpose (rule S3), as `kh sch exclude` does: its type
+        ('pin_to_pin'), every reference it names, and why.  match: text in its description.
+        connect() writes it into the project's ERC exclusions, where KiCad shows the comment,
+        and fails when nothing matches or KiCad still reports it."""
+        if not comment.strip():
+            raise ValueError(f'exclude_erc({type!r}): say in `comment` why it is accepted')
+        self._erc.append(dict(type=type, refs=list(refs), comment=comment, match=match))
+        self._drawn = None
+
+    def _exclude_erc(self):
+        from .schematic import exclude_erc
+        for rule in self._erc:
+            keys, missed = exclude_erc(self._file('.kicad_sch'), [rule])
+            what = f"{rule['type']} at {', '.join(rule['refs'])}"
+            if missed:
+                self._fail('KiCad still reports an excluded ERC violation', missed)
+            if not keys:
+                self._fail('exclude_erc() matches nothing', [f'{what}: no such ERC violation'])
 
     def _digest(self):
         h = hashlib.sha256()

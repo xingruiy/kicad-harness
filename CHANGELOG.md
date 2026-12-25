@@ -7,7 +7,8 @@ First release, for KiCad 11.
 - **Projects.** The KiCad files and one `kicad-harness.toml` are the whole project. `kh init` makes
   an empty one, or adds the settings file to a KiCad project you already have.
 - **`kh build`** makes a new project from one Python program: schematic, libraries, placement and
-  routing. It is checked at each step, and written only when it passes.
+  routing. It is checked at each step, and written only when it passes. `ctx.exclude_erc()` accepts
+  an ERC violation on purpose, with its reason.
 - **`kh edit` and `kh pcb sync`** change an existing project. A change is previewed, compared with
   the project as it was, and written whole or not at all; the next run takes back a crashed one.
   Close the project in KiCad first: live edits of an open board are not enabled.

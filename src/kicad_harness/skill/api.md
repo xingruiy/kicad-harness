@@ -121,6 +121,8 @@ it: the KiCad files and `kicad-harness.toml` are the source afterwards. Paths gi
   exists. Never move or edit what is there.
 - `ctx.schematic(title)` returns a `Schematic` (below). `ctx.connect()` saves it, runs the S and F
   checks and returns (nets, parts) as `schematic.export()` does.
+- `ctx.exclude_erc('pin_to_pin', ['U3'], 'both VCAP pins share one net', match='VCAP')`, before
+  `ctx.connect()`: an ERC violation accepted on purpose, with its reason (S3).
 - `ctx.place(hook=None, **data)`: "Placement data" below, as arguments. Heat, noise and net
   currents go in `[intent]`. `hook(ctx)` adds graphics and rule areas, no copper.
 - `ctx.route(hook)` runs the L checks, then calls `hook(c)` with the route hook's context

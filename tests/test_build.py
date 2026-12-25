@@ -152,3 +152,32 @@ def test_a_fault_stops_the_build_at_its_step(tmp_path, old, new, stage, problem)
     assert (code, result['stage']) == (1, stage), result
     assert any(problem in p for p in result['problems']), result
     assert list(tmp_path.iterdir()) == []
+
+
+TIED = """
+from kicad_harness.symbol import Pin, ic
+
+
+def build(ctx):
+    ctx.settings('[project.bom]\\nrequire_datasheet = false\\n')
+    pins = [Pin('1', 'VCAP', 'power_out'), Pin('2', 'VCAP', 'power_out')]
+    ctx.symbols('demo', ic('CORE', left=pins))
+    sheet = ctx.schematic('Tied').root
+    u = sheet.place('demo:CORE', (101.6, 76.2), ref='U1',
+                    footprint='Package_TO_SOT_SMD:SOT-23')
+    sheet.wire(u.pins['1'], u.pins['2'])
+    ctx.exclude_erc('pin_to_pin', ['U1'], 'the datasheet ties them', match=MATCH)
+    ctx.connect()
+"""
+
+
+@pytest.mark.parametrize('match, problem', [('VCAP', None), ('VREF', 'no such ERC violation')])
+def test_an_erc_violation_is_excluded_with_its_reason(tmp_path, match, problem):
+    """Two outputs of one part on one net: excluded, the schematic no longer fails for them."""
+    program = TIED.replace('MATCH', repr(match))
+    code, result = kh_build(tmp_path / 'demo', program)
+    assert code == 1, result                    # it makes no board, so nothing is published
+    if problem:
+        assert any(problem in p for p in result['problems']), result
+    else:
+        assert not any('pin_to_pin' in p for p in result['problems']), result
