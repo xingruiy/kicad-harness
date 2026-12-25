@@ -181,3 +181,28 @@ def test_an_erc_violation_is_excluded_with_its_reason(tmp_path, match, problem):
         assert any(problem in p for p in result['problems']), result
     else:
         assert not any('pin_to_pin' in p for p in result['problems']), result
+
+
+HOLE = """
+def build(ctx):
+    ctx.settings('[project.bom]\\nrequire_datasheet = false\\n\\n'
+                 '[intent]\\ngroups = []\\nzones = []\\n'
+                 '[intent.thermal]\\nhot = []\\n')
+    sheet = ctx.schematic('Hole').root
+    sheet.place('Mechanical:MountingHole', (50.8, 50.8), ref='H1',
+                footprint='MountingHole:MountingHole_3.2mm_M3')
+    for i, x in enumerate((76.2, 101.6), 1):
+        sheet.resistor((x, 76.2), '1k', '1/16W 1%', ref=f'R{i}')
+    sheet.wire((76.2, 72.39), (101.6, 72.39))
+    sheet.wire((76.2, 80.01), (101.6, 80.01))
+    ctx.connect()
+    ctx.place(layers=2, outline={'size': [30, 20]}, fixed={
+        'H1': {'at': [6, 6]}, 'R1': {'at': [20, 10]}, 'R2': {'at': [8.6, 6], 'side': 'bot'}})
+"""
+
+
+def test_a_screw_keeps_both_sides_clear(tmp_path):
+    """A MountingHole footprint on top: no part under its washer on the bottom either."""
+    code, result = kh_build(tmp_path / 'demo', HOLE)
+    assert (code, result['stage']) == (1, 'placement'), result
+    assert 'R2 (fixed)' in result['message'] and 'H1 keepout' in result['message'], result

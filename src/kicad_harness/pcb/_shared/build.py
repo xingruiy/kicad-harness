@@ -108,7 +108,9 @@ def arrange(spec, parts, pinnet, poly, holes, others, locked, kept):
     for ref, f in spec.fixed.items():
         p = parts[ref]
         far = other(p.pos[3])
-        if f.far_side == 'courtyard' or (f.far_side == 'auto' and ref in spec.via_ics):
+        # a via IC's vias, and what a screw's head and washer cover, take the whole courtyard
+        whole = ref in spec.via_ics or getattr(p, 'mounting', False)
+        if f.far_side == 'courtyard' or (f.far_side == 'auto' and whole):
             owned.append((ref, far, p.box()))
         elif f.far_side == 'auto':
             owned += [(ref, far, b) for b in p.through_keepouts()]

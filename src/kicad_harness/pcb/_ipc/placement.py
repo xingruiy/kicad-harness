@@ -77,6 +77,7 @@ class Part(BasePart):
     def __init__(self, fp, origin):
         super().__init__(fp.GetReference(), fp, origin)
         self.start = common.where_it_stands(self)
+        self.mounting = fp.raw.definition.id.name.startswith("MountingHole")
         lid = L.BL_B_CrtYd if fp.IsFlipped() else L.BL_F_CrtYd
         # IPC reports the outline's centerline. KiCad's own courtyard includes
         # half the outline stroke and 0.02 mm polygon tolerance.

@@ -109,8 +109,8 @@ class Fixed(Strict):
     far_side: Literal['auto', 'courtyard', 'none'] = Field(
         'auto', description='what it blocks on the other side: auto = its pads that reach'
         ' it (through-hole, plated or not, and SMD pads on the far copper, as on a'
-        ' double-sided wire pad), and its courtyard if it is a via IC; courtyard = the whole'
-        ' courtyard')
+        ' double-sided wire pad), and its courtyard if it is a via IC or a mounting hole;'
+        ' courtyard = the whole courtyard')
 
 
 class Member(Strict):
