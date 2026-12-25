@@ -187,7 +187,8 @@ def wire_pads(ctx):
                             f'for {awg} AWG', ''))
                 break
         for p in pads:
-            if p.type == 'smd' and (min(p.w, p.h) < sw - 1e-3 or max(p.w, p.h) < sl - 1e-3):
+            if p.type == 'smd' and (min(p.w, p.h) < min(sw, sl) - 1e-3
+                                    or max(p.w, p.h) < max(sw, sl) - 1e-3):
                 out.append(('warning', f'{name}: pad {p.num} {p.w} x {p.h} mm < {sw} x {sl} '
                             f'mm for {awg} AWG', ''))
                 break

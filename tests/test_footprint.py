@@ -198,6 +198,27 @@ def test_wire_pads_take_the_projects_size(tmp_path):
         assert [(p.w, p.h) for p in read_footprint(info['path']).pads] == [(0.55, 1.3)]
 
 
+def test_wire_pads_wider_than_long_meet_the_rule(tmp_path):
+    """F3 holds a surface pad to the size fab.wire_smd gives, whichever side is the longer."""
+    from types import SimpleNamespace
+
+    from kicad_harness import project
+    from kicad_harness.footprint import wire_pads
+    from kicad_harness.rules import checks
+    wide = project.WireSmd(margin=1.45, lap=2, end=0.95, min_len=2.0)
+    info = wire_pads(3, 18, mount='surface', pitch=7.3, smd=wide, out=str(tmp_path), **KW)
+    made = read_footprint(info['path'])
+    assert made.pads[0].w > made.pads[0].h
+
+    def found(smd):
+        ctx = SimpleNamespace(cfg=SimpleNamespace(fab=project.Fab(wire_smd=smd)),
+                              project_footprints={'t:WirePads_1x03_SMD_18AWG': made},
+                              p=SimpleNamespace(board=str(tmp_path / 'none.kicad_pcb')))
+        return checks.wire_pads(ctx)
+    assert found(wide) == []
+    assert 'pad 1' in found(project.WireSmd(margin=2.0, lap=2, end=0.95, min_len=2.0))[0][1]
+
+
 def test_wire_pads_hole_and_limits(tmp_path):
     from kicad_harness.footprint import wire_pads
     info = wire_pads(3, 26, out=str(tmp_path), **KW)
