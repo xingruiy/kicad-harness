@@ -1,5 +1,6 @@
 """Design checks and helpers for manufacturing."""
 import os
+from collections import Counter
 
 from ..sexpr import find, find_all
 from .board import (
@@ -14,10 +15,26 @@ from .common import (
 
 # ------------------------------------------------------------------ manufacturing
 def drc_final(ctx):
-    """M1: DRC with zones refilled: nothing at all, nothing unrouted."""
-    out = summarize(v for v in drc_items(ctx.drc_filled) if not v.get('excluded'))
-    out += drc_coverage(ctx.drc_filled)
+    """M1: DRC with zones refilled: nothing at all, nothing unrouted.  What the routing checks
+    of the same run find on the board as saved (R7, and L2 and L8 for theirs) is not said
+    again: only what the refill adds."""
+    found, coverage = list(drc_items(ctx.drc_filled)), drc_coverage(ctx.drc_filled)
     n = len(ctx.drc_filled.get('unconnected_items', []))
+    if ctx.stages is None or 'routing' in ctx.stages:
+        from .checks import file_uuids, violation
+        known = file_uuids(ctx.p)
+        said = Counter(violation('drc', v, known=known) for v in drc_items(ctx.drc))
+        new = []
+        for v in found:
+            key = violation('drc', v, known=known)
+            if said[key]:
+                said[key] -= 1
+            else:
+                new.append(v)
+        found = new
+        coverage = [c for c in coverage if c not in drc_coverage(ctx.drc)]
+        n = n if n > len(ctx.drc.get('unconnected_items', [])) else 0
+    out = summarize(v for v in found if not v.get('excluded')) + coverage
     if n:
         out.append(('error', f'{n} unrouted connections', ''))
     return out
