@@ -1,0 +1,10 @@
+(fp_lib_table
+	(version 7)
+	(lib
+		(name "fc_h743_mini")
+		(type "KiCad")
+		(uri "${KIPRJMOD}/library/fc_h743_mini.pretty")
+		(options "")
+		(descr "")
+	)
+)

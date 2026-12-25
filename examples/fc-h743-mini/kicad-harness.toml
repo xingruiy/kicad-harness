@@ -1,0 +1,224 @@
+[project]
+name = "fc_h743_mini"
+schema_version = 1
+
+[project.fab]
+house = "jlcpcb"
+exclude = ["U1"]  # not found at LCSC with this suffix: order from another distributor and fit by hand
+
+[intent.placement]
+edge_mm = 1.0
+overhang = ["TP1", "TP3", "TP5", "TP6", "TP7", "TP8", "TP10"]
+
+[intent.thermal]
+hot = ["U1", "U2"]
+
+[intent.noise]
+sensitive = ["U8", "U9"]
+
+[[intent.groups]]
+name = "U1 buck"
+anchor = "U1"
+members = [
+    {ref = "C4", near = ["U1.6"]},
+    {ref = "L1", near = ["U1.5"], max_distance_mm = 3},
+    {ref = "C1", near = ["U1.3"]},
+    {ref = "C3", near = ["U1.3"]},
+    {ref = "R3", near = ["U1.1"]},
+    {ref = "R4", near = ["U1.1"]},
+    {ref = "R1", near = ["U1.2"], max_distance_mm = 3},
+    {ref = "R2", near = ["U1.2"], max_distance_mm = 3},
+    {ref = "C2", near = ["U1.3"], max_distance_mm = 10},
+    {ref = "C5", near = ["L1.2"], max_distance_mm = 5},
+    {ref = "C6", near = ["L1.2"], max_distance_mm = 6},
+    {ref = "C7", near = ["L1.2"], max_distance_mm = 8},
+    {ref = "D2", near = ["L1.2"], max_distance_mm = 10},
+    {ref = "D3", near = ["D2.1"], max_distance_mm = 10},
+    {ref = "D1", near = ["J2.1"], max_distance_mm = 3},
+]
+
+[[intent.groups]]
+name = "U2 3V3"
+anchor = "U2"
+members = [
+    {ref = "C8", near = ["U2.6"], max_distance_mm = 3},
+    {ref = "C9", near = ["U2.1"], max_distance_mm = 4},
+]
+
+[[intent.groups]]
+name = "U3 sensor supply"
+anchor = "U3"
+members = [
+    {ref = "C10", near = ["U3.1"]},
+    {ref = "C11", near = ["U3.5"]},
+]
+
+[[intent.groups]]
+name = "U7 MCU"
+anchor = "U7"
+members = [
+    {ref = "Y1", near = ["U7.C1"], max_distance_mm = 5},
+    {ref = "C27", near = ["Y1.1"]},
+    {ref = "C28", near = ["Y1.3"]},
+    {ref = "C25", near = ["U7.E7"]},
+    {ref = "C26", near = ["U7.F8"]},
+    {ref = "C16", near = ["U7.D2"]},
+    {ref = "C17", near = ["U7.F5"]},
+    {ref = "C18", near = ["U7.K1"]},
+    {ref = "C19", near = ["U7.F6"]},
+    {ref = "C20", near = ["U7.F4"]},
+    {ref = "C21", near = ["U7.B2"]},
+    {ref = "C23", near = ["U7.H1"]},
+    {ref = "C24", near = ["U7.F6"], max_distance_mm = 3},
+    {ref = "C22", near = ["U7.F4"], max_distance_mm = 10},
+    {ref = "C29", near = ["U7.E1"], max_distance_mm = 4},
+    {ref = "R6", near = ["U7.F1"], max_distance_mm = 8},
+    {ref = "C12", near = ["R6.1"], max_distance_mm = 4},
+    {ref = "R5", near = ["R6.1"], max_distance_mm = 4},
+]
+
+[[intent.groups]]
+name = "U4 USB"
+anchor = "U4"
+members = [
+    {ref = "R7", near = ["J1.A5"], max_distance_mm = 10},
+    {ref = "R8", near = ["J1.B5"], max_distance_mm = 10},
+    {ref = "R9", near = ["J1.A4"], max_distance_mm = 12},
+    {ref = "R10", near = ["R9.2"], max_distance_mm = 3},
+]
+
+[[intent.groups]]
+name = "U5 CAN"
+anchor = "U5"
+members = [
+    {ref = "C13", near = ["U5.3"]},
+    {ref = "R11", near = ["U5.7"], max_distance_mm = 5},
+]
+
+[[intent.groups]]
+name = "U6 flash"
+anchor = "U6"
+members = [
+    {ref = "C15", near = ["U6.8"]},
+    {ref = "R16", near = ["U6.1"], max_distance_mm = 10},
+]
+
+[[intent.groups]]
+name = "U8 IMU"
+anchor = "U8"
+members = [
+    {ref = "C30", near = ["U8.8"]},
+    {ref = "C32", near = ["U8.5"]},
+    {ref = "C31", near = ["U8.8"], max_distance_mm = 3},
+    {ref = "R19", near = ["U8.12"], max_distance_mm = 10},
+]
+
+[[intent.groups]]
+name = "U9 barometer"
+anchor = "U9"
+members = [
+    {ref = "C33", near = ["U9.8"]},
+    {ref = "C34", near = ["U9.6"]},
+    {ref = "R20", near = ["U9.4"], max_distance_mm = 12},
+    {ref = "R21", near = ["U9.3"], max_distance_mm = 12},
+]
+
+[[intent.groups]]
+name = "Q1 buzzer"
+anchor = "Q1"
+members = [
+    {ref = "R15", near = ["Q1.1"], max_distance_mm = 8},
+]
+
+[[intent.groups]]
+name = "Boot pads"
+anchor = "TP8"
+members = [
+    {ref = "R12", near = ["TP8.1"], max_distance_mm = 6},
+]
+
+[[intent.groups]]
+name = "GPS bus"
+anchor = "J3"
+members = [
+    {ref = "R17", near = ["J3.4"], max_distance_mm = 12},
+    {ref = "R18", near = ["J3.5"], max_distance_mm = 12},
+]
+
+[[intent.groups]]
+name = "Status LEDs"
+anchor = "D4"
+members = [
+    {ref = "R13", near = ["D4.2"], max_distance_mm = 3},
+    {ref = "D5", support = false},
+    {ref = "R14", near = ["D5.2"], max_distance_mm = 3},
+]
+
+[[intent.zones]]
+name = "Power"
+kind = "switching"
+groups = ["U1 buck", "U2 3V3"]
+
+[[intent.zones]]
+name = "Digital"
+kind = "digital"
+groups = ["U7 MCU", "U5 CAN", "Q1 buzzer"]
+
+[[intent.zones]]
+name = "Sensors"
+kind = "analog"
+groups = ["U8 IMU", "U9 barometer"]
+
+[[intent.zones]]
+name = "Interfaces"
+kind = "io"
+groups = ["U3 sensor supply", "U4 USB", "U6 flash", "GPS bus", "Status LEDs", "Boot pads"]
+parts = ["J1", "J2", "J4", "J6", "J7"]
+
+[intent.nets."VBAT"]
+kind = "power"
+current_a = 1.0
+
+[intent.nets."VBUCK"]
+kind = "power"
+current_a = 1.5
+
+[intent.nets."SW"]
+kind = "switching"
+current_a = 2.0
+
+[intent.nets."+5V"]
+kind = "power"
+current_a = 1.5
+
+[intent.nets."VBUS"]
+kind = "power"
+current_a = 1.0
+
+[intent.nets."+3V3"]
+kind = "power"
+current_a = 0.5
+
+[intent.nets."+3V3_SENS"]
+kind = "power"
+current_a = 0.05
+
+[intent.nets."*/USB_D*"]
+kind = "pair"
+max_skew_mm = 3.0  # USB full speed, 12 Mbit/s: 3 mm is 20 ps of an 83 ns bit
+
+[intent.nets."*/D_CONN_*"]
+kind = "pair"
+max_skew_mm = 3.0  # USB full speed, 12 Mbit/s: 3 mm is 20 ps of an 83 ns bit
+
+[intent.nets."*/HSE_*"]
+kind = "clock"
+
+[intent.nets."*/VBAT_SENSE"]
+kind = "analog"
+
+[intent.nets."*/CURR_SENSE"]
+kind = "analog"
+
+[intent.nets."*_SCK"]
+kind = "clock"

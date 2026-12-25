@@ -20,3 +20,8 @@ a screw terminal. 50 × 30 mm, 2 layers.
 
 [USB to isolated RS-485 adapter](../examples/isolated-rs485-adapter/README.md): two grounds, with 8 mm between
 them on every layer, bridged only by an isolated transceiver that also powers the bus side. 70 × 30 mm, 2 layers.
+
+![The H743 mini flight controller, top and bottom](images/fc-h743-mini.jpg)
+
+[H743 mini flight controller](../examples/fc-h743-mini/README.md): an STM32H743 in a BGA, a 60 V buck, IMU,
+barometer, CAN and USB-C for a 20 × 20 mm stack. 30 × 30 mm, 6 layers, parts on both sides.

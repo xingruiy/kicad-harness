@@ -1,0 +1,245 @@
+(kicad_footprint_lib
+	(version 20261031)
+	(generator "kicad-harness")
+	(generator_version "11.0")
+	(footprint "L_Bourns_SRP4020TA"
+		(layer "F.Cu")
+		(descr "Bourns SRP4020TA shielded inductor (SRP4020TA datasheet p.1 recommended layout)")
+		(tags "inductor")
+		(property "Reference" "REF**"
+			(at 0 -3.03 0)
+			(layer "F.SilkS")
+			(uuid "babea1e3-b3cc-55ee-a751-3732217f18de")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Value" "L_Bourns_SRP4020TA"
+			(at 0 3.03 0)
+			(layer "F.Fab")
+			(uuid "64151333-664b-52a7-8dd2-48aa6bda252e")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "71f5003f-8f55-5033-af9e-2ca1b6506510")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "268cc3f2-55e7-5898-a8d5-ddda485c9597")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_line
+			(start -2.335 -2.14)
+			(end 2.335 -2.14)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "5376b564-f957-5028-a2ed-e4554fc0dfec")
+		)
+		(fp_line
+			(start 2.335 -2.14)
+			(end 2.335 -1.46)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "7bcb8f62-676a-5f6d-bb13-3309434fe0fc")
+		)
+		(fp_line
+			(start 2.335 1.46)
+			(end 2.335 2.14)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "6207b75a-b8f0-55c4-8d02-eb8700537ac6")
+		)
+		(fp_line
+			(start -2.335 2.14)
+			(end 2.335 2.14)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "fed9a47c-bcae-5ec2-a250-b9434d1fbea1")
+		)
+		(fp_line
+			(start -2.335 -2.14)
+			(end -2.335 -1.46)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "6350b1ef-49b4-5f5e-a268-49aadc752200")
+		)
+		(fp_line
+			(start -2.335 1.46)
+			(end -2.335 2.14)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "61c151f0-23a5-529e-8d4d-7642d42ae0b6")
+		)
+		(fp_line
+			(start -2.225 -2.03)
+			(end 2.225 -2.03)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "8a325642-80e3-5204-ac54-d0c7c3dc92f3")
+		)
+		(fp_line
+			(start 2.225 -2.03)
+			(end 2.225 2.03)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "acf1e558-c9b1-5cac-834a-b7dd197ae237")
+		)
+		(fp_line
+			(start 2.225 2.03)
+			(end -2.225 2.03)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "6bd7b268-c34f-5ba5-b8d9-af2565f3a697")
+		)
+		(fp_line
+			(start -2.225 2.03)
+			(end -2.225 -2.03)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "99a6bb60-84e1-51f2-9599-56908c581d2a")
+		)
+		(fp_line
+			(start -2.225 -2.03)
+			(end -2.225 -2.03)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "50e4b497-d75b-52ca-ba8b-f268183089f0")
+		)
+		(fp_line
+			(start -2.85 -2.28)
+			(end 2.85 -2.28)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "9c74c716-e056-5201-b78b-c017cad53984")
+		)
+		(fp_line
+			(start 2.85 -2.28)
+			(end 2.85 2.28)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "0cb35704-9794-5d1e-a23f-bb0fb4ed73dc")
+		)
+		(fp_line
+			(start 2.85 2.28)
+			(end -2.85 2.28)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "18beee9b-1cfc-59f2-90ab-05fdaf0c113a")
+		)
+		(fp_line
+			(start -2.85 2.28)
+			(end -2.85 -2.28)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "6aa14731-97ee-5770-9ed2-a67814459ec9")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(uuid "1d3ebefa-f9d4-5eea-a24d-10387ecc71b6")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(pad "1" smd roundrect
+			(at -1.85 0)
+			(size 1.5 2.4)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.0333)
+			(uuid "8e8da5ce-7b1e-5bff-8849-8d488ed855b6")
+		)
+		(pad "2" smd roundrect
+			(at 1.85 0)
+			(size 1.5 2.4)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.0333)
+			(uuid "6d17dceb-cfa4-5093-80bd-f550525a016a")
+		)
+		(embedded_fonts no)
+		(model "${KICAD10_3DMODEL_DIR}/Inductor_SMD.3dshapes/L_Vishay_IHLP-1616.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
+	)
+)

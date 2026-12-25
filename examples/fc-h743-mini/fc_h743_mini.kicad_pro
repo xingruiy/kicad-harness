@@ -1,0 +1,283 @@
+{
+  "board": {
+    "design_settings": {
+      "defaults": {},
+      "rules": {
+        "min_copper_edge_clearance": 0.2,
+        "min_hole_to_hole": 0.2,
+        "min_hole_clearance": 0.2,
+        "min_through_hole_diameter": 0.15,
+        "min_via_diameter": 0.25,
+        "min_via_annular_width": 0.05,
+        "min_track_width": 0.09,
+        "min_clearance": 0.09
+      }
+    }
+  },
+  "meta": {
+    "filename": "fc_h743_mini.kicad_pro",
+    "version": 3
+  },
+  "schematic": {
+    "legacy_lib_dir": "",
+    "legacy_lib_list": [],
+    "top_level_sheets": [
+      {
+        "filename": "fc_h743_mini.kicad_sch",
+        "name": "fc_h743_mini",
+        "uuid": "bfc44a64-4d8c-55fb-9245-bf6c433bf1f2"
+      }
+    ]
+  },
+  "sheets": [
+    [
+      "bfc44a64-4d8c-55fb-9245-bf6c433bf1f2",
+      "Root"
+    ]
+  ],
+  "text_variables": {},
+  "erc": {
+    "erc_exclusions": [
+      [
+        "pin_to_pin|1651000|1625600|587e5628-54e6-554d-a2b4-8d62f84e7be7|17f2e170-fb10-5e87-a5f2-858e1376bece|/bfc44a64-4d8c-55fb-9245-bf6c433bf1f2/db6a1652-e3e2-5cdd-ab35-ee7b675cf6ff|/bfc44a64-4d8c-55fb-9245-bf6c433bf1f2/db6a1652-e3e2-5cdd-ab35-ee7b675cf6ff|/bfc44a64-4d8c-55fb-9245-bf6c433bf1f2/db6a1652-e3e2-5cdd-ab35-ee7b675cf6ff",
+        "VCAP1 and VCAP2 are tied together, as AN4938 section 2.2 asks"
+      ]
+    ]
+  },
+  "net_settings": {
+    "classes": [
+      {
+        "bus_width": 12,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "tuning_profile": "",
+        "wire_width": 6,
+        "name": "Default",
+        "clearance": 0.1,
+        "track_width": 0.127,
+        "via_diameter": 0.4,
+        "via_drill": 0.2,
+        "priority": 2147483647
+      },
+      {
+        "bus_width": 12,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "tuning_profile": "",
+        "wire_width": 6,
+        "name": "Power 2A",
+        "clearance": 0.1,
+        "track_width": 0.8,
+        "via_diameter": 0.4,
+        "via_drill": 0.2,
+        "priority": 1
+      },
+      {
+        "bus_width": 12,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "tuning_profile": "",
+        "wire_width": 6,
+        "name": "Power 1A",
+        "clearance": 0.1,
+        "track_width": 0.4,
+        "via_diameter": 0.4,
+        "via_drill": 0.2,
+        "priority": 2
+      },
+      {
+        "bus_width": 12,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "tuning_profile": "",
+        "wire_width": 6,
+        "name": "Battery",
+        "clearance": 0.15,
+        "track_width": 0.4,
+        "via_diameter": 0.4,
+        "via_drill": 0.2,
+        "priority": 3
+      },
+      {
+        "bus_width": 12,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "tuning_profile": "",
+        "wire_width": 6,
+        "name": "Sensor supply",
+        "clearance": 0.1,
+        "track_width": 0.2,
+        "via_diameter": 0.4,
+        "via_drill": 0.2,
+        "priority": 4
+      },
+      {
+        "bus_width": 12,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "tuning_profile": "",
+        "wire_width": 6,
+        "name": "Ground",
+        "clearance": 0.1,
+        "track_width": 0.8,
+        "via_diameter": 0.4,
+        "via_drill": 0.2,
+        "priority": 5
+      },
+      {
+        "bus_width": 12,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "tuning_profile": "",
+        "wire_width": 6,
+        "name": "Clock",
+        "clearance": 0.1,
+        "track_width": 0.127,
+        "via_diameter": 0.4,
+        "via_drill": 0.2,
+        "priority": 6
+      },
+      {
+        "bus_width": 12,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "tuning_profile": "",
+        "wire_width": 6,
+        "name": "Analog",
+        "clearance": 0.1,
+        "track_width": 0.127,
+        "via_diameter": 0.4,
+        "via_drill": 0.2,
+        "priority": 7
+      },
+      {
+        "bus_width": 12,
+        "diff_pair_gap": 0.15,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.15,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "tuning_profile": "",
+        "wire_width": 6,
+        "name": "USB",
+        "clearance": 0.1,
+        "track_width": 0.15,
+        "via_diameter": 0.4,
+        "via_drill": 0.2,
+        "priority": 8
+      }
+    ],
+    "netclass_patterns": [
+      {
+        "netclass": "Power 2A",
+        "pattern": "/Power/SW"
+      },
+      {
+        "netclass": "Power 2A",
+        "pattern": "/Power/VBUCK"
+      },
+      {
+        "netclass": "Power 2A",
+        "pattern": "+5V"
+      },
+      {
+        "netclass": "Power 1A",
+        "pattern": "VBUS"
+      },
+      {
+        "netclass": "Power 1A",
+        "pattern": "+3V3"
+      },
+      {
+        "netclass": "Battery",
+        "pattern": "/Power/VBAT"
+      },
+      {
+        "netclass": "Sensor supply",
+        "pattern": "+3V3_SENS"
+      },
+      {
+        "netclass": "Ground",
+        "pattern": "GND"
+      },
+      {
+        "netclass": "Clock",
+        "pattern": "/MCU/HSE_*"
+      },
+      {
+        "netclass": "Clock",
+        "pattern": "*_SCK"
+      },
+      {
+        "netclass": "Clock",
+        "pattern": "*/SWCLK"
+      },
+      {
+        "netclass": "Analog",
+        "pattern": "*_SENSE"
+      },
+      {
+        "netclass": "USB",
+        "pattern": "/MCU/USB_D*"
+      },
+      {
+        "netclass": "USB",
+        "pattern": "/USB/D_CONN_*"
+      }
+    ],
+    "meta": {
+      "version": 5
+    }
+  }
+}
