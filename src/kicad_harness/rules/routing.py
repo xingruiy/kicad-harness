@@ -610,10 +610,18 @@ def power_paths(ctx):
     series, else a connector pin, else a FET or diode in series: _rail_sources) to its
     loads (pins of parts other than the light ones, _light: a feedback divider or a pull-up
     draws no load current): a via cluster that the
-    whole current must pass holds enough vias side by side (two at least), and the drop
+    whole current must pass holds enough vias side by side (a lone one loaded past
+    SPARE_VIA of what it carries is a warning: nothing is left if it opens), and the drop
     to the farthest load at the net's full current is within `rail_drop` of the rail's
     voltage.  Each rail's drop is reported (R7's log)."""
-    from ..pcb.current import rail_voltage, track_resistance, via_capacity, via_resistance, vias_for
+    from ..pcb.current import (
+        SPARE_VIA,
+        rail_voltage,
+        track_resistance,
+        via_capacity,
+        via_resistance,
+        vias_for,
+    )
     cu, uses, opts = ctx.copper, ctx.net_uses, _routing(ctx)
     rated = {n: u for n, u in uses.items() if u.current and u.kind != 'ground'}
     if not rated:
@@ -647,12 +655,17 @@ def power_paths(ctx):
                 continue                     # the current has another way round
             drill = min(nc.items[k].drill for k in cluster)
             need = vias_for(u.current, drill, opts.via_current)
+            at = nc.items[cluster[0]].at
+            carries = via_capacity(drill, opts.via_current)
+            if len(cluster) == need == 1 and u.current > SPARE_VIA * carries + 1e-9:
+                out.append(('warning', f'{_short(net)}: one via at {_uv(ctx, at)} carries all of '
+                            f'its {u.current:g} A, of the {carries:.1f} A it is good for: a second '
+                            'beside it keeps the rail when one barrel opens', net))
             if len(cluster) < need:
-                at = nc.items[cluster[0]].at
                 out.append(('error', f'{_short(net)}: {len(cluster)} via'
                             + ('s' if len(cluster) > 1 else '') + f' at {_uv(ctx, at)} carr'
                             + ('y' if len(cluster) > 1 else 'ies') + f' all of its '
-                            f'{u.current:g} A ({via_capacity(drill, opts.via_current):.1f} A '
+                            f'{u.current:g} A ({carries:.1f} A '
                             f'each): {need} side by side, across the current\'s way', net))
 
         def ohm(k, nc=nc):

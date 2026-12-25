@@ -250,7 +250,7 @@ constraints are the board's own (Board Setup).
 | Power path | Validate heating and drop per layer with the intended stack-up | Review | R0 and R3 use a legacy IPC-2221 fit |
 | Rail current that turns a track into a pour (two layers) | above about 2 A | SHOULD | R3 |
 | Standard signal via | 0.3 mm drill, 0.6 mm pad | SHOULD | class via size |
-| Current per 0.3 mm via | 1 A screening assumption, two vias for redundancy | Harness gate | `via_current_a`, R3 |
+| Current per 0.3 mm via | 1 A screening assumption; a spare beside a lone via above half of it | Harness gate; the spare SHOULD | `via_current_a`, R3 |
 | Decoupling capacitor to pin | 1 mm of track at most, as wide as the pad allows | SHOULD | `decoupling_track_mm`, R2 |
 | Decoupling capacitor's ground via | at its pad | SHOULD | `ground_via_mm` (1 mm), R2 |
 | Vias per general signal net | 2 at most | SHOULD | `signal_vias`, R4 |

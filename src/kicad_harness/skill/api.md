@@ -491,7 +491,7 @@ check its narrow places and the vias between layers for the full `current_a` you
 from kicad_harness.pcb import current
 current.track_width(2.0)                  # 0.78 mm: 2 A, 1 oz outer, 10 C rise (IPC-2221)
 current.track_width(2.0, oz=0.5, inner=True)
-current.vias_for(2.5, drill=0.3)          # 3 side by side; two at least
+current.vias_for(2.5, drill=0.3)          # 3 side by side
 current.rail_voltage('/power/+3V3')       # 3.3 (None for VIN, VBUS)
 ```
 

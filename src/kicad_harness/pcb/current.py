@@ -15,6 +15,7 @@ MIL = 0.0254                  # mm
 RHO = 1.72e-5                 # ohm mm, copper at 20 C
 PLATING = 0.025               # mm, a via barrel's copper (IPC class 2: 20 um at least)
 VIA_DRILL = 0.3               # mm, the via the rulebook's per-via current is given for
+SPARE_VIA = 0.5               # of a lone via's capacity: above it a second one is worth it
 
 
 def track_width(current, oz=1.0, inner=False, rise=10.0):
@@ -33,9 +34,9 @@ def via_capacity(drill, per_via=1.0):
 
 
 def vias_for(current, drill=VIA_DRILL, per_via=1.0):
-    """Vias side by side where a power path changes layer: enough for the current, and
-    two at least, so one bad barrel doesn't open the rail."""
-    return max(2, math.ceil(current / via_capacity(drill, per_via) - 1e-9))
+    """Vias side by side where a power path changes layer: enough for the current, one at
+    least.  Whether a lone via wants a spare is SPARE_VIA's."""
+    return max(1, math.ceil(current / via_capacity(drill, per_via) - 1e-9))
 
 
 def track_resistance(length, width, oz=1.0):

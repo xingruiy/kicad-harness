@@ -523,8 +523,8 @@
     Trace supply and return from each source to its loads under continuous, peak and
     fault conditions. Check voltage margin and heating at necks, vias, connectors,
     fuses, pads and pours, including transient load steps. Size via arrays using the
-    finished barrel plating, drill and expected sharing. The default via allowance and
-    redundancy are screening assumptions. Verify decoupling loops separately from DC.
+    finished barrel plating, drill and expected sharing. The default via allowance is a
+    screening assumption; give a lone via loaded past half of it a spare. Verify decoupling loops separately from DC.
   why: >-
     An undersized track or via is a fuse and a heater, and the drop a long thin track adds
     shows up as a brown-out at the far load.

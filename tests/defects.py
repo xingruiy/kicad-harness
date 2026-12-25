@@ -717,7 +717,7 @@ DEFECTS = {
     'thin-power-track': ('R3', 'routing', 'a 0.15 mm track on a 0.8 A rail',
                          thin_power_track, 'e.g. 0.15 mm on F.Cu'),
     'single-power-via': ('R3', 'routing', 'a rail through one via', single_power_via,
-                         'VIN: 1 via at (5.00, 10.00) carries all of its 0.8 A'),
+                         'VIN: one via at (5.00, 10.00) carries all of its 0.8 A'),
     'right-angle-bend': ('R4', 'routing', 'a track bent by 90 degrees', right_angle_bend,
                          'of 90 degrees or sharper (VIN)'),
     'long-jumper': ('R4', 'routing', 'an 11 mm bottom jumper', long_jumper,

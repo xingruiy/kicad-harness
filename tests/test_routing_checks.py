@@ -149,7 +149,7 @@ def test_current():
     assert current.track_width(3.0) == pytest.approx(1.37, abs=0.01)
     assert current.track_width(1.0, inner=True) > 2 * current.track_width(1.0)
     assert current.track_width(1.0, oz=2) == pytest.approx(current.track_width(1.0) / 2)
-    assert current.vias_for(0.5) == 2 and current.vias_for(2.5) == 3
+    assert current.vias_for(0.05) == current.vias_for(1.0) == 1 and current.vias_for(2.5) == 3
     assert current.vias_for(2.5, drill=0.6) == 2
     assert current.track_resistance(100, 0.2) == pytest.approx(0.2457, abs=1e-3)
     assert [current.rail_voltage(n) for n in ('/pwr/+3V3', '5V', '+1.8V', 'VCC_1V2', '-12V',
@@ -402,6 +402,11 @@ def test_power_paths(tmp_path):
              track([(10, 10), (30, 10)], '+5V', 1.1), track([(10, 10), (10, 11.8)], '+5V', 1.1)]
     found = checks.power_paths(context(tmp_path / 'b', rail(*three), netclasses=[POWER]))
     assert [f[0] for f in found] == ['info']
+    # one via: enough for 50 mA, worth a spare at 0.8 A, too few above what it carries
+    for amps, severity in ((0.05, []), (0.8, ['warning']), (1.2, ['error'])):
+        found = checks.power_paths(context(tmp_path / f'one{amps}', rail(*one),
+                                           netclasses=[dict(POWER, current=amps)]))
+        assert [f[0] for f in found if 'via' in f[1]] == severity, found
     # a long thin rail: the drop at the class's full current
     thin = dict(POWER, current=1.0, track_width=0.2)
     far = rail(track([(2, 10), (2, 20), (100, 20), (100, 10), (30, 10)], '+5V', 0.2),
