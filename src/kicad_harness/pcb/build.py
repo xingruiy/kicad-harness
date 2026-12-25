@@ -84,12 +84,36 @@ def violation_refs(item):
         re.findall(r'^Footprint ([A-Z]+[0-9]+)\b', d))
 
 
-def exclusion_keys(report, rules):
+def item_refs(pcb):
+    """{uuid of a footprint or of anything in it: its reference} of a saved board.  What a DRC
+    report says of an item in words is in KiCad's language."""
+    from ..sexpr import find, find_all, parse
+    out = {}
+
+    def walk(node, ref):
+        for x in node:
+            if isinstance(x, list):
+                if x and x[0] == 'uuid':
+                    out[str(x[1])] = ref
+                walk(x, ref)
+    with open(pcb, encoding='utf-8') as f:
+        text = f.read()
+    for fp in find_all(parse(text), 'footprint') if text.strip() else ():
+        ref = next((p[2] for p in find_all(fp, 'property') if p[1] == 'Reference'), '')
+        if ref and find(fp, 'uuid'):
+            walk(fp, ref)
+    return out
+
+
+def exclusion_keys(report, rules, parts=None):
     """[(key, comment)] for the violations of a kicad-cli DRC report (dict) that match
-    spec.DrcExclusion rules.  The key is KiCad's: type|x|y|uuid|uuid (nm)."""
+    spec.DrcExclusion rules.  The key is KiCad's: type|x|y|uuid|uuid (nm).  `parts`: the
+    board's item_refs(), by which `refs` are found whatever language KiCad describes the
+    items in."""
     out = []
     for v in report.get('violations', []):
         refs = set().union(*(violation_refs(i) for i in v['items'])) if v['items'] else set()
+        refs |= {(parts or {}).get(i.get('uuid')) for i in v['items']} - {None}
         for r in rules:
             if v['type'] == r.type and set(r.refs) <= refs:
                 first = v['items'][0]['pos']
@@ -120,7 +144,8 @@ def exclude_drc(pcb, rules):
     which is the same for some checks (courtyards) but not for others (a clearance
     marker sits at the collision point, which the JSON report does not give)."""
     report = drc_report(pcb)
-    keys = exclusion_keys(report, rules)
+    parts = item_refs(pcb)
+    keys = exclusion_keys(report, rules, parts)
     pro = os.path.splitext(pcb)[0] + '.kicad_pro'
     with open(pro) as f:
         d = json.load(f)
@@ -133,7 +158,7 @@ def exclude_drc(pcb, rules):
         return 0, []
     after = drc_report(pcb, '--severity-exclusions')
     missed = [describe_violation(v) for v in after.get('violations', [])
-              if not v.get('excluded') and exclusion_keys({'violations': [v]}, rules)]
+              if not v.get('excluded') and exclusion_keys({'violations': [v]}, rules, parts)]
     return len(keys), missed
 
 

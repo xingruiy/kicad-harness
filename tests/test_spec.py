@@ -180,6 +180,26 @@ def test_drc_exclusion_keys():
         spec.DrcExclusion(type='clearance', refs=[], comment='x')
 
 
+def test_drc_exclusion_keys_in_another_language(tmp_path):
+    """The references come from the items' UUIDs: KiCad words the report in its language."""
+    from kicad_harness.pcb.build import exclusion_keys, item_refs
+    pcb = tmp_path / 'b.kicad_pcb'
+    pcb.write_text('(kicad_pcb (footprint "a:b" (uuid "f1") (property "Reference" "J1" (uuid "t"))'
+                   ' (pad "1" smd rect (uuid "a")) (pad "" np_thru_hole circle (uuid "b")))'
+                   ' (footprint "a:c" (uuid "f2") (property "Reference" "J2")'
+                   ' (pad "1" (uuid "c"))))')
+    parts = item_refs(pcb)
+    assert parts == {'f1': 'J1', 't': 'J1', 'a': 'J1', 'b': 'J1', 'f2': 'J2', 'c': 'J2'}
+    item = lambda desc, uid: {'description': desc, 'pos': {'x': 1.0, 'y': 2.0}, 'uuid': uid}
+    report = {'violations': [{'type': 'hole_clearance', 'items': [
+        item('F.Cu 上 J1 的焊盘 A1 [GND]', 'a'), item('J1 的 NPTH 焊盘', 'b')]}]}
+    rules = [spec.DrcExclusion(type='hole_clearance', refs=['J1'], comment='why')]
+    assert exclusion_keys(report, rules) == []
+    assert exclusion_keys(report, rules, parts) == [('hole_clearance|1000000|2000000|a|b', 'why')]
+    rules = [spec.DrcExclusion(type='hole_clearance', refs=['J2'], comment='why')]
+    assert exclusion_keys(report, rules, parts) == []
+
+
 def test_exclude_drc_reports_what_kicad_ignores(tmp_path, monkeypatch):
     """exclude_drc writes the keys, then re-runs DRC: a violation KiCad still reports as
     not excluded (its marker sits elsewhere than the first item) is returned as missed."""
