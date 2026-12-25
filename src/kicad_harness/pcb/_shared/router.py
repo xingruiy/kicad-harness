@@ -613,7 +613,10 @@ class Router:
                 continue
             pre = self.pre_terminals(nc)
             s.update({k: v for k, v in pre.items() if k in mine and k not in s})
-            s.update({k: v for k, v in self.copper_terminals(nc).items() if k not in s})
+            # what this router drew, but for a piece that no joined pad reaches yet (a via
+            # fanned out of a pad still to do): from there the path would be nothing
+            s.update({k: v for k, v in self.copper_terminals(nc).items()
+                      if k in mine and k not in s})
             todo.sort(key=lambda x: min(math.dist(at[x], at[c]) for c in joined))
             nxt = todo.pop(0)
             t, ts = cells[nxt]

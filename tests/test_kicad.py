@@ -891,6 +891,27 @@ def test_router_keeps_a_pads_own_clearance(tmp_path, session, of):
     assert 0.6 - 1e-6 <= min(gaps) < 0.8, gaps
 
 
+def test_router_joins_a_pad_that_was_fanned_out(tmp_path, session):
+    """A via fanned out of a pad is not the net's joined copper: net() still routes to it."""
+    from boards import ORIGIN, pad_part, page, write_board
+
+    from kicad_harness.pcb._ipc.drawing import Drawer
+    from kicad_harness.pcb._shared.router import Router
+    from kicad_harness.pcb.routes import Copper
+    parts = [pad_part(f'J{i}', page(x, 5), [('1', (0, 0), 1.0, 'rect', ('F.Cu',), 'X')])
+             for i, x in ((1, 4), (2, 10), (3, 16))]
+    out = tmp_path / 'b.kicad_pcb'
+    board = session.LoadBoard(write_board(out, (20, 10), parts))
+    r = Router(Drawer(board, ORIGIN), pitch=0.1, clearance=0.2, width=0.2, via=(0.6, 0.3))
+    r.fanout('X', 'J2.1')
+    r.fanout('X', 'J3.1')
+    assert r.net('X', None) > 0
+    session.SaveBoard(str(out), board)
+    g = Copper.read(str(out)).net('X')
+    assert g.path(g.pad_nodes('J1', '1'), g.pad_nodes('J2', '1'))
+    assert g.path(g.pad_nodes('J1', '1'), g.pad_nodes('J3', '1'))
+
+
 def test_router_pair(tmp_path, session):
     from kicad_harness.pcb._shared.router import NoRoute, Router
     from kicad_harness.rules import checks
