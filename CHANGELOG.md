@@ -18,7 +18,10 @@ First release, for KiCad 11.
   `kh confirm`, `kh waive`, `kh ask`), `kh review` checks it all afresh, and hooks for Claude Code
   hold the agent to it.
 - **Poured rails.** `branch_a` beside `current_a` in `[intent.nets]` holds the tracks of a net to what
-  they carry when its main current runs in pours (R0, R3). The pours stay yours to check.
+  they carry when its main current runs in pours (R0, R3).
+- **Load cases.** `[[intent.load_cases]]` names currents and the parts they run between. R3 and
+  `kh pcb power` solve the pours, tracks and vias for them: drop, loss, the busiest vias, the
+  crowded places and an estimate of the board's temperature, with pictures.
 - **Commands** for schematics (netlist, ERC, BOM, pin maps, renders), footprints and layouts next to
   their datasheet figures, boards (nets, neck-downs, 3D renders, plots), manufacturing files
   (Gerbers, drill, BOM, placement, `--verify`) and 3D models with FreeCAD. Each has `--json`.

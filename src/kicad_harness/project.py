@@ -471,6 +471,10 @@ kicad_dir = {kicad_dir}
 # [intent.nets.VBUS]
 # current_a = 2.0               # the most the net carries: widths, vias, drop (R0, R3)
 # branch_a = 0.1                # when that runs in pours: the most a track of it carries
+#
+# [[intent.load_cases]]         # solved through the pours and vias (R3, kh pcb power)
+# name = "full load"
+# paths = [{{net = "VBUS", amps = 2.0, from = ["J1"], to = ["U1"]}}]
 '''
 
 

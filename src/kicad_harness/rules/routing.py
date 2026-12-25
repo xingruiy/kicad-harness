@@ -581,7 +581,7 @@ def power_widths(ctx):
     (a neck-down to it).  A narrower track that a pour or wide tracks make up for passes, and
     one that alone feeds parts of [intent.loads] carries what they draw (_branch_currents).
     The tracks of a net poured for its current carry its `branch_a` at most where one is given,
-    and the report says that nothing here measures the pour.
+    and the pour itself is solved for the load cases (load_cases).
     On two layers a rail of more than POUR_CURRENT A is a pour."""
     from shapely.ops import unary_union
 
@@ -600,9 +600,14 @@ def power_widths(ctx):
         carry = {id(nc.items[k]) for k in _carrying(nc, rated, gnds) if k[0] == 't'}
         most = u.in_tracks(cu)
         if most < u.current:
-            out.append(('info', f'{_short(net)}: {u.current:g} A runs in its pours, '
-                        f'{most:g} A at most in its tracks: only the tracks are measured. Check '
-                        "the pours' narrow places and the vias between them yourself", net))
+            solved = [c.name for c in ctx.placement.load_cases
+                      if any(p.net == net for p in c.paths)]
+            what = (f'{_short(net)}: {u.current:g} A runs in its pours, {most:g} A at most in '
+                    'its tracks')
+            out.append(('info', f'{what}: the pours are solved for {", ".join(solved)}', net)
+                       if solved else
+                       ('warning', f'{what}: nothing measures the pours. Give the full load and '
+                        'the uneven ones in [[intent.load_cases]] (kh pcb power)', net))
         need = {L: track_width(most, oz[L], not cu.outer(L), rise) for L in cu.layers}
         # a track may neck down inside the courtyard of a part whose pad of the net is
         # narrower than the width (setup.necks())
@@ -641,6 +646,62 @@ def power_widths(ctx):
                 and not any(z.net == net for z in cu.copper_zones())):
             out.append(('warning', f'{_short(net)} carries {u.current:g} A on a two-layer '
                         'board: a pour on the top, not a track', net))
+    return out
+
+
+def load_cases(ctx):
+    """R3: each load case of [intent] solved through the copper as it is (pcb.power): what
+    joins its ends, the drop, the loss, the vias that carry more than they should and, for a
+    steady case with a cooling given, the board's temperature against
+    intent.thermal.max_board_c."""
+    from ..pcb.current import rail_voltage, via_capacity
+    from ..pcb.power import footprint_area, solve_cases
+    view, opts = ctx.placement, _routing(ctx)
+    if not view.load_cases:
+        raise Skip('no [[intent.load_cases]] to solve the copper for')
+    cu = ctx.copper
+    if not (cu.tracks or cu.vias or cu.fills):
+        raise Skip('nothing routed yet')
+    out, crowded = [], {}
+    for res in solve_cases(cu, view.load_cases, list(_layer_oz(ctx).values()), ctx.outline,
+                           view.cooling):
+        name = res.case.name
+        out += [('error', f'{name}: {why}: that current has no way', '') for why in res.problems]
+        for f in (f for f in res.flows if f):
+            layer, (level, at) = max(f.peak.items(), key=lambda x: x[1][0])
+            busy = f.vias[0] if f.vias else None
+            volts = rail_voltage(f.net)
+            out.append(('info', f'{name}: {_short(f.net)} {f.amps:g} A: {f.drop * 1000:.0f} mV '
+                        f'drop, {f.loss:.2f} W in the copper, {level:.1f} A per mm of width at '
+                        f'most ({layer} at {_uv(ctx, at)})'
+                        + (f', busiest via {busy.amps:.1f} A at {_uv(ctx, busy.at)}' if busy
+                           else ''), f.net))
+            if volts and f.drop / volts > opts.rail_drop + 1e-9:
+                out.append(('warning', f'{name}: {_short(f.net)} drops {f.drop / volts:.1%} of its '
+                            f'{volts:g} V, more than {opts.rail_drop:.0%}: more copper', f.net))
+            full = [v for v in f.vias if v.amps > via_capacity(v.drill, opts.via_current) + 1e-9]
+            if full:
+                crowded.setdefault(f.net, []).append((full[0].amps, name, full))
+        if res.heat is None:
+            continue
+        h, air = res.heat, view.air
+        parts = sorted(((h.at(footprint_area(cu, r)) + air, r) for r, _ in res.case.watts),
+                       reverse=True)[:3]
+        said = (f'{name}: {h.watts:.1f} W: the board reaches {h.most + air:.0f} C at '
+                f'{_uv(ctx, h.where)} in air of {air:g} C, cooled by {view.cooling:g} W/(m2 K)'
+                + (' (under ' + ', '.join(f'{r} {t:.0f} C' for t, r in parts) + ')' if parts
+                   else ''))
+        over = view.max_board is not None and h.most + air > view.max_board
+        out.append(('error' if over else 'info', said + (
+            f', more than {view.max_board:g} C: less loss, more copper or more air' if over
+            else ''), ''))
+    for net, cases in crowded.items():           # once per net, for its worst case
+        amps, name, full = max(cases, key=lambda x: x[0])
+        most = via_capacity(full[0].drill, opts.via_current)
+        out.append(('warning', f'{_short(net)}: {len(full)} via{"s" if len(full) > 1 else ""} '
+                    f'above the {most:.1f} A that one is good for in {name!r}, {amps:.1f} A at '
+                    f'{_uv(ctx, full[0].at)} the most: add vias there, or spread the ones that are',
+                    net))
     return out
 
 

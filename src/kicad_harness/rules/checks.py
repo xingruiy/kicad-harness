@@ -194,6 +194,7 @@ from .routing import (
     ground_nets as ground_nets,
     ground_plane as ground_plane,
     is_clock_net as is_clock_net,
+    load_cases as load_cases,
     net_classes as net_classes,
     net_uses as net_uses,
     pair_findings as pair_findings,

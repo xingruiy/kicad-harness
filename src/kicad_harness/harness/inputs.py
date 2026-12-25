@@ -22,7 +22,7 @@ from . import state as S
 EDGE_LAYERS = ('Edge.Cuts',)
 COPPER_KEYS = ('segment', 'arc', 'via', 'zone')
 INTENT_KEYS = {'placement': ('groups', 'zones', 'placement', 'thermal', 'noise', 'ground_nets'),
-               'routing': ('nets', 'loads', 'ground_nets', 'routing')}
+               'routing': ('nets', 'loads', 'load_cases', 'thermal', 'ground_nets', 'routing')}
 # read for every fingerprint: a rewrite can keep a file's size and time stamps
 NATIVE = ('.kicad_sch', '.kicad_pcb', '.kicad_pro', '.kicad_dru', '.kicad_sym', '.kicad_mod',
           '-lib-table', '.toml')

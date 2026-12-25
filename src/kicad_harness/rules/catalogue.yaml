@@ -545,8 +545,11 @@
     vias (`pcb.current.vias_for`), and estimates track and via drop at the full current,
     warning above intent.routing.rail_drop_fraction (the rail's voltage from its name: +3V3,
     5V, 1V8).  For a rail whose current runs in pours, give `branch_a` too, the most a track
-    of it carries: its tracks are held to that, and the pours are yours to check.
-  auto: [power_widths, power_paths]
+    of it carries: its tracks are held to that.  The pours are solved, with their vias, as a
+    network of resistors for each load of [[intent.load_cases]]: the full load, one channel
+    alone, a stalled motor.  `kh pcb power` draws where the current crowds and, from the losses
+    and intent.thermal.cooling_w_m2k, how warm the board gets.
+  auto: [power_widths, power_paths, load_cases]
 
 - id: R4
   stage: routing

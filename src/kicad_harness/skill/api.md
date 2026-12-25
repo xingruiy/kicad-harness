@@ -78,6 +78,9 @@ in KiCad, or locally with `kh edit`.
   block `kh stage next` but don't send you back at the end of a turn while you route.
 - `kh pcb nets my_board.kicad_pcb [--net 'USB*']`: each net's class, layers, length, vias
   and widths, the rows of the routing report.
+- `kh pcb power . [--case NAME] [-o DIR]`: the `[[intent.load_cases]]` solved through the
+  pours, tracks and vias: drop, loss, crowded places, busiest vias, the board's temperature,
+  and a picture of each case ("Power" below).
 
 **Fab**: DRC clean with zones refilled, nothing unrouted. Set
 `[project.fab]` (house, part_field, assembly, exclude; sides = "top" for a single-sided
@@ -488,8 +491,42 @@ datasheet); a part left out counts as drawing all of it.
 
 `branch_a` beside it is for a net whose current runs in pours, such as a battery rail or a motor
 phase that also feeds a sense pin: the most any *track* of the net carries. Once the pour is filled,
-the class width and the tracks are held to `branch_a`. Nothing here measures a pour, and R3 says so:
-check its narrow places and the vias between layers for the full `current_a` yourself.
+the class width and the tracks are held to `branch_a`, and the pour is solved for the load cases.
+
+A load case is a set of currents that flow at once. Give the full load, a burst, and the uneven ones:
+one channel alone, a stalled motor, the output farthest from the input. The vias at one bridge that
+look plenty for a quarter of the load may take all of it.
+
+```toml
+[[intent.load_cases]]
+name = "one motor stalled"
+watts = {R1 = 0.2, "Q10[13]" = 1.2}      # what parts dissipate; the copper's loss is added
+paths = [
+    {net = "VBAT", amps = 25, from = ["R1"], to = ["Q101"]},     # a part: its pads on the net
+    {net = "GND", amps = 25, from = ["Q103.12"], to = ["J3"]},   # or one pad, or a pattern
+]
+
+[intent.thermal]
+air_c = 35
+cooling_w_m2k = 40                       # each side: some 10 in still air, 30 to 60 in a stream
+max_board_c = 90
+```
+
+R3 solves each net as a network of resistors on a 0.2 mm grid, copper at 60 C. It is an error when
+no copper joins the two ends or the board gets warmer than `max_board_c`, and a warning when a via
+carries more than `via_current_a` or the drop is above `rail_drop_fraction`. `steady = false` leaves
+the temperature out, for a burst. The parts of a side share the current alike. The temperature is
+as good as `cooling_w_m2k`, which is a guess until it is measured, and a part's own rise over the
+board comes on top. Ringing, ripple current and skin effect are not in it: work those out yourself.
+`watts = {C5 = 0}` reports the temperature under a part that dissipates nothing but minds the heat.
+
+```python
+from kicad_harness.pcb.power import NetGrid
+from kicad_harness.pcb.routes import Copper
+grid = NetGrid(Copper.read('my_board.kicad_pcb'), 'VBAT', oz=[2, 1, 1, 2])
+flow = grid.solve(60, sources=['R1'], sinks=['Q1', 'Q2'])
+flow.drop, flow.loss, flow.vias[0].amps, flow.peak['F.Cu']
+```
 
 ```python
 from kicad_harness.pcb import current

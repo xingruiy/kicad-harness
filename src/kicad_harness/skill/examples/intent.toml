@@ -43,6 +43,9 @@ bottom = ["C9"]                   # on the bottom, as the user agreed (L6)
 
 [intent.thermal]
 hot = ["U1", "L1"]                # the BOM's power column (L7)
+air_c = 40                        # the air around the board (R3, load_cases)
+cooling_w_m2k = 10                # each side: some 10 in still air, 30 to 60 in a stream
+max_board_c = 85
 
 [intent.nets."/+12V"]             # the most a rail carries: widths, vias, drop (R0, R3)
 kind = "power"
@@ -57,6 +60,11 @@ max_skew_mm = 0.15                # R2
 
 [intent.loads]                    # A, the most a part draws, where a thin track alone feeds it
 U3 = 0.05                         # (R3); a part left out may draw the rail's whole current_a
+
+[[intent.load_cases]]             # solved through the pours, tracks and vias (R3, kh pcb power)
+name = "full load"
+watts = {U1 = 0.6, L1 = 0.3}      # what parts dissipate; the copper's own loss is added
+paths = [{net = "/+12V", amps = 2.0, from = ["J1"], to = ["U1"]}]
 
 [intent.routing]
 rail_drop_fraction = 0.02         # R3

@@ -5,6 +5,7 @@ missing tool.
 import argparse
 import json
 import os
+import re
 import signal
 import sys
 import threading
@@ -498,6 +499,70 @@ def cmd_fp(args):
 
 
 # ------------------------------------------------------------------ boards
+def pcb_power(args):
+    """kh pcb power: the load cases of [intent] solved through the board's copper."""
+    from . import project
+    from .pcb.power import draw_case, footprint_area, solve_cases
+    from .rules.checks import Context
+    from .rules.routing import _layer_oz
+    ctx = Context(project.load(args.root))
+    view = ctx.placement
+    cases = [c for c in view.load_cases if not args.case or c.name in args.case]
+    unknown = set(args.case or ()) - {c.name for c in view.load_cases}
+    if unknown or not cases:
+        have = ', '.join(repr(c.name) for c in view.load_cases)
+        why = list(ctx.intent.incomplete('R3'))
+        raise SystemExit('\n'.join([
+            f'no load case {", ".join(map(repr, sorted(unknown)))}: there are {have or "none"}'
+            if unknown else 'no [[intent.load_cases]] in kicad-harness.toml to solve', *why]))
+    if ctx.outline is None:
+        raise SystemExit('the board has no closed outline')
+    oz, (x0, y0) = list(_layer_oz(ctx).values()), ctx.board_origin
+    lines, rows = [], []
+    for res in solve_cases(ctx.copper, cases, oz, ctx.outline, view.cooling):
+        lines.append(res.case.name)
+        row = dict(name=res.case.name, problems=res.problems, paths=[])
+        lines += [f'  FAILED {p}' for p in res.problems]
+        for f in (f for f in res.flows if f):
+            vias = [dict(u=round(v.at[0] - x0, 2), v=round(v.at[1] - y0, 2), drill=v.drill,
+                         amps=round(v.amps, 2)) for v in f.vias[:5]]
+            peak = {la: dict(a_per_mm=round(p, 1), u=round(at[0] - x0, 2),
+                             v=round(at[1] - y0, 2))
+                    for la, (p, at) in f.peak.items()}
+            row['paths'].append(dict(net=f.net, amps=f.amps, drop_v=round(f.drop, 4),
+                                     loss_w=round(f.loss, 3), busiest_vias=vias, peak=peak))
+            lines.append(f'  {f.net}: {f.amps:g} A, {f.drop * 1000:.1f} mV, {f.loss:.2f} W')
+            lines.append('    A per mm at most: ' + ', '.join(
+                f'{la} {p["a_per_mm"]:g} at ({p["u"]:.1f}, {p["v"]:.1f})'
+                for la, p in peak.items() if p['a_per_mm'] >= 0.1))
+            if vias and vias[0]['amps'] >= 0.1:
+                lines.append('    busiest vias: ' + ', '.join(
+                    f'{v["amps"]:.1f} A at ({v["u"]:.1f}, {v["v"]:.1f})' for v in vias))
+        if res.heat is not None:
+            at = res.heat.where
+            under = {r: round(res.heat.at(footprint_area(ctx.copper, r)) + view.air)
+                     for r, _ in res.case.watts}
+            row['heat'] = dict(watts=round(res.heat.watts, 2), air_c=view.air,
+                               max_c=round(res.heat.most + view.air, 1),
+                               u=round(at[0] - x0, 2), v=round(at[1] - y0, 2), under=under)
+            lines.append(f'  {res.heat.watts:.1f} W in all: {res.heat.most + view.air:.0f} C '
+                         f'at most, at ({at[0] - x0:.1f}, {at[1] - y0:.1f}), in air of '
+                         f'{view.air:g} C')
+            if under:
+                lines.append('    under the parts: ' + ', '.join(
+                    f'{r} {t:g}' for r, t in sorted(under.items(), key=lambda x: -x[1])))
+        if args.out:
+            os.makedirs(args.out, exist_ok=True)
+            stem = re.sub(r'\W+', '-', res.case.name).strip('-').lower()
+            if any(res.flows):
+                row['picture'] = draw_case(res, ctx.copper, ctx.outline, os.path.join(
+                    args.out, f'{stem}.png'), view.air, (x0, y0))
+                lines.append(f'  {row["picture"]}')
+        rows.append(row)
+    emit(args, dict(cases=rows), '\n'.join(lines))
+    return 1 if any(r['problems'] for r in rows) else 0
+
+
 def cmd_pcb(args):
     if args.sub == 'sync':
         from .pcb.sync import PROGRAM
@@ -513,6 +578,8 @@ def cmd_pcb(args):
              '\n'.join([f'{"(dry run)" if args.dry_run else setup.dru_file(pcb)}: '
                         'neck-downs'] + [f'  {x}' for x in log]))
         return 0
+    if args.sub == 'power':
+        return pcb_power(args)
     if args.sub == 'nets':
         from .pcb.routes import net_table
         rows = net_table(os.path.abspath(args.pcb), args.net)
@@ -942,6 +1009,12 @@ def parser():
     s.add_argument('pcb')
     s.add_argument('--net', action='append', help='only nets matching this KiCad wildcard, '
                    "by full or last name ('*SW*', 'USB_D?'); repeatable")
+    s = add(ps, 'power', cmd_pcb, 'rule R3: solve the load cases of [intent] through the '
+            "board's pours, tracks and vias: drop, loss, crowded places, busiest vias and the "
+            "board's temperature")
+    s.add_argument('root', nargs='?', default='.', help='the project folder')
+    s.add_argument('--case', action='append', help='only the load case of this name; repeatable')
+    s.add_argument('-o', '--out', help='a folder for a picture of each case')
     s = add(ps, 'fanout', cmd_pcb, 'dogbone fan-out of a BGA: a via half a pitch off each '
             'ball that has a net, away from the package centre, and a track to it; the '
             'outer ring\'s signal balls and balls with copper on them already are left alone')

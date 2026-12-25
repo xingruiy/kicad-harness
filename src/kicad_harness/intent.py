@@ -121,6 +121,19 @@ class Thermal(Strict):
                                      'significant heat (L7); [] when none does')
     sensitive: list[str] = Field(default_factory=list, description='references kept away from '
                                  'them besides crystals, electrolytics and batteries')
+    air_c: float = Field(25, description='the air around the board, in C (load_cases)')
+    cooling_w_m2k: Optional[float] = Field(None, gt=0, description='heat each side gives to the '
+                                           'air, W/(m2 K): some 10 in still air, 30 to 60 in a '
+                                           "stream. With it a steady load case gives the board's "
+                                           'temperature (R3)')
+    max_board_c: Optional[float] = Field(None, description='the hottest the board may get in a '
+                                         'steady load case (R3)')
+
+    @model_validator(mode='after')
+    def limit_can_be_checked(self):
+        if self.max_board_c is not None and self.cooling_w_m2k is None:
+            raise ValueError('max_board_c needs cooling_w_m2k: the temperature follows from it')
+        return self
 
 
 class Noise(Strict):
@@ -138,8 +151,8 @@ class NetIntent(Strict):
     branch_a: Optional[float] = Field(None, gt=0, description='for a net whose current runs in '
                                       'pours: the most a track of it carries (a branch to a '
                                       'sense pin, a supply pin, a small connector). Its tracks '
-                                      'and class width are held to this one; the pours are '
-                                      'yours to check (R0, R3)')
+                                      'and class width are held to this one, and the pours '
+                                      'are solved for the load_cases (R0, R3)')
     max_skew_mm: Optional[float] = Field(None, ge=0, description='the most the two lines of '
                                          'its pair may differ in length (R2)')
 
@@ -151,6 +164,29 @@ class NetIntent(Strict):
                                           or self.branch_a > self.current_a):
             raise ValueError('branch_a goes with a current_a, and is no more than it')
         return self
+
+
+class CurrentPath(Strict):
+    """One current through one net, from the parts that feed it to those that take it."""
+    net: str = Field(description='a net of the board: its full name, or its last part when one '
+                     'net ends in it')
+    amps: float = Field(gt=0)
+    sources: list[str] = Field(alias='from', min_length=1, description="references ('R1': its "
+                               "pads on the net), pads ('J1.3') or patterns ('Q?01'); they share "
+                               'the current alike')
+    sinks: list[str] = Field(alias='to', min_length=1, description='where it leaves the net, '
+                             'named in the same way')
+
+
+class LoadCase(Strict):
+    """A load to solve the copper for (R3): currents that flow at the same time."""
+    name: str
+    paths: list[CurrentPath] = Field(min_length=1)
+    watts: dict[str, Annotated[float, Field(ge=0)]] = Field(
+        default_factory=dict, description='what parts dissipate meanwhile, by reference or '
+        "pattern (each one that much). The copper's own loss is added")
+    steady: bool = Field(True, description='false for a burst: its currents and losses are '
+                         "solved, the board's temperature is not")
 
 
 class RoutingLimits(Strict):
@@ -194,6 +230,10 @@ class Intent(Strict):
         default_factory=dict, description='A, the most a part draws from a rail, by reference: '
         'a track that alone feeds such parts is sized for them (R3). A part left out may draw '
         "the rail's whole current_a")
+    load_cases: list[LoadCase] = Field(default_factory=list, description='the loads that the '
+                                       'pours, tracks and vias are solved for as a network of '
+                                       'resistors (R3, kh pcb power): the full load, and the '
+                                       'uneven ones')
     ground_nets: Optional[list[str]] = Field(
         None, description='full names, unique short names or explicit patterns. Omit to '
         'infer ground nets from the board. An empty list disables inference.')
@@ -201,7 +241,8 @@ class Intent(Strict):
 
     @model_validator(mode='after')
     def names_agree(self):
-        for what, items in (('group', self.groups), ('zone', self.zones)):
+        for what, items in (('group', self.groups), ('zone', self.zones),
+                            ('load case', self.load_cases)):
             names = [x.name for x in items or []]
             twice = sorted({n for n in names if names.count(n) > 1})
             if twice:
@@ -434,6 +475,22 @@ class NetNeed:
 
 
 @dataclass(frozen=True)
+class PathView:
+    net: str
+    amps: float
+    sources: tuple
+    sinks: tuple
+
+
+@dataclass(frozen=True)
+class CaseView:
+    name: str
+    paths: tuple
+    watts: tuple = ()          # (ref, W)
+    steady: bool = True
+
+
+@dataclass(frozen=True)
 class ViewMember:
     ref: str
     near: tuple = ()
@@ -485,6 +542,10 @@ class IntentView:
     bottom: frozenset = frozenset()
     nets: object = field(default_factory=lambda: MappingProxyType({}))    # {full name: NetNeed}
     loads: object = field(default_factory=lambda: MappingProxyType({}))   # {ref: A} (R3)
+    load_cases: tuple = ()
+    air: float = 25.0
+    cooling: Optional[float] = None
+    max_board: Optional[float] = None
     fixed: object = field(default_factory=lambda: MappingProxyType({}))   # no part placed by
     #                                              hand is told apart (board.support_distances)
 
@@ -773,6 +834,49 @@ GROUND_READERS = ('R1', 'R2', 'R5', 'R6')       # what can't be judged without a
 RULES = ('L2', 'L3', 'L4', 'L6', 'L7', 'R0', 'R1', 'R2', 'R3', 'R4', 'R5', 'R6')
 
 
+def _matching(r, where, names):
+    """The board's parts and pads that names and patterns ('Q?01', 'J1.3') stand for, or None
+    when one stands for nothing."""
+    out = []
+    for name in names:
+        ref, dot, pad = name.partition('.')
+        if any(c in ref for c in '*?['):
+            refs = sorted(x for x in r.placed if fnmatch.fnmatchcase(x, ref))
+            if not refs:
+                r.keep(where, 'part', name, 'missing', [], 'no part on the board matches it',
+                       ('R3',))
+            found = [f'{x}{dot}{pad}' for x in refs]
+        else:
+            found = [name]
+        got = [(r.pad if '.' in x else r.part)(where, x, ('R3',)) for x in found]
+        out += got or [None]
+    return tuple(dict.fromkeys(out)) if None not in out else None
+
+
+def _load_cases(intent, r):
+    """The load cases whose nets and parts are all found: one with a part missing would be
+    solved for another load than the one meant."""
+    out = []
+    for case in intent.load_cases:
+        where, paths, whole = f'intent.load_cases {case.name!r}', [], True
+        for p in case.paths:
+            _, nets = r.nets(where, p.net, ('R3',))
+            ends = [_matching(r, where, x) for x in (p.sources, p.sinks)]
+            if len(nets) != 1 or None in ends:
+                whole = False
+                continue
+            paths.append(PathView(nets[0], p.amps, *ends))
+        watts = {}
+        for name, w in case.watts.items():
+            found = _matching(r, where, [name])
+            whole = whole and found is not None
+            watts.update(dict.fromkeys(found or (), w))
+        if whole:
+            out.append(CaseView(case.name, tuple(paths), tuple(sorted(watts.items())),
+                                case.steady))
+    return tuple(out)
+
+
 def _undeclared(intent, snap, view):
     """{rule: [reason]}: what this board needs said and the TOML doesn't say."""
     from .pcb.pair import diff_pairs
@@ -871,7 +975,9 @@ def resolve_intent(project, snapshot):
         bottom=frozenset(r.parts('intent.placement.bottom', p.bottom, ('L6',))),
         nets=MappingProxyType(needs),
         loads=MappingProxyType({found: amps for ref, amps in intent.loads.items()
-                                if (found := r.part('intent.loads', ref, ('R3',)))}))
+                                if (found := r.part('intent.loads', ref, ('R3',)))}),
+        load_cases=_load_cases(intent, r), air=heat.air_c, cooling=heat.cooling_w_m2k,
+        max_board=heat.max_board_c)
     conflicts += _part_conflicts(view) + _unmeasured(view, snapshot)
     return IntentReport(tuple(r.targets), tuple(conflicts),
                         _coverage(r.targets, conflicts, _undeclared(intent, snapshot, view)),

@@ -128,6 +128,7 @@ class Pad:
     pintype: str = ''          # 'power_in', 'power_out', 'passive', ... (Update PCB sets it)
     pinfunction: str = ''
     part: str = ''             # its footprint's UUID
+    drill: float = None        # a plated hole's diameter, the smaller one of a slot
 
     @property
     def through(self):
@@ -171,6 +172,12 @@ class Zone:
 def _uuid(node):
     found = find(node, 'uuid')
     return str(found[1]) if found else ''
+
+
+def _drill(node):
+    """The diameter in a pad's (drill ...), the smaller one of an oval hole; None without one."""
+    found = [float(x) for x in (node or [])[1:] if isinstance(x, (int, float))]
+    return min(found) if found else None
 
 
 def _pad_shape(x, y, w, h, form, rot, rratio=0.0):
@@ -297,7 +304,8 @@ class Copper:
             self.pads.append(Pad(ref, str(p[1]), self.net_of(p), layers,
                                  _pad_shape(x, y, w, h, form, rot, float(rr[1]) if rr else 0.0),
                                  (x, y), (w, h), rot, str(p[2]), form,
-                                 str(pt[1]) if pt else '', str(pf[1]) if pf else '', _uuid(fp)))
+                                 str(pt[1]) if pt else '', str(pf[1]) if pf else '', _uuid(fp),
+                                 _drill(find(p, 'drill'))))
 
     def _zone(self, z):
         ly = find(z, 'layers') or find(z, 'layer')

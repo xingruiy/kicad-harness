@@ -45,3 +45,25 @@ requirement. Use full net names when short names are ambiguous. Use an explicit 
 like `*/GND` to select multiple nets. Omit `ground_nets` for automatic detection.
 `[intent.loads]` gives the most a part draws, in A, so that a track feeding only that part is not
 held to the whole rail's `current_a`.
+
+For a rail that runs in pours, `[[intent.load_cases]]` names the currents that flow at once and the
+parts they run between. Rule R3 and `kh pcb power` solve the board's copper for them: the drop, the
+loss, the vias that carry the most and, with `cooling_w_m2k` in `[intent.thermal]`, the temperature
+of the board:
+
+```toml
+[intent.thermal]
+air_c = 35
+cooling_w_m2k = 40       # each side: some 10 in still air, 30 to 60 in a stream
+max_board_c = 90
+
+[[intent.load_cases]]
+name = "one motor stalled"
+watts = {"Q10[13]" = 1.2}
+paths = [
+    {net = "VBAT", amps = 25, from = ["R1"], to = ["Q101"]},
+    {net = "GND", amps = 25, from = ["Q103"], to = ["J3"]},
+]
+```
+
+It is a direct-current calculation with an assumed cooling. It does not show ringing or ripple.

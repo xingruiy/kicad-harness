@@ -120,14 +120,18 @@ pairs' impedance from the house's calculator, and the datasheet pages you checke
    short and inside that part's courtyard.
 3. **Vias from current.** Verify barrel plating, temperature rise, current sharing and
    reliability before choosing `via_current_a`. Check bottlenecks at both ends.
-4. **Pours.** Use them where they improve the path. Check necks around clearances.
+4. **Pours.** Use them where they improve the path. For a rail that needs one, declare
+   `[[intent.load_cases]]`: the full load and the uneven ones. `kh pcb power . -o DIR` draws
+   where the current crowds, which vias carry it and how warm the board gets. Counting vias
+   doesn't tell: the ones nearest the source and the load take the most.
 5. **The return.** On two layers, a power track on top runs over unbroken bottom ground,
    so that its return flows right under it.
 6. **Voltage drop.** From the source to the farthest load the drop stays within that
    load's tolerance: under 2 % of the rail's voltage to start with.
 
 Exit check: every power net routed and no R3 error. `kh check` gives each rail's drop at
-its class's full current (R3 notes): copy them into the report.
+its class's full current (R3 notes): copy them into the report, and for each load case the
+drop, the loss, the busiest via and the highest temperature with the cooling assumed.
 
 ## 4. General signals (R4)
 
@@ -208,8 +212,8 @@ the step that owns it:
 - the switching hot loops on one layer with no vias, and each switch node's area in the
   report (R2);
 - every pair and length-matched group within its impedance and length (R2);
-- every power track and via sized for its current, and each rail's drop within its
-  limit (R3);
+- every power track and via sized for its current, each rail's drop within its
+  limit, and every poured rail solved for its load cases (R3);
 - no critical net over a gap in its plane, and a return via at every fast layer change
   (R5);
 - no ground plane island, and no neck below its minimum width (R1, R5);

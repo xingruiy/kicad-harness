@@ -379,7 +379,7 @@ def test_power_widths_leave_light_branches(tmp_path):
 
 def test_power_widths_of_a_poured_net_are_its_branches(tmp_path):
     """A net whose current runs in a pour says what its tracks carry (`branch_a`): they and
-    the class are held to that, and the report says that the pour is not measured.  Without
+    the class are held to that, and the report asks for a load case to solve the pour for.  Without
     the pour the tracks carry it all."""
     pour = zone('+5V', 'F.Cu', box(1, 8, 32, 12))
     sense = [fp('U3', 'P:U', 20, 16, pad('1', '+5V', 0, 0, 1.2, 1.2)),
@@ -391,7 +391,7 @@ def test_power_widths_of_a_poured_net_are_its_branches(tmp_path):
     assert checks.net_classes(ctx) == []
     found = checks.power_widths(ctx)
     assert [f[0] for f in found if 'narrower' in f[1]] == []
-    assert [f[0] for f in found if 'only the tracks are measured' in f[1]] == ['info']
+    assert [f[0] for f in found if 'nothing measures the pours' in f[1]] == ['warning']
     assert has(found, '+5V: 40 A runs in its pours, 0.3 A at most in its tracks')
     # a branch that carries more than its track can
     ctx = context(tmp_path / 'b', rail(pour, *sense), netclasses=[thin],

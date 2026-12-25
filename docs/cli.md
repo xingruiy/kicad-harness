@@ -16,6 +16,7 @@ kh edit my-board --script - --dry-run --json < edit.py     # what a change would
 kh pcb sync my-board --dry-run --json    # what the board lacks of its schematic
 kh pcb necks my-board/my_board.kicad_pcb          # neck-down rules, after changing net classes
 kh pcb nets my-board/my_board.kicad_pcb           # each net's class, length, vias, widths
+kh pcb power my-board -o maps                     # load cases: drop, loss, busy vias, heat
 kh check my-board --stage routing                 # planes, critical nets, power, return paths
 kh pcb render my-board/my_board.kicad_pcb -o my-board/docs/3d/iso.png
 kh pcb fab my-board                      # Gerbers, drill, zip, BOM, placement in my-board/fab
