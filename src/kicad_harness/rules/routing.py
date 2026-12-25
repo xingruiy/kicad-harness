@@ -419,10 +419,22 @@ def switch_nodes(ctx):
     return out
 
 
+def _crystal_nets(cu, ref, quiet):
+    """The nets of a crystal: its pads', and those behind a resistor in series with them
+    (the drive's)."""
+    nets = {p.net for p in cu.pads_of(ref) if p.net and not quiet(p.net)}
+    for r in {p.ref for p in cu.pads if p.net in nets and re.match(r'^R\d', p.ref)}:
+        ends = {p.net for p in cu.pads_of(r) if p.net}
+        if len(ends) == 2 and not any(quiet(n) for n in ends):
+            nets |= ends
+    return nets
+
+
 def clocks(ctx):
     """R2: a crystal's nets with no vias and nothing but ground under the crystal and its
     load capacitors (on its layer and the next one: a plane shields the rest); clocks and
-    high-speed nets 3W from other signals (two track widths between)."""
+    high-speed nets 3W from other signals (two track widths between), but for the lines of
+    one crystal, whose pins are side by side."""
     import shapely
     from shapely.ops import unary_union
     cu, uses, parts = _routed(ctx), ctx.net_uses, ctx.board_parts
@@ -456,6 +468,7 @@ def clocks(ctx):
                         + f' under {x.ref}' + (' and its load capacitors' if loads else '')
                         + ': nothing but ground under a crystal', x.ref))
     from ..pcb.pair import partner
+    own = [_crystal_nets(cu, x.ref, lambda n: _quiet_net(ctx, n, gnds)) for x in xtals]
     near = {}
     for layer in cu.layers:
         ts = [t for t in cu.tracks if t.layer == layer]
@@ -470,10 +483,13 @@ def clocks(ctx):
                 o = ts[j]
                 if o.net in (t.net, partner(t.net)) or o.net in gnds:
                     continue
+                if any(t.net in nets and o.net in nets for nets in own):
+                    continue                   # one crystal's two lines, side by side by nature
                 run = o.line.intersection(t.line.buffer(t.width / 2 + 2 * t.width
                                                         + o.width / 2, 8)).length
                 if run > 0:
-                    key = (t.net, o.net, layer)
+                    pair = (t.net, o.net)      # two fast nets: said once
+                    key = (*(sorted(pair) if o.net in fast else pair), layer)
                     near[key] = max(near.get(key, 0.0), run)
     for (a, b, layer), run in sorted(near.items()):
         if run > COUPLED:

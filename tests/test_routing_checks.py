@@ -302,6 +302,23 @@ def test_clocks(tmp_path):
     assert not any('under Y1' in m for m in found)
 
 
+def test_clocks_leave_a_crystal_its_two_lines(tmp_path):
+    """XIN, XOUT and XTAL behind the drive resistor run side by side; a stranger beside them
+    is still told, and two clocks side by side are told once."""
+    text = board(
+        fp('Y1', 'Crystal:Crystal_SMD_2012', 14, 10, pad('1', 'XIN', -0.7, 0),
+           pad('2', 'XTAL', 0.7, 0), crt=(1.2, 0.8)),
+        fp('R5', 'P:R', 18, 10, pad('1', 'XTAL', 0, 0), pad('2', 'XOUT', 1, 0)),
+        track([(2, 4), (12, 4)], 'XIN'), track([(2, 4.5), (12, 4.5)], 'XOUT'),
+        track([(2, 5), (12, 5)], 'SIG'),
+        track([(20, 2), (30, 2)], 'A_CLK'), track([(20, 2.5), (30, 2.5)], 'B_CLK'))
+    clock = {'name': 'Clock', 'kind': 'clock', 'nets': ['XIN', 'XOUT', 'XTAL', 'A_CLK', 'B_CLK']}
+    near = [m.split(' for ')[0] for m in messages(checks.clocks(
+        context(tmp_path, text, netclasses=[clock]))) if 'two track widths' in m]
+    assert near == ['A_CLK runs within two track widths of B_CLK',
+                    'XOUT runs within two track widths of SIG']
+
+
 # ------------------------------------------------------------------ R3
 def rail(*copper, size=(40, 25)):
     """J1 pin 1 (+5V, through hole) the source at (2, 10); U2 pin 1 the load at (30, 10);
