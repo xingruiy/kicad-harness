@@ -115,6 +115,70 @@ def test_board_split_placement_and_routing(tmp_path):
     assert pl3 != pl and rt3 != rt2  # the pad endpoints changed too
 
 
+def test_silkscreen_leaves_the_routing_confirmed(tmp_path):
+    """Where a reference stands and what the silkscreen shows is no evidence of R2; a value,
+    a pad and copper drawn in a footprint are."""
+    root = make(tmp_path)
+    p, board = project.load(root), root / 'b.kicad_pcb'
+    text = BOARD.format(x=10, end=30).replace('(property "Reference" "R1"', """
+    (pad "1" smd rect (at 0 0) (size 1 1) (layers "F.Cu") (net 1))
+    (fp_line (start 0 0) (end 2 0) (layer "F.SilkS"))
+    (fp_line (start 0 1) (end 3 1) (layer "F.Cu"))
+    (property "Value" "10k" (at 0 1 0) (layer "F.Fab"))
+    (property "Reference" "R1\"""")
+
+    def routing(old='', new=''):
+        assert old in text
+        board.write_text(text.replace(old, new) if old else text)
+        return inputs.compute(p, 'routing')
+    first = routing()
+    assert routing('(at 0 0 0) (layer "F.SilkS")', '(at 0.1 -1 0) (layer "F.SilkS")') == first
+    assert routing('(end 2 0)', '(end 2.5 0)') == first
+    for old, new in (('"10k"', '"12k"'), ('(size 1 1)', '(size 1 1.2)'), ('(end 3 1)', '(end 4 1)'),
+                     ('(end 30 20)', '(end 31 20)')):
+        assert routing(old, new) != first, old
+
+
+def test_a_schematic_is_its_parts_nets_and_notes(tmp_path, monkeypatch):
+    """Moving things on a sheet leaves S4 confirmed; another value, net or note doesn't.
+    Without a netlist the files themselves tell."""
+    root = make(tmp_path)
+    p, sch = project.load(root), root / 'b.kicad_sch'
+    said = {'nets': {'VIN': [('R1', '1', ''), ('C1', '1', '')]}, 'parts': {'R1': {'value': '10k'}}}
+    monkeypatch.setattr(inputs, 'netlist', lambda p: (said['nets'], said['parts']))
+
+    def schematic(note='EN on at 9 V', at='10 10'):
+        sch.write_text(f'(kicad_sch (version 20250114) (text "{note}" (at {at} 0)))')
+        return inputs.compute(p, 'schematic')
+    first = schematic()
+    assert schematic(at='20 30') == first
+    assert schematic('EN on at 7 V') != first
+    said['nets'] = {'VIN': [('C1', '1', ''), ('R1', '1', '')]}          # in another order
+    assert schematic() == first
+    said['nets'] = {'VIN': [('R1', '1', '')]}
+    assert schematic() != first
+    said.update(nets={'VIN': [('R1', '1', ''), ('C1', '1', '')]}, parts={'R1': {'value': '12k'}})
+    assert schematic() != first
+    monkeypatch.setattr(inputs, 'netlist', lambda p: None)
+    assert schematic() != schematic(at='20 30')
+
+
+def test_new_settings_leave_older_records(tmp_path):
+    """bottom and thermal_vias_filled came after some records: unused, they change none."""
+    root = make(tmp_path)
+    toml = root / project.CONFIG
+    toml.write_text('[project]\nname = "b"\nschema_version = 1\n[intent.placement]\n'
+                    'edge_mm = 1.0\n')
+    p = project.load(root)
+    assert 'bottom' not in inputs._intent_rows(p, 'placement')[0]
+    before = inputs.compute(p, 'placement'), inputs.compute(p, 'fab')
+    toml.write_text(toml.read_text().replace(
+        '[intent', '[project.fab]\nthermal_vias_filled = true\n[intent') + 'bottom = ["C1"]\n')
+    p = project.load(root)
+    after = inputs.compute(p, 'placement'), inputs.compute(p, 'fab')
+    assert before[0] != after[0] and before[1] != after[1]
+
+
 TOML = '''[project]
 name = "b"
 schema_version = 1

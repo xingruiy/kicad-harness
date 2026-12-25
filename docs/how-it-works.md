@@ -16,8 +16,10 @@ stages: process, schematic, footprints, placement, routing, fab.
   reasons and the user's answers are kept in your cache folder on this machine, by the path of
   the `.kicad_pro`: `$KICAD_HARNESS_CACHE`, else `~/Library/Caches/kicad-harness` on macOS and
   `~/.cache/kicad-harness` on Linux. A copied or moved project, another computer or a cleared
-  cache starts with none, and none is ever assumed. A confirmation goes stale when the files of
-  its stage change. If two writers edit the records, the second save reports a conflict: read
+  cache starts with none, and none is ever assumed. A confirmation goes stale when its stage's
+  design changes: for the schematic its parts, nets and notes, for the routed board its copper,
+  footprints and rules. Moving a symbol on its sheet or a reference on the silkscreen leaves it
+  valid. If two writers edit the records, the second save reports a conflict: read
   the latest and retry the change.
 - **A way out of a wrong check.** `kh ask --rule ID "..."` puts a finding that doesn't
   fit the design to the user as a question, so the agent need not bend the design to

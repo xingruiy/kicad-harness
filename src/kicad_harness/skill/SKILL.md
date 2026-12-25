@@ -70,15 +70,16 @@ A gate passes when, for its stage and every earlier one:
 - no question is still open.
 
 Make the evidence specific, for example "R3 at 24 V shorted: 0.4 W, 0805 is rated 0.5 W
-(SLVS044X p.4)", never just "checked". A confirmation goes stale when its stage's files
-change: check it again and confirm it again.
+(SLVS044X p.4)", never just "checked". A confirmation goes stale when its stage's design
+changes (not when a symbol, note or silkscreen text only moves): check it again and confirm it
+again.
 
 If a finding is wrong for this design, don't bend the design to pass it. Ask: `kh ask
 --rule ID "<why it doesn't apply>"`, continue independent work. Never write an answer the user
 didn't give, and never waive a finding on your own.
 
 You don't have to reopen a stage to change its files. The current gate checks every
-earlier stage again, and a confirmation goes stale when its files change. `kh stage set
+earlier stage again, and a confirmation goes stale when its design changes. `kh stage set
 <stage>` goes back on purpose. When you are done there, `kh stage next --to <the stage
 you left>` passes the gates in order to get you back, with one check run.
 

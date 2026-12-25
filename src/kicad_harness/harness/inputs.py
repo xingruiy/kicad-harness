@@ -4,8 +4,9 @@
   native ones (NATIVE), cheap enough for every hook call, to tell that something changed
   (fingerprints(own=True): only the files no earlier stage covers, own_files());
 - content(): what the stage is about, to tell that a confirmation was made before a
-  change. Placement covers footprint positions, pad geometry, courtyards and the outline.
-  Routing tracks the copper independently. The [intent] table is split the same way
+  change. The schematic is its parts, nets and notes, not where they are drawn. Placement
+  covers footprint positions, pad geometry, courtyards and the outline. Routing tracks the
+  copper independently, without the silkscreen. The [intent] table is split the same way
   (INTENT_KEYS). Content hashes are cached by fingerprint, outside the project
   (state.cache_path: inputs.json).
 """
@@ -212,6 +213,24 @@ def _board_tree(path):
     return tree
 
 
+READ_ONLY_LAYERS = ('F.SilkS', 'B.SilkS', 'F.Fab', 'B.Fab')     # there to be read
+
+
+def _without_print(fp):
+    """A footprint without what is only there to be read: where its fields stand and how they
+    look (their values stay), and its texts and drawings on the silkscreen and Fab."""
+    out = []
+    for x in fp:
+        key = str(x[0]) if isinstance(x, list) and x else ''
+        layer = str((find(x, 'layer') or ['', ''])[1]) if key else ''
+        if key == 'property' and not layer.endswith('.Cu'):
+            x = x[:3]
+        elif key.startswith('fp_') and layer in READ_ONLY_LAYERS:
+            continue
+        out.append(x)
+    return out
+
+
 def _board_rows(path, stage):
     """The parts of the board a stage covers, as text rows (order kept from the file)."""
     from ..sexpr import dump
@@ -247,7 +266,38 @@ def _board_rows(path, stage):
         elif stage == 'routing':
             if key in COPPER_KEYS or key in ('setup', 'layers', 'net', 'footprint'):
                 # Include pad connectivity, placement and actual plane fills in R2 evidence.
-                rows.append(dump(node))
+                rows.append(dump(_without_print(node) if key == 'footprint' else node))
+    return rows
+
+
+def netlist(p):
+    """(nets, parts) of the schematic (schematic.export), or None when KiCad can't tell."""
+    from ..rules.readonly import on_copy
+    from ..schematic import export
+    try:
+        return on_copy(p, p.schematic, export)
+    except (AssertionError, IndexError, KeyError, OSError, RuntimeError, TypeError, ValueError):
+        return None                            # no KiCad (ToolMissing), or a broken sheet
+
+
+def _schematic_rows(p):
+    """What the schematic says, wherever it is drawn: its parts with their fields, its nets,
+    and the words of its notes, which give the results of S4.  None when that can't be read."""
+    found = netlist(p) if os.path.isfile(p.schematic) else None
+    if found is None:
+        return None
+    nets, parts = found
+    rows = [json.dumps([sorted((n, sorted(map(list, pins))) for n, pins in nets.items()), parts],
+                       sort_keys=True)]
+    for f in files(p, 'schematic'):
+        if f.endswith('.kicad_sch'):
+            try:
+                with open(f, encoding='utf-8') as sheet:
+                    tree = parse(sheet.read())
+            except (AssertionError, IndexError, OSError, ValueError):
+                return None
+            rows += [os.path.relpath(f, p.root)] + sorted(
+                str(x[1]) for tag in ('text', 'text_box') for x in find_all(tree, tag))
     return rows
 
 
@@ -273,8 +323,12 @@ def _pro_rows(path, stage):
 
 def compute(p, stage):
     """The content hash of a stage (no cache)."""
-    rows = []
-    for f in files(p, stage):
+    paths = files(p, stage)
+    drawn = _schematic_rows(p) if stage == 'schematic' else None
+    rows = drawn or []
+    if drawn is not None:                      # it says what the sheets and symbols come to
+        paths = [f for f in paths if f == pro_file(p)]
+    for f in paths:
         rel = os.path.relpath(f, p.root)
         if stage in ('placement', 'routing') and f == p.board:
             rows += [rel] + _board_rows(f, stage)

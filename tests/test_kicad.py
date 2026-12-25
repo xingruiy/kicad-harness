@@ -3,6 +3,7 @@ import io
 import json
 import math
 import os
+import re
 import shutil
 from pathlib import Path
 
@@ -1278,3 +1279,28 @@ def route(ctx):
         find(find(tree, 'segment'), 'width')[1] = 0.4
     with pytest.raises(RuntimeError, match='force=True'):
         copper.route(placement)
+
+
+def test_a_sheet_moved_whole_is_the_same_schematic(demo):
+    """S4 goes stale with a value, not with where KiCad draws the parts."""
+    from kicad_harness.harness import inputs
+    from kicad_harness.project import load_project
+    p = load_project(demo)
+    first = inputs.compute(p, 'schematic')
+    nets, parts = inputs.netlist(p)
+    assert nets and parts
+    sheet = next(f for f in inputs.files(p, 'schematic') if f.endswith('.kicad_sch')
+                 and '(symbol\n' in open(f, encoding='utf-8').read())
+    text = open(sheet, encoding='utf-8').read()
+    head, body = text[:text.index('(lib_symbols')], text[text.index('(lib_symbols'):]
+    end = body.index('\n\t)\n') + 4                      # the library symbols keep their frame
+    moved = re.sub(r'\((at|xy|start|end|mid|center) (-?[\d.]+) (-?[\d.]+)', lambda m:
+                   f'({m[1]} {float(m[2]) + 2.54:g} {float(m[3]) + 5.08:g}', body[end:])
+    assert moved != body[end:]
+    Path(sheet).write_text(head + body[:end] + moved, encoding='utf-8')
+    assert inputs.compute(p, 'schematic') == first
+    r = next(x for x in parts if x.startswith('R'))
+    Path(sheet).write_text(re.sub(
+        rf'(\(property "Reference" "{r}".*?\(property "Value" ")[^"]*', r'\g<1>4.7k', text,
+        count=1, flags=re.S), encoding='utf-8')
+    assert inputs.compute(p, 'schematic') != first

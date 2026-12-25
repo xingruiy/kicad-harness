@@ -4,6 +4,7 @@ import shutil
 import pytest
 
 from kicad_harness import libraries, tools
+from kicad_harness.harness import inputs
 
 FIXTURES = os.path.join(os.path.dirname(__file__), 'fixtures')
 
@@ -43,6 +44,13 @@ def needs_kicad(request, monkeypatch):
         pytest.fail(str(e))
     if 'KICAD10_FOOTPRINT_DIR' not in os.environ:    # the demo's fp-lib-table names it
         monkeypatch.setenv('KICAD10_FOOTPRINT_DIR', libraries.stock_dir('footprints'))
+
+
+@pytest.fixture(autouse=True)
+def no_netlist(request, monkeypatch):
+    """Only a kicad-marked test asks KiCad for a netlist to tell a schematic by."""
+    if request.node.get_closest_marker('kicad') is None:
+        monkeypatch.setattr(inputs, 'netlist', lambda p: None)
 
 
 @pytest.fixture(autouse=True)
