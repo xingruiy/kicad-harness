@@ -131,9 +131,10 @@ first:
 - the top is over 80 % full (`kh check` reports how full it is);
 - a 2 mm or 5 mm distance of L2 can't be met on the top;
 - decoupling under a BGA;
-- the drawing asks for it.
+- the drawing asks for it;
+- a connector, switch, LED or display belongs on that side for the cable, the stack or the enclosure.
 
-Only small light parts go there.
+Otherwise only small light parts go there.
 
 ## 7. Heat, assembly, test, silkscreen (L7, L8)
 

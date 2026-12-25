@@ -183,13 +183,16 @@ def test_bottom_side(tmp_path):
         fp('C1', 'Capacitor_SMD:C_1206_3216Metric', 15, 10, side='bot'),
         fp('C2', 'Capacitor_SMD:C_0603_1608Metric', 20, 10, side='bot'),
         fp('D1', 'LED_SMD:LED_0603_1608Metric', 25, 10, side='bot'),
+        fp('SW1', 'Button_Switch_SMD:SW_SPST', 30, 10, side='bot'),
+        fp('R1', 'Resistor_THT:R_Axial', 25, 20, side='bot', attrs='through_hole'),
+        fp('U2', 'Package_BGA:BGA-100', 35, 20, side='bot'),
         fp('U1', 'Package_SO:SOIC-8', 15, 20, crt=(2, 2))))
     found = checks.bottom_side(ctx)
     assert [(s, m.split(':')[0]) for s, m, _ in found] == [
         ('warning', 'C1 (C_1206_3216Metric) on the bottom'),
-        ('error', 'D1 (LED_0603_1608Metric) on the bottom is an LED, which the user looks at'),
-        ('error', 'J1 (PinHeader_1x03) on the bottom is a through-hole part'),
-        ('warning', '4 parts on the bottom (C1 C2 D1 J1) with the top 2% full')]
+        ('error', 'R1 (R_Axial) on the bottom is a through-hole part'),
+        ('error', 'U2 (BGA-100) on the bottom is a BGA'),
+        ('warning', '7 parts on the bottom (C1 C2 D1 J1 R1 SW1 U2) with the top 2% full')]
     with pytest.raises(checks.Skip):
         checks.bottom_side(context(tmp_path / 'b', board(fp('R1', 'R:R', 5, 5))))
 

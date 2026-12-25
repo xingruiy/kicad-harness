@@ -397,8 +397,16 @@ def noise_by_analog(root):
 
 
 def through_hole_bottom(root):
-    """J1, a pin header, placed on the bottom."""
-    _placed(root, fixed=dict(_data()['fixed'], J1={'at': [3.0, 10.0], 'rot': 0, 'side': 'bot'}))
+    """R2 on the bottom, made a through-hole part (a connector like J1 may stand there)."""
+    from kicad_harness.sexpr import Sym, dump, find, find_all, parse
+    _placed(root)
+    with open(_board(root), encoding='utf-8') as f:
+        tree = parse(f.read())
+    r2 = next(p for p in find_all(tree, 'footprint')
+              if any(q[1:3] == ['Reference', 'R2'] for q in find_all(p, 'property')))
+    find(r2, 'attr')[1] = Sym('through_hole')
+    with open(_board(root), 'w', encoding='utf-8') as f:
+        f.write(dump(tree))
 
 
 def hot_by_sensitive(root):
@@ -686,7 +694,7 @@ DEFECTS = {
                     'R2 turned 30 degrees'),
     'mlcc-near-hole': ('L4', 'placement', 'a 1206 MLCC beside a mounting hole',
                        mlcc_near_hole, 'a large MLCC keeps'),
-    'through-hole-bottom': ('L6', 'placement', 'a pin header on the bottom',
+    'through-hole-bottom': ('L6', 'placement', 'a through-hole resistor on the bottom',
                             through_hole_bottom, 'on the bottom is a through-hole part'),
     'hot-by-sensitive': ('L7', 'placement', 'a heat-sensitive part beside a hot one',
                          hot_by_sensitive, 'from hot U1'),

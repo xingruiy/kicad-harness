@@ -380,11 +380,12 @@
     Parts go on top.  The bottom only when the top cannot hold the design (over 80 % of it
     filled, or a 2 mm or 5 mm distance of L2 unmet), for decoupling under a BGA or
     fine-pitch IC, or when the drawing asks for it, and the bottom, more layers or a bigger
-    board are the user's cost decisions: ask.  Never on the bottom: through-hole parts,
-    BGAs, heavy or tall parts (large inductors, electrolytics, transformers, most
-    connectors), parts that need cooling, what the user sees or touches.  There go
+    board are the user's cost decisions: ask.  Connectors, switches, LEDs and displays go on
+    the side that the cable, the stack or the enclosure wants them, the bottom included.
+    Never on the bottom: other through-hole parts, BGAs, heavy or tall parts (large
+    inductors, electrolytics, transformers), parts that need cooling.  Of the rest,
     passives from 0201 to 0805, small SOT and SOD parts and small light ICs (SOIC, small
-    QFN), at most 30 g per square inch of pad area, clustered under what they serve, 3 mm
+    QFN) go there, at most 30 g per square inch of pad area, clustered under what they serve, 3 mm
     from through-hole pins when the board is wave or selectively soldered, clear of
     standoffs, enclosure contact and test-fixture areas.  On a 2-layer board the bottom
     ground plane stays whole under fast signals and switching loops; if bottom parts break

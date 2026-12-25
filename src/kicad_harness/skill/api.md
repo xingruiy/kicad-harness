@@ -351,9 +351,9 @@ It reads the board and `[intent]` (`examples/intent.toml`), however the board wa
   Edge.Cuts circles up to 10 mm and MountingHole footprints). Warnings for courtyards closer
   than `gap_mm` / `ic_gap_mm`, a rotation off 90-degree steps (unless listed in `rotated`), and
   a 1206 or larger MLCC within 5 mm of a hole or connector.
-- L6: an error for a part that never goes on the bottom (through-hole, BGA, LED, switch,
-  display, electrolytic, transformer, battery, connector, large inductor). Warnings for
-  large passives and ICs there, and for any bottom side at all, with how full the top
+- L6: an error for a part that never goes on the bottom (through-hole, BGA, electrolytic,
+  transformer, battery, large inductor). Connectors, switches, LEDs and displays may go on either
+  side. Warnings for large passives and ICs there, and for any bottom side at all, with how full the top
   is.
 - L7: `intent.thermal.hot` parts against crystals, electrolytics, batteries and
   `intent.thermal.sensitive`, under `separation_mm`.

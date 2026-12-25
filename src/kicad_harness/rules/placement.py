@@ -470,27 +470,29 @@ def clearances(ctx):
     return out
 
 
+def placed_from_outside(p):
+    """A part whose side the cable, the stack or the enclosure sets: a connector, a switch,
+    an LED, a display."""
+    return bool(CONNECTOR_REF.match(p.ref) or re.match(r'^(SW|S|BTN|LED|DS)\d', p.ref)
+                or p.lib.startswith(('LED', 'Button_Switch', 'Display'))
+                or p.name.startswith('LED'))
+
+
 def never_on_bottom(p):
     """Why a part does not belong on the bottom side (L6), or None."""
     name, ref = p.name, p.ref
+    if placed_from_outside(p):
+        return None
     if p.through_hole:
         return 'a through-hole part'
     if 'BGA' in name.upper():
         return 'a BGA'
-    if p.lib.startswith('LED') or name.startswith('LED') or ref.startswith('LED'):
-        return 'an LED, which the user looks at'
-    if p.lib.startswith('Button_Switch') or re.match(r'^(SW|S|BTN)\d', ref):
-        return 'a switch, which the user presses'
-    if p.lib.startswith('Display') or re.match(r'^DS\d', ref):
-        return 'a display'
     if ELECTROLYTIC.match(name):
         return 'an electrolytic capacitor (heavy and tall)'
     if p.lib.startswith('Transformer') or re.match(r'^T\d', ref):
         return 'a transformer (heavy)'
     if p.lib.startswith('Battery') or BATTERY.match(ref):
         return 'a battery'
-    if CONNECTOR_REF.match(ref):
-        return 'a connector (heavy, and plugged)'
     if re.match(r'^L\d', ref) and p.area > LARGE_INDUCTOR_AREA:
         return f'an inductor of {p.area:.0f} mm2 (heavy)'
     return None
