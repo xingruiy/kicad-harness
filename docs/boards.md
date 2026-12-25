@@ -15,3 +15,8 @@ two headers. 65 × 35 mm, 4 layers.
 
 [USB PD to 5 V, 3 A supply](../examples/usb-pd-5v-supply/README.md): a USB-C charger in, 5 V at 3 A out on
 a screw terminal. 50 × 30 mm, 2 layers.
+
+![The USB to isolated RS-485 adapter](images/isolated-rs485-adapter.jpg)
+
+[USB to isolated RS-485 adapter](../examples/isolated-rs485-adapter/README.md): two grounds, with 8 mm between
+them on every layer, bridged only by an isolated transceiver that also powers the bus side. 70 × 30 mm, 2 layers.

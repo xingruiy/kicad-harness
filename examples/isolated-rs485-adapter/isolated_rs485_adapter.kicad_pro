@@ -1,0 +1,168 @@
+{
+  "board": {
+    "design_settings": {
+      "defaults": {},
+      "rules": {
+        "min_track_width": 0.1,
+        "min_clearance": 0.1,
+        "min_hole_to_hole": 0.2,
+        "min_hole_clearance": 0.2,
+        "min_through_hole_diameter": 0.15,
+        "min_via_diameter": 0.25,
+        "min_via_annular_width": 0.05,
+        "min_copper_edge_clearance": 0.3
+      }
+    }
+  },
+  "meta": {
+    "filename": "isolated_rs485_adapter.kicad_pro",
+    "version": 3
+  },
+  "schematic": {
+    "legacy_lib_dir": "",
+    "legacy_lib_list": [],
+    "top_level_sheets": [
+      {
+        "filename": "isolated_rs485_adapter.kicad_sch",
+        "name": "isolated_rs485_adapter",
+        "uuid": "d680a8ee-fb6a-5ded-bb94-4813998345fe"
+      }
+    ]
+  },
+  "sheets": [
+    [
+      "d680a8ee-fb6a-5ded-bb94-4813998345fe",
+      "Root"
+    ]
+  ],
+  "text_variables": {},
+  "net_settings": {
+    "classes": [
+      {
+        "bus_width": 12,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "tuning_profile": "",
+        "wire_width": 6,
+        "name": "Default",
+        "clearance": 0.2,
+        "track_width": 0.2,
+        "via_diameter": 0.6,
+        "via_drill": 0.3,
+        "priority": 2147483647
+      },
+      {
+        "bus_width": 12,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "tuning_profile": "",
+        "wire_width": 6,
+        "name": "Power",
+        "clearance": 0.2,
+        "track_width": 0.5,
+        "via_diameter": 0.6,
+        "via_drill": 0.3,
+        "priority": 1
+      },
+      {
+        "bus_width": 12,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "tuning_profile": "",
+        "wire_width": 6,
+        "name": "Supply3V3",
+        "clearance": 0.2,
+        "track_width": 0.25,
+        "via_diameter": 0.6,
+        "via_drill": 0.3,
+        "priority": 2
+      },
+      {
+        "bus_width": 12,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.25,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "tuning_profile": "",
+        "wire_width": 6,
+        "name": "USB",
+        "clearance": 0.15,
+        "track_width": 0.25,
+        "via_diameter": 0.6,
+        "via_drill": 0.3,
+        "priority": 3
+      }
+    ],
+    "netclass_patterns": [
+      {
+        "netclass": "Power",
+        "pattern": "VBUS"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "+5V"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "+5V_SW"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/Isolated bus/VDD"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/Isolated bus/VISO_OUT"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "+3V3_ISO"
+      },
+      {
+        "netclass": "Supply3V3",
+        "pattern": "+3V3"
+      },
+      {
+        "netclass": "USB",
+        "pattern": "/USB and supply/USB_CON_P"
+      },
+      {
+        "netclass": "USB",
+        "pattern": "/USB and supply/USB_CON_N"
+      },
+      {
+        "netclass": "USB",
+        "pattern": "/USB UART/USB_D_P"
+      },
+      {
+        "netclass": "USB",
+        "pattern": "/USB UART/USB_D_N"
+      }
+    ],
+    "meta": {
+      "version": 5
+    }
+  }
+}

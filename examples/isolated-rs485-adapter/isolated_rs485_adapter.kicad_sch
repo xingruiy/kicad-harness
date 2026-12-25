@@ -1,0 +1,539 @@
+(kicad_sch
+	(version 20261130)
+	(generator "kicad-harness")
+	(generator_version "11.0")
+	(uuid "d680a8ee-fb6a-5ded-bb94-4813998345fe")
+	(paper "A3")
+	(title_block
+		(title "USB to isolated RS-485 adapter")
+		(date "2026-12-25")
+		(rev "A")
+		(comment 1 "Edit in KiCad: this schematic is the source")
+	)
+	(lib_symbols)
+	(sheet
+		(at 50.8 76.2)
+		(size 50.8 50.8)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "57bc9e16-b850-5301-81a9-7896f86b4fca")
+		(property "Sheetname" "USB and supply"
+			(at 50.8 75.4884 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "usb_supply.kicad_sch"
+			(at 50.8 127.5846 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(pin "+5V" output
+			(at 101.6 83.82 0)
+			(uuid "5198e790-7e95-5e8a-8ef4-a0415dd2de25")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "+5V_SW" output
+			(at 101.6 88.9 0)
+			(uuid "6983b157-4f90-5bcf-bf86-027d8517b422")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "USB_D_P" bidirectional
+			(at 101.6 99.06 0)
+			(uuid "a887fbc1-bc2f-50d9-a3bb-9836924948d5")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "USB_D_N" bidirectional
+			(at 101.6 104.14 0)
+			(uuid "b099d394-c37d-5471-9978-62ca4146a7d9")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "PWR_EN" input
+			(at 101.6 119.38 0)
+			(uuid "3fcb82ad-5b20-56e8-b4b1-13658e64c6ce")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(instances
+			(project "isolated_rs485_adapter"
+				(path "/d680a8ee-fb6a-5ded-bb94-4813998345fe"
+					(page "2")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 165.1 76.2)
+		(size 50.8 50.8)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "5b247cc0-8a54-55fc-a676-02a11c182fc7")
+		(property "Sheetname" "USB UART"
+			(at 165.1 75.4884 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "usb_uart.kicad_sch"
+			(at 165.1 127.5846 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(pin "+5V" input
+			(at 165.1 83.82 180)
+			(uuid "224eedca-3880-5e35-bf7c-6ccbefcfe76a")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "+5V_SW" input
+			(at 165.1 88.9 180)
+			(uuid "3a08d0d8-0498-5f84-84fc-5b09dea17c12")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "USB_D_P" bidirectional
+			(at 165.1 99.06 180)
+			(uuid "73542ab5-e2e3-56a7-88f4-8e4e25888a3f")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "USB_D_N" bidirectional
+			(at 165.1 104.14 180)
+			(uuid "e250a7b3-f5d4-578a-90b2-2f3d07aa4428")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "+3V3" output
+			(at 215.9 83.82 0)
+			(uuid "5efbc7ab-ed10-57ca-af3c-71fdd38e7356")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "TXD" output
+			(at 215.9 99.06 0)
+			(uuid "7f0ce4ee-f842-589e-b2de-2cb6874f3270")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "RXD" input
+			(at 215.9 104.14 0)
+			(uuid "3cf28445-9207-5445-a248-6625b43f480a")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "DE" output
+			(at 215.9 109.22 0)
+			(uuid "8f12e466-d4cc-5d16-b322-c449f8100cd4")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "PWR_EN" output
+			(at 215.9 119.38 0)
+			(uuid "57a846d4-deea-51e5-9927-ad6931239d9c")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(instances
+			(project "isolated_rs485_adapter"
+				(path "/d680a8ee-fb6a-5ded-bb94-4813998345fe"
+					(page "3")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 279.4 76.2)
+		(size 50.8 50.8)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "7033e76f-bbfb-5e15-8edb-3f35e04756a3")
+		(property "Sheetname" "Isolated bus"
+			(at 279.4 75.4884 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "isolated_bus.kicad_sch"
+			(at 279.4 127.5846 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(pin "+3V3" input
+			(at 279.4 83.82 180)
+			(uuid "bbeeda5b-10c7-5d1e-b239-a485fbcd7440")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "+5V_SW" input
+			(at 279.4 88.9 180)
+			(uuid "1ad111ff-3dd5-5392-b6fc-233266eeed53")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "TXD" input
+			(at 279.4 99.06 180)
+			(uuid "cfc76a34-44b8-5386-bc5b-f70ad81c41f7")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "RXD" output
+			(at 279.4 104.14 180)
+			(uuid "60c1f437-0da2-59d5-a68c-c40f28299b50")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "DE" input
+			(at 279.4 109.22 180)
+			(uuid "33ec1859-94d4-5e9c-adcc-9529ba33da05")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "PWR_EN" input
+			(at 279.4 119.38 180)
+			(uuid "14de93c6-82b6-51fa-8770-8d243c5f4951")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(instances
+			(project "isolated_rs485_adapter"
+				(path "/d680a8ee-fb6a-5ded-bb94-4813998345fe"
+					(page "4")
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 101.6 83.82) (xy 165.1 83.82)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "6acb15ab-0929-5260-9a80-5c39ca9b66d0")
+	)
+	(wire
+		(pts
+			(xy 101.6 88.9) (xy 165.1 88.9)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "fe07093d-7a0f-5fab-82ae-9317e7a02f0c")
+	)
+	(wire
+		(pts
+			(xy 101.6 99.06) (xy 165.1 99.06)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8e7874cb-1d42-5435-8f3b-7a9b492882f1")
+	)
+	(wire
+		(pts
+			(xy 101.6 104.14) (xy 165.1 104.14)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f9cdadc1-ae6d-554e-8da9-1baf5a3db2a4")
+	)
+	(wire
+		(pts
+			(xy 215.9 83.82) (xy 279.4 83.82)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "d9438203-decd-5f5f-aa13-638bd5bd5d86")
+	)
+	(wire
+		(pts
+			(xy 215.9 99.06) (xy 279.4 99.06)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "4b2477d3-df8b-56f3-90ea-3c0bfeb927ce")
+	)
+	(wire
+		(pts
+			(xy 215.9 104.14) (xy 279.4 104.14)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "7e5e1cab-6a0f-56af-a87d-84b4086a3ec5")
+	)
+	(wire
+		(pts
+			(xy 215.9 109.22) (xy 279.4 109.22)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "23f860f3-3e4e-57ca-ae79-f3b8355c3480")
+	)
+	(wire
+		(pts
+			(xy 215.9 119.38) (xy 279.4 119.38)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "cab7a1c9-b822-594e-a908-0dad58dc7709")
+	)
+	(wire
+		(pts
+			(xy 127 88.9) (xy 127 63.5)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "992dafb8-a1ce-5d81-b11d-2a3a41170450")
+	)
+	(wire
+		(pts
+			(xy 127 63.5) (xy 254 63.5)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "3b383ecf-4771-55fb-a3dc-97a72447ecd8")
+	)
+	(wire
+		(pts
+			(xy 254 63.5) (xy 254 88.9)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "0841452a-1325-5c1e-937c-78875a0ca000")
+	)
+	(wire
+		(pts
+			(xy 254 88.9) (xy 279.4 88.9)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e349955e-26e7-5133-b730-ab6aa4b00fc7")
+	)
+	(wire
+		(pts
+			(xy 241.3 119.38) (xy 241.3 139.7)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "2b45a66d-224a-5f02-8ade-e89ad18bce9b")
+	)
+	(wire
+		(pts
+			(xy 241.3 139.7) (xy 127 139.7)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f6b25738-2718-5e32-b384-4b01e601da52")
+	)
+	(wire
+		(pts
+			(xy 127 139.7) (xy 127 119.38)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e4a01251-97f6-512e-a33d-65c1c4df3167")
+	)
+	(wire
+		(pts
+			(xy 127 119.38) (xy 101.6 119.38)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "9a5ddfbc-c650-5e4b-bb3e-f77f1411f818")
+	)
+	(junction
+		(at 127 88.9)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "c12cc9e1-4a28-54e0-ae12-d735e1712237")
+	)
+	(junction
+		(at 241.3 119.38)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "492b2145-4fc9-5143-a49f-f05c825c7dc3")
+	)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+)

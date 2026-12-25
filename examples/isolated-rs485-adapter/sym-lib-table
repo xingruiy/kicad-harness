@@ -1,0 +1,10 @@
+(sym_lib_table
+	(version 7)
+	(lib
+		(name "isolated_rs485_adapter")
+		(type "KiCad")
+		(uri "${KIPRJMOD}/library/isolated_rs485_adapter.kicad_sym")
+		(options "")
+		(descr "")
+	)
+)

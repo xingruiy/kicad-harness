@@ -1,0 +1,157 @@
+[project]
+name = "isolated_rs485_adapter"
+schema_version = 1
+
+[project.fab]
+house = "jlcpcb_mpn"
+part_field = "MPN"
+exclude = ["J2", "JP1"]                # through-hole: soldered by hand
+
+[project.fab.houses.jlcpcb_mpn]        # JLCPCB's process, parts ordered by maker's number
+bom = { Comment = "value", Designator = "refs", Footprint = "footprint", Qty = "qty", MPN = "part", Manufacturer = "manufacturer", Rating = "rating" }
+cpl = { Designator = "ref", "Mid X" = "x", "Mid Y" = "y", Layer = "side", Rotation = "rot" }
+units = "mm"
+sides = ["Top", "Bottom"]
+limits = [
+    { layers = [2, 2], copper = 1, rules = { min_track_width = 0.1, min_clearance = 0.1, min_copper_edge_clearance = 0.2, min_hole_to_hole = 0.2, min_hole_clearance = 0.2, min_through_hole_diameter = 0.15, min_via_diameter = 0.25, min_via_annular_width = 0.05 } },
+]
+
+[project.tooling]
+debug_probes = []
+
+[intent]
+ground_nets = ["GND", "GND_ISO", "GND2"]   # GND2: the converter's own, behind FB2
+
+[[intent.groups]]
+name = "USB"
+anchor = "J1"
+members = [
+    { ref = "U1", max_distance_mm = 6.0 },
+    { ref = "R1", near = ["J1.A5"], max_distance_mm = 6.0 },
+    { ref = "R2", near = ["J1.B5"], max_distance_mm = 6.0 },
+    { ref = "F1", max_distance_mm = 10.0 },
+]
+
+[[intent.groups]]
+name = "U2 USB UART"
+anchor = "U2"
+members = [
+    { ref = "C1", near = ["U2.8"], max_distance_mm = 5.0 },
+    { ref = "C2", near = ["U2.6"], max_distance_mm = 4.0 },
+    { ref = "C3", near = ["U2.6"] },
+    { ref = "R3", near = ["U2.23"], max_distance_mm = 5.0 },
+    { ref = "R7", near = ["U2.25"], max_distance_mm = 8.0 },
+    { ref = "R8", near = ["U2.11"], max_distance_mm = 5.0 },
+    { ref = "R9", near = ["U2.12"], max_distance_mm = 5.0 },
+    { ref = "R10", max_distance_mm = 6.0 },
+]
+
+[[intent.groups]]
+name = "U3 enable gate"
+anchor = "U3"
+members = [
+    { ref = "C4", near = ["U3.5"] },
+    { ref = "R4", near = ["U3.1"], max_distance_mm = 5.0 },
+    { ref = "R5", near = ["U3.6"], max_distance_mm = 5.0 },
+]
+
+[[intent.groups]]
+name = "U4 load switch"
+anchor = "U4"
+members = [
+    { ref = "C5", near = ["U4.1"] },
+    { ref = "C6", near = ["U4.4"] },
+]
+
+[[intent.groups]]
+name = "U5 isolated transceiver"
+anchor = "U5"
+members = [
+    { ref = "C7", near = ["U5.9"], max_distance_mm = 1.0 },    # SLLSF86D p.41: 10 nF within 1 mm
+    { ref = "C11", near = ["U5.12"], max_distance_mm = 1.0 },
+    { ref = "C8", near = ["U5.9"], max_distance_mm = 4.0 },
+    { ref = "C9", near = ["U5.9"], max_distance_mm = 6.0 },
+    { ref = "C12", near = ["U5.12"], max_distance_mm = 4.0 },
+    { ref = "C13", near = ["U5.12"], max_distance_mm = 6.0 },
+    { ref = "C10", near = ["U5.1"] },
+    { ref = "C14", near = ["U5.16"] },
+    { ref = "C15", near = ["U5.16"], max_distance_mm = 5.0 },
+    { ref = "FB1", near = ["C13.1"], max_distance_mm = 3.0 },
+    { ref = "FB2", near = ["C13.2"], max_distance_mm = 3.0 },
+    { ref = "FB3", near = ["C9.1"], max_distance_mm = 3.0 },
+]
+
+[[intent.groups]]
+name = "RS-485 connector"
+anchor = "J2"
+members = [
+    { ref = "D4", max_distance_mm = 10.0 },
+    { ref = "R6", support = false },
+    { ref = "JP1", support = false },
+]
+
+[[intent.groups]]
+name = "TX LED"
+anchor = "D1"
+members = [{ ref = "R11", max_distance_mm = 5.0 }]
+
+[[intent.groups]]
+name = "RX LED"
+anchor = "D2"
+members = [{ ref = "R12", max_distance_mm = 5.0 }]
+
+[[intent.groups]]
+name = "Bus power LED"
+anchor = "D3"
+members = [{ ref = "R13", max_distance_mm = 5.0 }]
+
+[[intent.zones]]
+name = "USB side"
+kind = "digital"
+parts = ["J1", "U1", "R1", "R2", "F1", "C1", "U4", "C5", "C6", "U2", "C2", "C3", "R3", "R7", "R8", "R9", "R10", "U3", "C4", "R4", "R5", "D1", "D2", "R11", "R12", "C7", "C8", "C9", "C10", "FB3", "TP1", "TP2", "TP3", "TP4", "TP5"]
+
+[[intent.zones]]
+name = "Bus side"
+kind = "isolated"
+parts = ["U5", "C11", "C12", "C13", "C14", "C15", "FB1", "FB2", "D4", "R6", "JP1", "J2", "D3", "R13", "TP6", "TP7"]
+
+[intent.placement]
+overhang = ["J1", "J2", "H1", "H2", "H3", "H4"]    # holes 3 mm from the edges, as the brief has them
+
+[intent.thermal]
+hot = ["U5"]
+
+[intent.nets."VBUS"]
+kind = "power"
+current_a = 0.3                        # 0.16 A at most, 0.25 A for tens of µs
+
+[intent.nets."+5V"]
+kind = "power"
+current_a = 0.3
+
+[intent.nets."+5V_SW"]
+kind = "power"
+current_a = 0.3
+
+[intent.nets."*VDD"]
+kind = "power"
+current_a = 0.3
+
+[intent.nets."+3V3"]
+kind = "general"                       # no load, 10 mA: U3, U5's logic side, pull-ups
+
+[intent.nets."*VISO_OUT"]
+kind = "power"
+current_a = 0.15
+
+[intent.nets."+3V3_ISO"]
+kind = "power"
+current_a = 0.15
+
+[intent.nets."*USB_CON_*"]
+kind = "pair"
+max_skew_mm = 5.0                      # full speed, 12 Mbit/s: 5 mm is 30 ps of an 83 ns bit
+
+[intent.nets."*USB_D_*"]
+kind = "pair"
+max_skew_mm = 5.0

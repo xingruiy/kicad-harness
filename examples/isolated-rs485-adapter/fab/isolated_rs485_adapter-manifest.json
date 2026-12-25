@@ -1,0 +1,122 @@
+{
+  "made": "2026-12-26T00:13:00+08:00",
+  "kicad_harness": "0.0.1.dev1+g85f4aa872 (now at 060d58d)",
+  "kicad": "11.0.0",
+  "board": "isolated_rs485_adapter.kicad_pcb",
+  "board_sha256": "2b208be733f9b3d28c8e638d88df738c70665421c06901ca4b4fdb84bde30dbc",
+  "git": {
+    "commit": "060d58da42e0cd67056f7429b48cd636a31ac837",
+    "dirty": false
+  },
+  "name": "isolated_rs485_adapter",
+  "house": "jlcpcb_mpn",
+  "profile": {
+    "name": "jlcpcb_mpn",
+    "bom": [
+      [
+        "Comment",
+        "value"
+      ],
+      [
+        "Designator",
+        "refs"
+      ],
+      [
+        "Footprint",
+        "footprint"
+      ],
+      [
+        "Qty",
+        "qty"
+      ],
+      [
+        "MPN",
+        "part"
+      ],
+      [
+        "Manufacturer",
+        "manufacturer"
+      ],
+      [
+        "Rating",
+        "rating"
+      ]
+    ],
+    "cpl": [
+      [
+        "Designator",
+        "ref"
+      ],
+      [
+        "Mid X",
+        "x"
+      ],
+      [
+        "Mid Y",
+        "y"
+      ],
+      [
+        "Layer",
+        "side"
+      ],
+      [
+        "Rotation",
+        "rot"
+      ]
+    ],
+    "units": "mm",
+    "sides": [
+      "Top",
+      "Bottom"
+    ],
+    "part_number": null,
+    "part_number_name": "",
+    "limits": [
+      {
+        "layers": [
+          2,
+          2
+        ],
+        "copper": 1.0,
+        "rules": {
+          "min_track_width": 0.1,
+          "min_clearance": 0.1,
+          "min_copper_edge_clearance": 0.2,
+          "min_hole_to_hole": 0.2,
+          "min_hole_clearance": 0.2,
+          "min_through_hole_diameter": 0.15,
+          "min_via_diameter": 0.25,
+          "min_via_annular_width": 0.05
+        }
+      }
+    ],
+    "limits_source": ""
+  },
+  "sides": "both",
+  "assembly": true,
+  "part_field": "MPN",
+  "rotation_field": "Rotation Offset",
+  "rating_field": "Rating",
+  "exclude": [
+    "J2",
+    "JP1"
+  ],
+  "files": {
+    "gerbers/isolated_rs485_adapter-B_Cu.gbl": "12c733bb1634c1300eb5749787e48618c18b00d2104c7a1f27a5259451c8a75a",
+    "gerbers/isolated_rs485_adapter-B_Mask.gbs": "2bf2f9a18167d23bc6c7b58b90e38501e3761af1236d7be249b16b76251d7059",
+    "gerbers/isolated_rs485_adapter-B_Paste.gbp": "e3f40552b8dec7f907e7e8debc8746c29befffa9c4b1cbb5e6c9f737ca2d463e",
+    "gerbers/isolated_rs485_adapter-B_Silkscreen.gbo": "d39c7bbdd6e76d92bc7bfbb8912691e45fb0dd52e8acce609b7d40f87bf023cf",
+    "gerbers/isolated_rs485_adapter-Edge_Cuts.gm1": "b862c61064ac1c673115830f744e0920adc01605075f908fd275d056b49e7918",
+    "gerbers/isolated_rs485_adapter-F_Cu.gtl": "7a844a22c42bb5517c618020b2d15510c73a0bd46358ae95d43a637f0c014ae5",
+    "gerbers/isolated_rs485_adapter-F_Mask.gts": "69c198e60fe4548cb118932d30b4c53a213d08a612c0eb4139b50f2d1f557283",
+    "gerbers/isolated_rs485_adapter-F_Paste.gtp": "26d15c42d5a5512e3f2eb06a603b60342e8ad555461089f50d2f2bf378989ed8",
+    "gerbers/isolated_rs485_adapter-F_Silkscreen.gto": "dd494f725b8394e43c7ba4aa07052073d3ddaf5b2bfeff93cd917cde84da4928",
+    "gerbers/isolated_rs485_adapter-NPTH.drl": "2c0ecfca26e1910cb10f159849f370dbc61c40feb86ddb67eda767bb05fb0ace",
+    "gerbers/isolated_rs485_adapter-PTH.drl": "ad628bc3dd8041b17a79baa5498f6faa8b223894411137b2b8beb4c5686669de",
+    "isolated_rs485_adapter-bom.csv": "5881bea40378676e43741bf153698b5a544c2bf12c4c545305b8b58422a36792",
+    "isolated_rs485_adapter-bottom.png": "f7a3bd585a59ab1fbb4064e9e3c2bf14f005ea3dc1dea321f52affc298333845",
+    "isolated_rs485_adapter-cpl.csv": "1dc7abf8e418bee6b17284817cceaa5df234a17ad84705f7af2433a3faa25147",
+    "isolated_rs485_adapter-gerbers.zip": "a01ce5044512680d3b5167d8ec6e9fa13bc01c2f21c1c1acde6fdd0a7f6d9b12",
+    "isolated_rs485_adapter-top.png": "1bcbbae592f4ef5fc24d5ae0e42c8f292987f765d2eddde7785b3ef6d619bb2b"
+  }
+}
