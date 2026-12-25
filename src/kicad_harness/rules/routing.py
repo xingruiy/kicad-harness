@@ -484,6 +484,7 @@ def clocks(ctx):
 
 
 LIGHT_PART = re.compile(r'^(R|C|TP)\d')   # a branch to these alone carries their current
+SHUNT_REF = re.compile(r'^R\d')          # one in series between two rated rails feeds the second
 
 
 def _light(nc, p, rated, gnds):
@@ -591,15 +592,16 @@ def _rail_sources(cu, net, pads, rails=()):
     """The pads a rail's current comes from: its power_out pins; else the rail's end of an
     inductor or ferrite in series (a switching regulator's output, a filtered supply: its
     other pad on another net, not ground); else its connector pins; else the rail's end of a
-    FET or diode in series with another of `rails` (a soft start, a load switch, reverse
-    polarity protection)."""
+    FET, diode or resistor in series with another of `rails` (a soft start, a load switch,
+    reverse polarity protection, a current shunt)."""
     src = [k for k, p in pads.items() if p.pintype == 'power_out']
     if src:
         return src
     src = [k for k, p in pads.items() if SERIES_REF.match(p.ref) and any(
         q.net and q.net != net and q.net not in ('GND',) for q in cu.pads_of(p.ref))]
     src = src or [k for k, p in pads.items() if CONNECTOR_REF.match(p.ref)]
-    return src or [k for k, p in pads.items() if PASS_REF.match(p.ref) and any(
+    return src or [k for k, p in pads.items() if (PASS_REF.match(p.ref) or SHUNT_REF.match(
+        p.ref)) and any(
         q.net != net and q.net in rails for q in cu.pads_of(p.ref))]
 
 
@@ -630,7 +632,7 @@ def power_paths(ctx):
         src = _rail_sources(cu, net, feeds, set(rated) - ctx.ground_nets)
         if not src:
             out.append(('info', f'{_short(net)}: no source (a power_out pin, an inductor or '
-                        'ferrite in series, a connector, or a FET or diode in series with '
+                        'ferrite in series, a connector, or a FET, diode or shunt in series with '
                         'another rail that has a `current_a`) found: its vias and drop are not '
                         'measured', net))
             continue

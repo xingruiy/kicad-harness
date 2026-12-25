@@ -445,6 +445,27 @@ def test_power_paths_source_is_a_series_fet(tmp_path):
     assert len(found) == 1 and 'VM: no source' in found[0], found
 
 
+def test_power_paths_source_is_a_shunt(tmp_path):
+    """A poured rail starts at the current shunt that feeds it, in the pour, not at the small
+    connector on a branch of its tracks; the rail before the shunt still starts at its own
+    connector.  The two vias of the branch don't carry the rail's current."""
+    text = board(fp('J1', 'P:J', 2, 10, pad('1', 'BATT', 0, 0, 1.7, layer='*')),
+                 fp('R1', 'P:R', 8, 10, pad('1', 'BATT', -2, 0, 1.5, 3),
+                    pad('2', 'VBAT', 2, 0, 1.5, 3)),
+                 fp('U2', 'P:U', 20, 10, pad('1', 'VBAT', 0, 0, 1.2, 1.2)),
+                 fp('J2', 'P:J', 40, 10, pad('1', 'VBAT', 0, 0, 0.6, 1.5)),
+                 zone('BATT', 'F.Cu', box(1, 8, 7, 12)), zone('VBAT', 'F.Cu', box(9, 8, 28, 12)),
+                 via((27, 10), 'VBAT'), track([(27, 10), (36, 10)], 'VBAT', 0.3, 'B.Cu'),
+                 via((36, 10), 'VBAT'), track([(36, 10), (40, 10)], 'VBAT', 0.3), size=(45, 25))
+    says = ''.join(f'[intent.nets."{n}"]\nkind = "power"\ncurrent_a = 80\nbranch_a = 0.5\n'
+                   for n in ('BATT', 'VBAT'))
+    found = checks.power_paths(context(tmp_path, text, intent=says))
+    assert [f[0] for f in found] == ['info', 'info'], found
+    said = messages(found)
+    assert 'from J1 pad 1 to R1 pad 1' in said[0], said
+    assert 'from R1 pad 2 to J2 pad 1 at 0.5 A' in said[1], said
+
+
 def test_power_paths_leave_light_parts(tmp_path):
     """A feedback divider's top (a resistor with its other pad on no rated net) draws no
     load current: the drop is measured to the farthest load, not to it, however far."""
