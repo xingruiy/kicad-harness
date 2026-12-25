@@ -1,0 +1,205 @@
+(kicad_footprint_lib
+	(version 20261031)
+	(generator "kicad-harness")
+	(generator_version "11.0")
+	(footprint "R_Shunt_Bourns_CSS2H-2512"
+		(layer "F.Cu")
+		(descr "Bourns CSS2H-2512 shunt (CSS2H-2512 datasheet p.2 recommended pad layout)")
+		(tags "shunt 2512")
+		(property "Reference" "REF**"
+			(at 0 -2.7 0)
+			(layer "F.SilkS")
+			(uuid "04be04e9-1096-5ee0-88a2-970223496296")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Value" "R_Shunt_Bourns_CSS2H-2512"
+			(at 0 2.7 0)
+			(layer "F.Fab")
+			(uuid "df7af5e0-da45-5dc0-9ead-a8a0778a2891")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "ca175303-6b5f-50ef-8cb7-91ce76608f59")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "91872888-65ed-5642-b26a-7771297b75ec")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_line
+			(start -1.44 -1.635)
+			(end 1.44 -1.635)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "d58da091-8744-5655-8da2-84f91d390810")
+		)
+		(fp_line
+			(start -1.44 1.635)
+			(end 1.44 1.635)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "b649abbf-1814-5015-857b-2e91836906e1")
+		)
+		(fp_line
+			(start -3.175 -1.525)
+			(end 3.175 -1.525)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "6b6a3444-1c52-59f9-a161-c86681c6993f")
+		)
+		(fp_line
+			(start 3.175 -1.525)
+			(end 3.175 1.525)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "114628a8-e106-55be-b894-2da171a7def8")
+		)
+		(fp_line
+			(start 3.175 1.525)
+			(end -3.175 1.525)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "8a9a1937-6406-5fec-9b02-7a0c14340561")
+		)
+		(fp_line
+			(start -3.175 1.525)
+			(end -3.175 -1.525)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "a546f3a7-a0e5-5d59-b146-8eae52e3fdc4")
+		)
+		(fp_line
+			(start -3.175 -1.525)
+			(end -3.175 -1.525)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "8fc66c2a-ca1e-54b0-87bb-cacdae66cbf8")
+		)
+		(fp_line
+			(start -3.75 -1.95)
+			(end 3.75 -1.95)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "9859b7d9-f1e3-51c5-b367-d0d51476faac")
+		)
+		(fp_line
+			(start 3.75 -1.95)
+			(end 3.75 1.95)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "b954fffb-455d-546e-8f3a-2d9704cd72eb")
+		)
+		(fp_line
+			(start 3.75 1.95)
+			(end -3.75 1.95)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "99e0835c-5db3-5247-9f99-63598ee9a005")
+		)
+		(fp_line
+			(start -3.75 1.95)
+			(end -3.75 -1.95)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "a3390585-dd33-5046-a444-256c906be2b9")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(uuid "376b3257-f1a4-5c71-8599-f04f5024b8b1")
+			(effects
+				(font
+					(size 0.7625 0.7625)
+					(thickness 0.1144)
+				)
+			)
+		)
+		(pad "1" smd roundrect
+			(at -2.6 0)
+			(size 1.8 3.4)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.0278)
+			(uuid "5f2f5480-9a5f-5db2-82a7-d8449f8f753e")
+		)
+		(pad "2" smd roundrect
+			(at 2.6 0)
+			(size 1.8 3.4)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.0278)
+			(uuid "c33e0cfd-cf4e-5bee-af25-554ced09a183")
+		)
+		(embedded_fonts no)
+		(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_2512_6332Metric.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
+	)
+)

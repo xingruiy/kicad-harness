@@ -1,0 +1,955 @@
+(kicad_sch
+	(version 20261130)
+	(generator "kicad-harness")
+	(generator_version "11.0")
+	(uuid "fcf1b90f-ab3f-5678-9a43-f66802cb163f")
+	(paper "A3")
+	(title_block
+		(title "ESC 4-in-1 20x20")
+		(date "2026-12-26")
+		(rev "A")
+		(comment 1 "Edit in KiCad: this schematic is the source")
+	)
+	(lib_symbols)
+	(sheet
+		(at 40.64 35.56)
+		(size 45.72 71.12)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "489bca7c-7de6-56e7-8b34-da85253ea011")
+		(property "Sheetname" "FC connector"
+			(at 40.64 34.8484 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "connector.kicad_sch"
+			(at 40.64 107.2646 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(pin "M1" output
+			(at 86.36 45.72 0)
+			(uuid "736c6729-aea1-53aa-97ee-fb8ef5f4b27e")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "M2" output
+			(at 86.36 53.34 0)
+			(uuid "4c8d0225-5a33-54aa-8a82-0dd106cab472")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "M3" output
+			(at 86.36 60.96 0)
+			(uuid "eaf7f686-67fc-5d6d-9f39-6461b4e2e8ba")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "M4" output
+			(at 86.36 68.58 0)
+			(uuid "39c9c2f5-8079-58a7-bc8e-09b143e71026")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "TLM" bidirectional
+			(at 86.36 81.28 0)
+			(uuid "1823ab8a-a456-5433-8acb-e172bbae354b")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "CURR" input
+			(at 86.36 88.9 0)
+			(uuid "17c78a83-a4ef-5fed-9c79-14e8709a1eaa")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "VBAT" input
+			(at 86.36 96.52 0)
+			(uuid "49e8517e-a622-5542-8bf9-7029d5e12cf9")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(instances
+			(project "esc_4in1_20x20"
+				(path "/fcf1b90f-ab3f-5678-9a43-f66802cb163f"
+					(page "2")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 40.64 142.24)
+		(size 45.72 71.12)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "aa950343-3127-5abd-9a9f-d2ed439b0b2f")
+		(property "Sheetname" "Power input"
+			(at 40.64 141.5284 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "power.kicad_sch"
+			(at 40.64 213.9446 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(pin "VBAT" output
+			(at 86.36 152.4 0)
+			(uuid "53dbfc03-3435-58eb-9591-6022bf2f6488")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "VBAT_SENSE" output
+			(at 86.36 160.02 0)
+			(uuid "1dbebe7f-33c6-5da0-8c6e-6012fac7eed3")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "CURR" output
+			(at 86.36 167.64 0)
+			(uuid "0d9b5476-2316-5dea-a909-76f04a53c614")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(instances
+			(project "esc_4in1_20x20"
+				(path "/fcf1b90f-ab3f-5678-9a43-f66802cb163f"
+					(page "3")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 203.2 35.56)
+		(size 50.8 40.64)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "671ed3be-10de-5075-afba-9586d241550c")
+		(property "Sheetname" "Channel 1"
+			(at 203.2 34.8484 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "channel.kicad_sch"
+			(at 203.2 76.7846 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(pin "PWM" input
+			(at 203.2 40.64 180)
+			(uuid "9a63b3b9-cdf3-5b99-a71c-1fe20c9d1489")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "TLM" bidirectional
+			(at 203.2 48.26 180)
+			(uuid "644a8337-1d0d-5ef8-9f72-5d6d52bee375")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "VBAT_SENSE" input
+			(at 203.2 55.88 180)
+			(uuid "4a076bf3-8671-5faf-84f3-2050f2e11620")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "VBAT" input
+			(at 203.2 63.5 180)
+			(uuid "79c322e5-2e40-5ae6-abf4-342c6fdddcc8")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(instances
+			(project "esc_4in1_20x20"
+				(path "/fcf1b90f-ab3f-5678-9a43-f66802cb163f"
+					(page "4")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 203.2 88.9)
+		(size 50.8 40.64)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "71994739-1a27-5ae7-93e0-443de65a8ce4")
+		(property "Sheetname" "Channel 2"
+			(at 203.2 88.1884 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "channel.kicad_sch"
+			(at 203.2 130.1246 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(pin "PWM" input
+			(at 203.2 93.98 180)
+			(uuid "6040f320-7ce7-529e-ae77-bf36690101a7")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "TLM" bidirectional
+			(at 203.2 101.6 180)
+			(uuid "703d9b2a-7362-52b1-8f72-d832bdb74150")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "VBAT_SENSE" input
+			(at 203.2 109.22 180)
+			(uuid "6a108c0e-5656-542f-a43d-739caf5ae7d5")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "VBAT" input
+			(at 203.2 116.84 180)
+			(uuid "b742b4a7-2925-5233-88d7-16301d06b457")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(instances
+			(project "esc_4in1_20x20"
+				(path "/fcf1b90f-ab3f-5678-9a43-f66802cb163f"
+					(page "5")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 203.2 142.24)
+		(size 50.8 40.64)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "8d1c3c0b-b015-5fad-9239-1bc4a80f0e47")
+		(property "Sheetname" "Channel 3"
+			(at 203.2 141.5284 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "channel.kicad_sch"
+			(at 203.2 183.4646 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(pin "PWM" input
+			(at 203.2 147.32 180)
+			(uuid "ad4d05d5-2ccf-5f6c-aae0-ecd65253a66e")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "TLM" bidirectional
+			(at 203.2 154.94 180)
+			(uuid "4692797c-a6c1-5b8d-a726-fefaa29a5f13")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "VBAT_SENSE" input
+			(at 203.2 162.56 180)
+			(uuid "5c6151ca-b597-538c-a63d-f1726aa510e6")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "VBAT" input
+			(at 203.2 170.18 180)
+			(uuid "79846660-495f-5eca-988b-30503b82917d")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(instances
+			(project "esc_4in1_20x20"
+				(path "/fcf1b90f-ab3f-5678-9a43-f66802cb163f"
+					(page "6")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 203.2 195.58)
+		(size 50.8 40.64)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "e4395781-0679-5263-bbf8-c92a77081c0b")
+		(property "Sheetname" "Channel 4"
+			(at 203.2 194.8684 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "channel.kicad_sch"
+			(at 203.2 236.8046 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(pin "PWM" input
+			(at 203.2 200.66 180)
+			(uuid "8720aa59-d824-5423-9ca7-4c0868bc6c8a")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "TLM" bidirectional
+			(at 203.2 208.28 180)
+			(uuid "6eca950c-8244-54d7-86dc-06fca73ba0dd")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "VBAT_SENSE" input
+			(at 203.2 215.9 180)
+			(uuid "34107d4d-c527-5e31-800a-ec648499bc88")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "VBAT" input
+			(at 203.2 223.52 180)
+			(uuid "be55906c-46ee-5ec7-a205-394873c23d16")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(instances
+			(project "esc_4in1_20x20"
+				(path "/fcf1b90f-ab3f-5678-9a43-f66802cb163f"
+					(page "7")
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 86.36 45.72) (xy 134.62 45.72)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "2feac298-4457-5ea3-b234-2c39d99a4817")
+	)
+	(wire
+		(pts
+			(xy 134.62 45.72) (xy 134.62 40.64)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "54405f1b-e88f-59dd-953d-dfef0da3b5fe")
+	)
+	(wire
+		(pts
+			(xy 134.62 40.64) (xy 203.2 40.64)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "70e59fc8-059a-5a97-9b7b-b1f863a8a9c1")
+	)
+	(wire
+		(pts
+			(xy 86.36 53.34) (xy 129.54 53.34)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "513e555b-5c31-5e7f-9c3b-5a08052ce252")
+	)
+	(wire
+		(pts
+			(xy 129.54 53.34) (xy 129.54 93.98)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "614ffb1b-a226-53f2-a9f2-02704d6bc89c")
+	)
+	(wire
+		(pts
+			(xy 129.54 93.98) (xy 203.2 93.98)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "2e303988-907c-5583-9147-2e1ce4d02e15")
+	)
+	(wire
+		(pts
+			(xy 86.36 60.96) (xy 124.46 60.96)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b1883126-052f-50aa-bac4-d71059bb425f")
+	)
+	(wire
+		(pts
+			(xy 124.46 60.96) (xy 124.46 147.32)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8aa8e35c-ed06-5269-ba8a-e5d57dde8a62")
+	)
+	(wire
+		(pts
+			(xy 124.46 147.32) (xy 203.2 147.32)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c9c69977-f738-584a-a902-100a786abc2f")
+	)
+	(wire
+		(pts
+			(xy 86.36 68.58) (xy 119.38 68.58)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "fa25e316-0dc5-51fd-848c-41b2d4fb653c")
+	)
+	(wire
+		(pts
+			(xy 119.38 68.58) (xy 119.38 200.66)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "151f6cad-8664-5c55-bd23-5d3f20315617")
+	)
+	(wire
+		(pts
+			(xy 119.38 200.66) (xy 203.2 200.66)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "4ae02062-d150-5e4e-9d99-6334e2e1a87f")
+	)
+	(wire
+		(pts
+			(xy 152.4 48.26) (xy 203.2 48.26)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "49b88467-4307-5f65-91a9-a8f9799114c2")
+	)
+	(wire
+		(pts
+			(xy 152.4 101.6) (xy 203.2 101.6)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "a1db31a1-0075-5031-bddd-3ce40ac81950")
+	)
+	(wire
+		(pts
+			(xy 152.4 154.94) (xy 203.2 154.94)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "130c47f6-8739-56e0-9cb7-d1201ff26f36")
+	)
+	(wire
+		(pts
+			(xy 152.4 208.28) (xy 203.2 208.28)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e1ec7c39-3211-5191-a54a-775eb169bac3")
+	)
+	(wire
+		(pts
+			(xy 86.36 81.28) (xy 152.4 81.28)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "addaad6e-fd6b-5903-96e9-2e1b103be171")
+	)
+	(wire
+		(pts
+			(xy 152.4 48.26) (xy 152.4 208.28)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "a33e8567-2ec6-5bca-9f20-eaa9339d3972")
+	)
+	(wire
+		(pts
+			(xy 160.02 55.88) (xy 203.2 55.88)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "3c2e2486-2919-5b5b-8458-6e04052b839c")
+	)
+	(wire
+		(pts
+			(xy 160.02 109.22) (xy 203.2 109.22)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "869084ef-a47c-5d34-9ad3-ae37113b23e0")
+	)
+	(wire
+		(pts
+			(xy 160.02 162.56) (xy 203.2 162.56)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f93dba7a-7d29-52c9-a5ca-fb693a52bb2f")
+	)
+	(wire
+		(pts
+			(xy 160.02 215.9) (xy 203.2 215.9)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "539e2eb0-8dd9-5d30-83af-ab4a9f1d032f")
+	)
+	(wire
+		(pts
+			(xy 86.36 160.02) (xy 160.02 160.02)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "a192ab80-c858-5dcd-88ad-a9deb0f160f1")
+	)
+	(wire
+		(pts
+			(xy 160.02 55.88) (xy 160.02 215.9)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "9639f21b-a67b-55cb-b58c-beafebf6690d")
+	)
+	(wire
+		(pts
+			(xy 167.64 63.5) (xy 203.2 63.5)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e2d745ef-8813-529e-a475-1c8cc1d7a3b2")
+	)
+	(wire
+		(pts
+			(xy 167.64 116.84) (xy 203.2 116.84)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "9b2f3482-d553-5071-a2f9-60b32e64992e")
+	)
+	(wire
+		(pts
+			(xy 167.64 170.18) (xy 203.2 170.18)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "badcbd65-0d46-5185-aca8-60c86820b7b3")
+	)
+	(wire
+		(pts
+			(xy 167.64 223.52) (xy 203.2 223.52)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "2e4d4904-7af6-5dfc-ab91-ab5020af5291")
+	)
+	(wire
+		(pts
+			(xy 86.36 96.52) (xy 167.64 96.52)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "21ff5871-4086-5545-97f6-5d251fe9cb12")
+	)
+	(wire
+		(pts
+			(xy 86.36 152.4) (xy 167.64 152.4)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "9226287b-3a57-5ffc-b7a4-f6a9d754f346")
+	)
+	(wire
+		(pts
+			(xy 167.64 63.5) (xy 167.64 223.52)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8b7ec724-d2d2-5b8f-87c9-bcccd8f78599")
+	)
+	(wire
+		(pts
+			(xy 86.36 88.9) (xy 99.06 88.9)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "43d5e441-1f1b-55e7-88b4-30f640ba014a")
+	)
+	(wire
+		(pts
+			(xy 99.06 88.9) (xy 99.06 167.64)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b216f678-f464-5a47-9e76-dc479a86923a")
+	)
+	(wire
+		(pts
+			(xy 99.06 167.64) (xy 86.36 167.64)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "7b54336f-a371-57f8-864c-873306d4fef1")
+	)
+	(junction
+		(at 152.4 81.28)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "498fc30a-451d-5a30-b97f-9fd03c18e5fa")
+	)
+	(junction
+		(at 152.4 101.6)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "2a2c887b-8380-5849-bd84-2e852e0ee02a")
+	)
+	(junction
+		(at 152.4 154.94)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "2f9d7797-58cc-5af2-b249-16d95b68af23")
+	)
+	(junction
+		(at 160.02 109.22)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "e69c4b52-e3e6-5dab-a47c-cebbf387e770")
+	)
+	(junction
+		(at 160.02 160.02)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "7d619013-ee7b-5833-91b5-c677205374ce")
+	)
+	(junction
+		(at 160.02 162.56)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "935c61b1-c181-54ea-bade-e8bbf11c4239")
+	)
+	(junction
+		(at 167.64 96.52)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "3c5c4fa3-7bc4-5507-a30c-fb134154b2ec")
+	)
+	(junction
+		(at 167.64 116.84)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "665ad4c9-84b9-5114-b7cf-ed0b4e01e853")
+	)
+	(junction
+		(at 167.64 152.4)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "0b488120-62b4-5380-b5e5-20c6fd710be3")
+	)
+	(junction
+		(at 167.64 170.18)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "f778f07e-dfe8-51e2-9c45-62cc1253b67a")
+	)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+)

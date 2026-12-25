@@ -1,0 +1,223 @@
+{
+  "made": "2026-12-26T06:38:05+08:00",
+  "kicad_harness": "0.0.1.dev1+g85f4aa872 (now at 5800606)",
+  "kicad": "11.0.0",
+  "board": "esc_4in1_20x20.kicad_pcb",
+  "board_sha256": "edf7b466677e8128e1b87ada9fd6261afe3404823ec08fec5d5fab3d29deea30",
+  "git": {
+    "commit": "5800606f21aed1051587aca3ec041401c24b8b89",
+    "dirty": false
+  },
+  "name": "esc_4in1_20x20",
+  "house": "jlcpcb",
+  "profile": {
+    "name": "jlcpcb",
+    "bom": [
+      [
+        "Comment",
+        "value"
+      ],
+      [
+        "Designator",
+        "refs"
+      ],
+      [
+        "Footprint",
+        "footprint"
+      ],
+      [
+        "LCSC Part #",
+        "part"
+      ],
+      [
+        "Manufacturer",
+        "manufacturer"
+      ],
+      [
+        "MPN",
+        "mpn"
+      ],
+      [
+        "Rating",
+        "rating"
+      ]
+    ],
+    "cpl": [
+      [
+        "Designator",
+        "ref"
+      ],
+      [
+        "Mid X",
+        "x"
+      ],
+      [
+        "Mid Y",
+        "y"
+      ],
+      [
+        "Layer",
+        "side"
+      ],
+      [
+        "Rotation",
+        "rot"
+      ]
+    ],
+    "units": "mm",
+    "sides": [
+      "Top",
+      "Bottom"
+    ],
+    "part_number": "C\\d+",
+    "part_number_name": "LCSC numbers (C<digits>)",
+    "limits": [
+      {
+        "layers": [
+          1,
+          32
+        ],
+        "copper": null,
+        "rules": {
+          "min_copper_edge_clearance": 0.2,
+          "min_hole_to_hole": 0.2,
+          "min_hole_clearance": 0.2
+        }
+      },
+      {
+        "layers": [
+          1,
+          1
+        ],
+        "copper": null,
+        "rules": {
+          "min_through_hole_diameter": 0.3,
+          "min_via_diameter": 0.5
+        }
+      },
+      {
+        "layers": [
+          2,
+          32
+        ],
+        "copper": null,
+        "rules": {
+          "min_through_hole_diameter": 0.15,
+          "min_via_diameter": 0.25,
+          "min_via_annular_width": 0.05
+        }
+      },
+      {
+        "layers": [
+          1,
+          2
+        ],
+        "copper": 1.0,
+        "rules": {
+          "min_track_width": 0.1,
+          "min_clearance": 0.1
+        }
+      },
+      {
+        "layers": [
+          1,
+          2
+        ],
+        "copper": 2.0,
+        "rules": {
+          "min_track_width": 0.16,
+          "min_clearance": 0.16
+        }
+      },
+      {
+        "layers": [
+          1,
+          2
+        ],
+        "copper": 2.5,
+        "rules": {
+          "min_track_width": 0.2,
+          "min_clearance": 0.2
+        }
+      },
+      {
+        "layers": [
+          1,
+          2
+        ],
+        "copper": 3.5,
+        "rules": {
+          "min_track_width": 0.25,
+          "min_clearance": 0.25
+        }
+      },
+      {
+        "layers": [
+          1,
+          2
+        ],
+        "copper": 4.5,
+        "rules": {
+          "min_track_width": 0.3,
+          "min_clearance": 0.3
+        }
+      },
+      {
+        "layers": [
+          4,
+          32
+        ],
+        "copper": 1.0,
+        "rules": {
+          "min_track_width": 0.09,
+          "min_clearance": 0.09
+        }
+      },
+      {
+        "layers": [
+          4,
+          32
+        ],
+        "copper": 2.0,
+        "rules": {
+          "min_track_width": 0.15,
+          "min_clearance": 0.15
+        }
+      }
+    ],
+    "limits_source": "jlcpcb.com/capabilities/pcb-capabilities, read 2026-11-08"
+  },
+  "sides": "both",
+  "assembly": true,
+  "part_field": "LCSC",
+  "rotation_field": "Rotation Offset",
+  "rating_field": "Rating",
+  "exclude": [
+    "U102",
+    "U202",
+    "U302",
+    "U402"
+  ],
+  "files": {
+    "esc_4in1_20x20-bom.csv": "0f4e5373f64b0f4338bfc1c251bf82b568efca103b1a121e316b129776bb857c",
+    "esc_4in1_20x20-bottom.png": "0e44871bd7e551aa7b300ae9b17d2288d8420f93b5d2de3bedfeb0a536edb169",
+    "esc_4in1_20x20-cpl.csv": "d9b11d2fff979642e75bd84d760767d4fb0bffcccb3313408984a4bf24280ddb",
+    "esc_4in1_20x20-gerbers.zip": "eddd25934654bff67b0ea01f78a0d861150250ee9c14ed0a6e32a9487792606f",
+    "esc_4in1_20x20-top.png": "4284226003a0db586759e1e1a1753ae6324ad6bbe825e9fc34b7f0764f3b7e6c",
+    "gerbers/esc_4in1_20x20-B_Cu.gbl": "3e4a6cc17b62fc7b4e83c451ba78f5b4f5ad5b0ab8d2ee56f7b5f1b5217832da",
+    "gerbers/esc_4in1_20x20-B_Mask.gbs": "0632f4728b67a0fd2c503530a9f681f6ea90b949984beded0b9f1ff528953dbd",
+    "gerbers/esc_4in1_20x20-B_Paste.gbp": "541aac94517e0d051c5838f1c55788a0881b9e6724848f6f5ce04a7cc17e7e4b",
+    "gerbers/esc_4in1_20x20-B_Silkscreen.gbo": "6b44a0018ae098eedac87663e25d91616ca6767c3b258945f3e8741324503650",
+    "gerbers/esc_4in1_20x20-Edge_Cuts.gm1": "d17ef7b0c1f36d57b42c23d5d457c71198e04e5835fe731ede600e6b227dba5b",
+    "gerbers/esc_4in1_20x20-F_Cu.gtl": "36dcb326c786c66a33f5b016ee5f78b92d844f81886b5be491c62b778e06889c",
+    "gerbers/esc_4in1_20x20-F_Mask.gts": "8fd8da675b128d6d1ab727adac6056b6612a5637575ab36cd36de47d9e3a3542",
+    "gerbers/esc_4in1_20x20-F_Paste.gtp": "55cec780caa571044cd9cdd65e2f82b531ae569523da3e6ea764a4bdd648a2a2",
+    "gerbers/esc_4in1_20x20-F_Silkscreen.gto": "bb6b83c9f90b5e8e71b206b253bdc087f4bd8ea1e5c44d99fbe842632d3ae893",
+    "gerbers/esc_4in1_20x20-In1_Cu.g1": "9a2b0a75fb57555225cf298a33a5608c1f70dc7b0bf87c746668a35e7a3b5f68",
+    "gerbers/esc_4in1_20x20-In2_Cu.g2": "7ee915e0c17ab5b265e7e9241bbbc5a0be7e0fdf7de801d1bf44e7f4ee9ede75",
+    "gerbers/esc_4in1_20x20-In3_Cu.g3": "430cf191e41bea5376715c9d311296a317e55350c34b96af1dc11807687bc392",
+    "gerbers/esc_4in1_20x20-In4_Cu.g4": "52c2f387cc6f926136dd58038766a8585d59255e7c7028a9835f767057c2100a",
+    "gerbers/esc_4in1_20x20-NPTH.drl": "c866f010c1df01414fbddf264bf3140e3ce366f21504460bb0bf350009388f1b",
+    "gerbers/esc_4in1_20x20-PTH.drl": "449a5b71ccecfc7e148301ad77eaa4c2d97ef51a37cdcda90ada50f798644248"
+  }
+}

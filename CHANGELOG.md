@@ -23,4 +23,4 @@ First release, for KiCad 11.
   their datasheet figures, boards (nets, neck-downs, 3D renders, plots), manufacturing files
   (Gerbers, drill, BOM, placement, `--verify`) and 3D models with FreeCAD. Each has `--json`.
 - **An Agent Skill** for Claude Code and Codex: `kh agent install`.
-- **Five example boards**, designed by an agent from written briefs. None has been built.
+- **Six example boards**, designed by an agent from written briefs. None has been built.

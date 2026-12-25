@@ -8,13 +8,14 @@ agent's work is checked against.
 
 *The [STM32G4 CAN devkit](examples/stm32g4-can-devkit/README.md) example, stage by stage.*
 
-![The five example boards in 3D: ESP32-S3 devkit, STM32G4 CAN devkit, USB PD supply, isolated RS-485 adapter, H743 flight controller](docs/images/example-boards.jpg)
+![The six example boards in 3D: ESP32-S3 devkit, STM32G4 CAN devkit, USB PD supply, isolated RS-485 adapter, H743 flight controller, 4-in-1 motor controller](docs/images/example-boards.jpg)
 
 *The example boards, drawn to the same scale: an [ESP32-S3 devkit](examples/esp32-s3-devkit/README.md),
 an [STM32G4 CAN devkit](examples/stm32g4-can-devkit/README.md), a
 [USB PD to 5 V, 3 A supply](examples/usb-pd-5v-supply/README.md), a
-[USB to isolated RS-485 adapter](examples/isolated-rs485-adapter/README.md) and an
-[H743 mini flight controller](examples/fc-h743-mini/README.md). An agent designed them from written
+[USB to isolated RS-485 adapter](examples/isolated-rs485-adapter/README.md), an
+[H743 mini flight controller](examples/fc-h743-mini/README.md) and its
+[4-in-1 motor controller](examples/esc-4in1-20x20/README.md). An agent designed them from written
 briefs. None of them has been built.*
 
 > [!WARNING]
@@ -89,7 +90,7 @@ kicad-harness has been tested with Claude Opus 5.6 and `gpt6.3-astra`, and not w
 - [Changing a project](docs/edit.md): `kh edit` and `kh pcb sync`
 - [The rulebook](docs/rulebook.md): The 30 rules by stage, with pictures
 - [Using it by hand](docs/cli.md): The commands and the library
-- [Boards made with it](docs/boards.md): The five examples, in pictures
+- [Boards made with it](docs/boards.md): The six examples, in pictures
 - [Development](docs/development.md): Tests, CI and releases
 
 See also the [changelog](CHANGELOG.md) and the [review benchmark](BENCHMARK.md).

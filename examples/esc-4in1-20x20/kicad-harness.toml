@@ -1,0 +1,372 @@
+[project]
+name = "esc_4in1_20x20"
+schema_version = 1
+
+[project.fab]
+house = "jlcpcb"
+exclude = ["U102", "U202", "U302", "U402"]  # DRV8328CRUYR: no LCSC listing found, order it elsewhere
+wire_smd = {margin = 1.45, lap = 2, end = 0.9, min_len = 2.0}  # wide pads, 18 AWG motors and 12 AWG battery
+
+[intent.placement]
+edge_mm = 1.0
+separation_mm = 8  # width of the board between the two rows of bridges
+overhang = ["J101", "J201", "J301", "J401"]
+
+[intent.thermal]
+hot = ["Q101", "Q102", "Q103", "Q201", "Q202", "Q203", "Q301", "Q302", "Q303", "Q401", "Q402", "Q403", "R1"]
+
+[intent.noise]
+sensitive = ["U1"]
+
+[intent.routing]
+temp_rise_c = 40  # copper beside parts rated 125 °C and up, in propeller wash
+via_current_a = 1.7  # 0.3 mm via, 25 µm plating, 40 °C rise by the same IPC-2221 fit
+
+[[intent.groups]]
+name = "Bridge 1"
+anchor = "Q102"
+members = [
+    {ref = "Q101", support = false},
+    {ref = "Q103", support = false},
+    {ref = "J101", support = false},
+    {ref = "C112", near = ["Q101.27"], max_distance_mm = 3},
+    {ref = "C114", near = ["Q102.27"], max_distance_mm = 3},
+    {ref = "C116", near = ["Q103.27"], max_distance_mm = 3},
+    {ref = "C113", near = ["Q101.12"]},
+    {ref = "C115", near = ["Q102.12"]},
+    {ref = "C117", near = ["Q103.12"]},
+    {ref = "R107", near = ["Q101.1"], max_distance_mm = 3},
+    {ref = "R108", near = ["Q102.1"], max_distance_mm = 3},
+    {ref = "R109", near = ["Q103.1"], max_distance_mm = 3},
+]
+
+[[intent.groups]]
+name = "Driver 1"
+anchor = "U102"
+members = [
+    {ref = "C105", near = ["U102.1"]},
+    {ref = "C109", near = ["U102.5"]},
+    {ref = "C110", near = ["U102.9"]},
+    {ref = "C111", near = ["U102.13"]},
+    {ref = "C108", near = ["U102.2"], max_distance_mm = 3},
+    {ref = "C106", near = ["U102.4"], max_distance_mm = 4},
+    {ref = "C107", near = ["U102.19"]},
+    {ref = "C104", near = ["U102.1"], max_distance_mm = 5},
+    {ref = "R103", near = ["C104.1"], max_distance_mm = 5},
+    {ref = "Q104", support = false},
+    {ref = "R105", near = ["Q104.3"], max_distance_mm = 5},
+    {ref = "R106", near = ["Q104.1"], max_distance_mm = 5},
+]
+
+[[intent.groups]]
+name = "MCU 1"
+anchor = "U101"
+members = [
+    {ref = "C101", near = ["U101.3"]},
+    {ref = "C102", near = ["U101.3"], max_distance_mm = 4},
+    {ref = "C103", near = ["U101.5"], max_distance_mm = 4},
+    {ref = "R104", near = ["U101.12"], max_distance_mm = 4},
+    {ref = "R101", near = ["U101.24"], max_distance_mm = 4},
+    {ref = "R102", near = ["U101.26"], max_distance_mm = 5},
+    {ref = "R113", near = ["U101.8"], max_distance_mm = 10},
+    {ref = "R114", near = ["U101.23"], max_distance_mm = 10},
+    {ref = "R115", near = ["U101.27"], max_distance_mm = 10},
+    {ref = "R110", near = ["R113.1"], max_distance_mm = 3},
+    {ref = "R111", near = ["R114.1"], max_distance_mm = 3},
+    {ref = "R112", near = ["R115.1"], max_distance_mm = 3},
+    {ref = "R116", near = ["R113.1"], max_distance_mm = 3},
+    {ref = "R117", near = ["R114.1"], max_distance_mm = 3},
+    {ref = "R118", near = ["R115.1"], max_distance_mm = 3},
+    {ref = "TP101", support = false},
+    {ref = "TP102", support = false},
+    {ref = "TP103", support = false},
+]
+
+[[intent.groups]]
+name = "Bridge 2"
+anchor = "Q202"
+members = [
+    {ref = "Q201", support = false},
+    {ref = "Q203", support = false},
+    {ref = "J201", support = false},
+    {ref = "C212", near = ["Q201.27"], max_distance_mm = 3},
+    {ref = "C214", near = ["Q202.27"], max_distance_mm = 3},
+    {ref = "C216", near = ["Q203.27"], max_distance_mm = 3},
+    {ref = "C213", near = ["Q201.12"]},
+    {ref = "C215", near = ["Q202.12"]},
+    {ref = "C217", near = ["Q203.12"]},
+    {ref = "R207", near = ["Q201.1"], max_distance_mm = 3},
+    {ref = "R208", near = ["Q202.1"], max_distance_mm = 3},
+    {ref = "R209", near = ["Q203.1"], max_distance_mm = 3},
+]
+
+[[intent.groups]]
+name = "Driver 2"
+anchor = "U202"
+members = [
+    {ref = "C205", near = ["U202.1"]},
+    {ref = "C209", near = ["U202.5"]},
+    {ref = "C210", near = ["U202.9"]},
+    {ref = "C211", near = ["U202.13"]},
+    {ref = "C208", near = ["U202.2"], max_distance_mm = 3},
+    {ref = "C206", near = ["U202.4"], max_distance_mm = 4},
+    {ref = "C207", near = ["U202.19"]},
+    {ref = "C204", near = ["U202.1"], max_distance_mm = 5},
+    {ref = "R203", near = ["C204.1"], max_distance_mm = 5},
+    {ref = "Q204", support = false},
+    {ref = "R205", near = ["Q204.3"], max_distance_mm = 5},
+    {ref = "R206", near = ["Q204.1"], max_distance_mm = 5},
+]
+
+[[intent.groups]]
+name = "MCU 2"
+anchor = "U201"
+members = [
+    {ref = "C201", near = ["U201.3"]},
+    {ref = "C202", near = ["U201.3"], max_distance_mm = 4},
+    {ref = "C203", near = ["U201.5"], max_distance_mm = 4},
+    {ref = "R204", near = ["U201.12"], max_distance_mm = 4},
+    {ref = "R201", near = ["U201.24"], max_distance_mm = 4},
+    {ref = "R202", near = ["U201.26"], max_distance_mm = 5},
+    {ref = "R213", near = ["U201.8"], max_distance_mm = 10},
+    {ref = "R214", near = ["U201.23"], max_distance_mm = 10},
+    {ref = "R215", near = ["U201.27"], max_distance_mm = 10},
+    {ref = "R210", near = ["R213.1"], max_distance_mm = 3},
+    {ref = "R211", near = ["R214.1"], max_distance_mm = 3},
+    {ref = "R212", near = ["R215.1"], max_distance_mm = 3},
+    {ref = "R216", near = ["R213.1"], max_distance_mm = 3},
+    {ref = "R217", near = ["R214.1"], max_distance_mm = 3},
+    {ref = "R218", near = ["R215.1"], max_distance_mm = 3},
+    {ref = "TP201", support = false},
+    {ref = "TP202", support = false},
+    {ref = "TP203", support = false},
+]
+
+[[intent.groups]]
+name = "Bridge 3"
+anchor = "Q302"
+members = [
+    {ref = "Q301", support = false},
+    {ref = "Q303", support = false},
+    {ref = "J301", support = false},
+    {ref = "C312", near = ["Q301.27"], max_distance_mm = 3},
+    {ref = "C314", near = ["Q302.27"], max_distance_mm = 3},
+    {ref = "C316", near = ["Q303.27"], max_distance_mm = 3},
+    {ref = "C313", near = ["Q301.12"]},
+    {ref = "C315", near = ["Q302.12"]},
+    {ref = "C317", near = ["Q303.12"]},
+    {ref = "R307", near = ["Q301.1"], max_distance_mm = 3},
+    {ref = "R308", near = ["Q302.1"], max_distance_mm = 3},
+    {ref = "R309", near = ["Q303.1"], max_distance_mm = 3},
+]
+
+[[intent.groups]]
+name = "Driver 3"
+anchor = "U302"
+members = [
+    {ref = "C305", near = ["U302.1"]},
+    {ref = "C309", near = ["U302.5"]},
+    {ref = "C310", near = ["U302.9"]},
+    {ref = "C311", near = ["U302.13"]},
+    {ref = "C308", near = ["U302.2"], max_distance_mm = 3},
+    {ref = "C306", near = ["U302.4"], max_distance_mm = 4},
+    {ref = "C307", near = ["U302.19"]},
+    {ref = "C304", near = ["U302.1"], max_distance_mm = 5},
+    {ref = "R303", near = ["C304.1"], max_distance_mm = 5},
+    {ref = "Q304", support = false},
+    {ref = "R305", near = ["Q304.3"], max_distance_mm = 5},
+    {ref = "R306", near = ["Q304.1"], max_distance_mm = 5},
+]
+
+[[intent.groups]]
+name = "MCU 3"
+anchor = "U301"
+members = [
+    {ref = "C301", near = ["U301.3"]},
+    {ref = "C302", near = ["U301.3"], max_distance_mm = 4},
+    {ref = "C303", near = ["U301.5"], max_distance_mm = 4},
+    {ref = "R304", near = ["U301.12"], max_distance_mm = 4},
+    {ref = "R301", near = ["U301.24"], max_distance_mm = 4},
+    {ref = "R302", near = ["U301.26"], max_distance_mm = 5},
+    {ref = "R313", near = ["U301.8"], max_distance_mm = 10},
+    {ref = "R314", near = ["U301.23"], max_distance_mm = 10},
+    {ref = "R315", near = ["U301.27"], max_distance_mm = 10},
+    {ref = "R310", near = ["R313.1"], max_distance_mm = 3},
+    {ref = "R311", near = ["R314.1"], max_distance_mm = 3},
+    {ref = "R312", near = ["R315.1"], max_distance_mm = 3},
+    {ref = "R316", near = ["R313.1"], max_distance_mm = 3},
+    {ref = "R317", near = ["R314.1"], max_distance_mm = 3},
+    {ref = "R318", near = ["R315.1"], max_distance_mm = 3},
+    {ref = "TP301", support = false},
+    {ref = "TP302", support = false},
+    {ref = "TP303", support = false},
+]
+
+[[intent.groups]]
+name = "Bridge 4"
+anchor = "Q402"
+members = [
+    {ref = "Q401", support = false},
+    {ref = "Q403", support = false},
+    {ref = "J401", support = false},
+    {ref = "C412", near = ["Q401.27"], max_distance_mm = 3},
+    {ref = "C414", near = ["Q402.27"], max_distance_mm = 3},
+    {ref = "C416", near = ["Q403.27"], max_distance_mm = 3},
+    {ref = "C413", near = ["Q401.12"]},
+    {ref = "C415", near = ["Q402.12"]},
+    {ref = "C417", near = ["Q403.12"]},
+    {ref = "R407", near = ["Q401.1"], max_distance_mm = 3},
+    {ref = "R408", near = ["Q402.1"], max_distance_mm = 3},
+    {ref = "R409", near = ["Q403.1"], max_distance_mm = 3},
+]
+
+[[intent.groups]]
+name = "Driver 4"
+anchor = "U402"
+members = [
+    {ref = "C405", near = ["U402.1"]},
+    {ref = "C409", near = ["U402.5"]},
+    {ref = "C410", near = ["U402.9"]},
+    {ref = "C411", near = ["U402.13"]},
+    {ref = "C408", near = ["U402.2"], max_distance_mm = 3},
+    {ref = "C406", near = ["U402.4"], max_distance_mm = 4},
+    {ref = "C407", near = ["U402.19"]},
+    {ref = "C404", near = ["U402.1"], max_distance_mm = 5},
+    {ref = "R403", near = ["C404.1"], max_distance_mm = 5},
+    {ref = "Q404", support = false},
+    {ref = "R405", near = ["Q404.3"], max_distance_mm = 5},
+    {ref = "R406", near = ["Q404.1"], max_distance_mm = 5},
+]
+
+[[intent.groups]]
+name = "MCU 4"
+anchor = "U401"
+members = [
+    {ref = "C401", near = ["U401.3"]},
+    {ref = "C402", near = ["U401.3"], max_distance_mm = 4},
+    {ref = "C403", near = ["U401.5"], max_distance_mm = 4},
+    {ref = "R404", near = ["U401.12"], max_distance_mm = 4},
+    {ref = "R401", near = ["U401.24"], max_distance_mm = 4},
+    {ref = "R402", near = ["U401.26"], max_distance_mm = 5},
+    {ref = "R413", near = ["U401.8"], max_distance_mm = 10},
+    {ref = "R414", near = ["U401.23"], max_distance_mm = 10},
+    {ref = "R415", near = ["U401.27"], max_distance_mm = 10},
+    {ref = "R410", near = ["R413.1"], max_distance_mm = 3},
+    {ref = "R411", near = ["R414.1"], max_distance_mm = 3},
+    {ref = "R412", near = ["R415.1"], max_distance_mm = 3},
+    {ref = "R416", near = ["R413.1"], max_distance_mm = 3},
+    {ref = "R417", near = ["R414.1"], max_distance_mm = 3},
+    {ref = "R418", near = ["R415.1"], max_distance_mm = 3},
+    {ref = "TP401", support = false},
+    {ref = "TP402", support = false},
+    {ref = "TP403", support = false},
+]
+
+[[intent.groups]]
+name = "Battery input"
+anchor = "R1"
+members = [
+    {ref = "D1", near = ["R1.1"], max_distance_mm = 5},
+    {ref = "J1", support = false},
+    {ref = "J3", support = false},
+    {ref = "TP1", support = false},
+    {ref = "TP2", support = false},
+]
+
+[[intent.groups]]
+name = "Current sense"
+anchor = "U1"
+members = [
+    {ref = "C1", near = ["U1.5"], max_distance_mm = 4},
+    {ref = "R2", near = ["U1.1"], max_distance_mm = 3},
+    {ref = "C2", near = ["R2.2"], max_distance_mm = 3},
+    {ref = "U2", support = false},
+    {ref = "C4", near = ["U2.2"], max_distance_mm = 3},
+    {ref = "R5", near = ["C4.1"], max_distance_mm = 4},
+]
+
+[[intent.groups]]
+name = "Battery divider"
+anchor = "R3"
+members = [
+    {ref = "R4", near = ["R3.2"], max_distance_mm = 3},
+    {ref = "C3", near = ["R3.2"], max_distance_mm = 4},
+]
+
+[[intent.zones]]
+name = "Channel 4"
+kind = "switching"
+groups = ["Bridge 4", "Driver 4", "MCU 4"]
+
+[[intent.zones]]
+name = "Channel 3"
+kind = "switching"
+groups = ["Bridge 3", "Driver 3", "MCU 3"]
+
+[[intent.zones]]
+name = "Channel 2"
+kind = "switching"
+groups = ["Bridge 2", "Driver 2", "MCU 2"]
+
+[[intent.zones]]
+name = "Channel 1"
+kind = "switching"
+groups = ["Bridge 1", "Driver 1", "MCU 1"]
+
+[[intent.zones]]
+name = "Power input"
+kind = "power"
+groups = ["Battery input", "Current sense", "Battery divider"]
+
+[[intent.zones]]
+name = "Interface"
+kind = "io"
+parts = ["J2"]
+
+# VBAT and BATT_IN carry 60 A, 100 A in bursts of 10 s, in pours, the phases 25 A. The gate driver sense lines share the phase nets,
+# so the phases get no current_a. README.md has the pours, solved as resistor networks.
+[intent.nets."*/SW_?"]
+kind = "switching"
+
+[intent.nets."*/GH_?"]
+kind = "general"
+
+[intent.nets."*/GHR_?"]
+kind = "general"
+
+[intent.nets."*/GL_?"]
+kind = "general"
+
+[intent.nets."*/SWCLK"]
+kind = "general"
+
+[intent.nets."VBAT"]
+kind = "power"
+current_a = 100
+branch_a = 0.5
+
+[intent.nets."*/BATT_IN"]
+kind = "power"
+current_a = 100
+branch_a = 0.1
+
+[intent.nets."*/PVDD"]
+kind = "power"
+current_a = 0.1
+
+[intent.nets."*/GVDD"]
+kind = "power"
+current_a = 0.05
+
+[intent.nets."*/3V3"]
+kind = "power"
+current_a = 0.08
+
+[intent.nets."*/BEMF_?"]
+kind = "analog"
+
+[intent.nets."*/VBAT_SENSE"]
+kind = "analog"
+
+[intent.nets."*/CURR*"]
+kind = "analog"

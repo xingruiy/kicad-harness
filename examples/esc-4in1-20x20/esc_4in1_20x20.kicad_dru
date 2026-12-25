@@ -1,0 +1,15 @@
+(version 1)
+
+# kicad-harness neck-downs
+# Written by `kh pcb necks` (rule R0): where a pad is narrower than its net class's
+# track, or closer to its part's other pads than the class clearance, a track of
+# the net starts as wide as the pad and keeps the part's own pad gap, inside that
+# part's courtyard.  Rewritten on every run: put your own rules after the end
+# line; they win where both match.
+(rule "neck GND at Q101, Q102, Q103, Q201, Q202, Q203 and 6 more: track 0.25 mm"
+	(condition "A.NetName == 'GND' && (A.intersectsCourtyard('Q101') || A.intersectsCourtyard('Q102') || A.intersectsCourtyard('Q103') || A.intersectsCourtyard('Q201') || A.intersectsCourtyard('Q202') || A.intersectsCourtyard('Q203') || A.intersectsCourtyard('Q301') || A.intersectsCourtyard('Q302') || A.intersectsCourtyard('Q303') || A.intersectsCourtyard('Q401') || A.intersectsCourtyard('Q402') || A.intersectsCourtyard('Q403'))")
+	(constraint track_width (min 0.15mm) (opt 0.25mm)))
+(rule "neck GND at U102, U202, U302, U402: track 0.2 mm"
+	(condition "A.NetName == 'GND' && (A.intersectsCourtyard('U102') || A.intersectsCourtyard('U202') || A.intersectsCourtyard('U302') || A.intersectsCourtyard('U402'))")
+	(constraint track_width (min 0.15mm) (opt 0.2mm)))
+# end of kicad-harness neck-downs
