@@ -201,10 +201,15 @@ class Router:
             ref = fp.GetReference()
             for pad in fp.Pads():
                 net = pad.GetNetCode() or NONET
+                own = max(0.0, P.ToMM(pad.GetLocalClearance() or 0) - self.clearance)
                 for name, lid in self.lid.items():
                     if pad.IsOnLayer(lid) and pad.IsOnCopperLayer():
                         ps = pad.GetEffectivePolygon(lid, err)
-                        g.add(net, name, self.grow(net, poly_set(ps, self.d.origin), ref))
+                        geom = poly_set(ps, self.d.origin)
+                        if own and geom is not None:       # more than its net's class asks
+                            more = self.pad_extra.get((net, ref), self.extra.get(net, 0.0))
+                            geom = geom.buffer(max(0.0, own - more), 8)
+                        g.add(net, name, self.grow(net, geom, ref))
                 if pad.HasHole():
                     u, v = self.uv(pad.GetPosition())
                     r = max(P.ToMM(pad.GetDrillSize().x), P.ToMM(pad.GetDrillSize().y)) / 2

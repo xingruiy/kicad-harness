@@ -84,6 +84,11 @@ class Pad(Connected):
     def GetParentFootprint(self):
         return self.fp
 
+    def GetLocalClearance(self):
+        """nm the pad, else its footprint, asks round its copper (a fiducial's); None: neither."""
+        own = self.raw.copper_clearance_override
+        return self.fp.raw.overrides.copper_clearance if own is None else own
+
     def GetDrillSize(self):
         return self.stack.drill.diameter
 

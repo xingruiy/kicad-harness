@@ -868,6 +868,29 @@ def test_router_joins_a_cut_net_and_keeps_out_of_rule_areas(tmp_path, session):
     assert not mine, [(v['description'], [i['description'] for i in v['items']]) for v in mine]
 
 
+@pytest.mark.parametrize('of', ['pad', 'footprint'])
+def test_router_keeps_a_pads_own_clearance(tmp_path, session, of):
+    """A fiducial asks 0.6 mm round its copper, on its pad or on its footprint: a track goes
+    round it by that much, not by the router's 0.2 mm."""
+    from boards import ORIGIN, pad_part, page, write_board
+    from shapely.geometry import LineString, Point
+
+    from kicad_harness.pcb._ipc.drawing import Drawer
+    from kicad_harness.pcb._shared.router import Router
+    from kicad_harness.sexpr import S, find
+    f = ('F.Cu',)
+    mark = pad_part('FID1', page(10, 5), [('', (0, 0), 1.0, 'circle', f, None)])
+    (find(mark, 'pad') if of == 'pad' else mark).append(S('clearance', 0.6))
+    board = session.LoadBoard(write_board(tmp_path / 'b.kicad_pcb', (20, 10), [
+        pad_part('J1', page(4, 5), [('1', (0, 0), 1.0, 'rect', f, 'X')]), mark,
+        pad_part('J2', page(16, 5), [('1', (0, 0), 1.0, 'rect', f, 'X')])]))
+    d = Drawer(board, ORIGIN)
+    Router(d, pitch=0.1, clearance=0.2, width=0.2, via=(0.6, 0.3)).net('X', None, layers=['F.Cu'])
+    gaps = [LineString([d.uv(t.GetStart()), d.uv(t.GetEnd())]).distance(Point(10, 5)) - 0.5 - 0.1
+            for t in board.GetTracks()]
+    assert 0.6 - 1e-6 <= min(gaps) < 0.8, gaps
+
+
 def test_router_pair(tmp_path, session):
     from kicad_harness.pcb._shared.router import NoRoute, Router
     from kicad_harness.rules import checks
