@@ -134,7 +134,9 @@ first:
 - the drawing asks for it;
 - a connector, switch, LED or display belongs on that side for the cable, the stack or the enclosure.
 
-Otherwise only small light parts go there.
+Otherwise only small light parts go there. Name the ones the user agreed to in `bottom` of
+`[intent.placement]`. Parts soldered by hand (`fab.assembly` off, or in `fab.exclude`) may go on
+either side: tell the user which.
 
 ## 7. Heat, assembly, test, silkscreen (L7, L8)
 

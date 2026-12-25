@@ -354,7 +354,8 @@ It reads the board and `[intent]` (`examples/intent.toml`), however the board wa
 - L6: an error for a part that never goes on the bottom (through-hole, BGA, electrolytic,
   transformer, battery, large inductor). Connectors, switches, LEDs and displays may go on either
   side. Warnings for large passives and ICs there, and for any bottom side at all, with how full the top
-  is.
+  is. Not for parts named in `bottom` of `[intent.placement]` (the user agreed), nor for those the
+  house doesn't place (`fab.assembly = false`, `fab.exclude`).
 - L7: `intent.thermal.hot` parts against crystals, electrolytics, batteries and
   `intent.thermal.sensitive`, under `separation_mm`.
 - L8: rails (power symbols' nets) without a test point; test points on both sides, under

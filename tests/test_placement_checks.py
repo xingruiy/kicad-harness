@@ -197,6 +197,28 @@ def test_bottom_side(tmp_path):
         checks.bottom_side(context(tmp_path / 'b', board(fp('R1', 'R:R', 5, 5))))
 
 
+def test_bottom_side_agreed_or_soldered_by_hand(tmp_path):
+    """Parts of intent.placement.bottom are agreed; one the house doesn't place meets no
+    reflow oven and costs no assembly pass."""
+    text = board(fp('C1', 'Capacitor_SMD:CP_Elec_6.3x7.7', 10, 10, side='bot'),
+                 fp('Q1', 'Package_TO_SOT_THT:TO-220-3', 25, 10, side='bot', attrs='through_hole'))
+
+    def found(name, intent='', **fab):
+        ctx = context(tmp_path / name, text, intent)
+        for k, v in fab.items():
+            setattr(ctx.cfg.fab, k, v)
+        return [(s, r) for s, _, r in checks.bottom_side(ctx)], ctx
+    both = '[intent.placement]\nbottom = ["C1", "Q1"]\n'
+    assert found('asks')[0] == [('error', 'C1'), ('error', 'Q1'), ('warning', '')]
+    assert found('agreed', both)[0] == [('info', '')]
+    assert found('one', '[intent.placement]\nbottom = ["Q1"]\n')[0] == [
+        ('error', 'C1'), ('warning', '')]
+    assert found('hand', assembly=False)[0] == [('info', '')]
+    assert found('partly', exclude=['Q1'])[0] == [('error', 'C1'), ('warning', '')]
+    _, ctx = found('gone', '[intent.placement]\nbottom = ["C1", "C7"]\n')
+    assert any('C7 (intent.placement.bottom) is missing' in r for r in ctx.intent.incomplete('L6'))
+
+
 def test_thermal(tmp_path):
     text = board(fp('Q1', 'Package_TO_SOT_SMD:TO-252', 10, 10, crt=(3, 3)),
                  fp('C9', 'Capacitor_SMD:CP_Elec_6.3x5.8', 18, 10, crt=(3.5, 3.5)),

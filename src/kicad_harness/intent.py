@@ -112,6 +112,8 @@ class PlacementLimits(Strict):
                                 'past the board edge on purpose (L4)')
     rotated: list[str] = Field(default_factory=list, description='references turned off the '
                                '90 degree steps on purpose, as their datasheet asks (L4)')
+    bottom: list[str] = Field(default_factory=list, description='references the user agreed to '
+                              'have on the bottom, whatever they are (L6: ask first)')
 
 
 class Thermal(Strict):
@@ -480,6 +482,7 @@ class IntentView:
     noise_sensitive: tuple = ()
     overhang: frozenset = frozenset()
     rotated: frozenset = frozenset()
+    bottom: frozenset = frozenset()
     nets: object = field(default_factory=lambda: MappingProxyType({}))    # {full name: NetNeed}
     loads: object = field(default_factory=lambda: MappingProxyType({}))   # {ref: A} (R3)
     fixed: object = field(default_factory=lambda: MappingProxyType({}))   # no part placed by
@@ -767,7 +770,7 @@ PAIR_KINDS = (None, 'pair', 'high_speed', 'clock')     # two nets named as a pai
 # Ground selection feeds pad distances, net classification and routing checks.
 GROUND_RULES = ('L2', 'R0', 'R1', 'R2', 'R3', 'R4', 'R5', 'R6')
 GROUND_READERS = ('R1', 'R2', 'R5', 'R6')       # what can't be judged without a ground net
-RULES = ('L2', 'L3', 'L4', 'L7', 'R0', 'R1', 'R2', 'R3', 'R4', 'R5', 'R6')
+RULES = ('L2', 'L3', 'L4', 'L6', 'L7', 'R0', 'R1', 'R2', 'R3', 'R4', 'R5', 'R6')
 
 
 def _undeclared(intent, snap, view):
@@ -865,6 +868,7 @@ def resolve_intent(project, snapshot):
         noise_sensitive=r.parts('intent.noise.sensitive', intent.noise.sensitive, ('L3',)),
         overhang=frozenset(r.parts('intent.placement.overhang', p.overhang, ('L4',))),
         rotated=frozenset(r.parts('intent.placement.rotated', p.rotated, ('L4',))),
+        bottom=frozenset(r.parts('intent.placement.bottom', p.bottom, ('L6',))),
         nets=MappingProxyType(needs),
         loads=MappingProxyType({found: amps for ref, amps in intent.loads.items()
                                 if (found := r.part('intent.loads', ref, ('R3',)))}))

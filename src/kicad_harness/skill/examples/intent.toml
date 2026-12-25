@@ -39,6 +39,7 @@ parts = ["U1", "C1", "C2", "R1", "R2", "L1"]
 [intent.placement]
 edge_mm = 1.0                     # courtyard to board edge (L4)
 overhang = ["J1"]                 # past the edge on purpose
+bottom = ["C9"]                   # on the bottom, as the user agreed (L6)
 
 [intent.thermal]
 hot = ["U1", "L1"]                # the BOM's power column (L7)

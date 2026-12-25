@@ -384,8 +384,9 @@
     fine-pitch IC, or when the drawing asks for it, and the bottom, more layers or a bigger
     board are the user's cost decisions: ask.  Connectors, switches, LEDs and displays go on
     the side that the cable, the stack or the enclosure wants them, the bottom included.
-    Never on the bottom: other through-hole parts, BGAs, heavy or tall parts (large
-    inductors, electrolytics, transformers), parts that need cooling.  Of the rest,
+    Never on the bottom, unless the user agrees or solders them by hand: other through-hole
+    parts, BGAs, heavy or tall parts (large inductors, electrolytics, transformers), parts
+    that need cooling.  Of the rest,
     passives from 0201 to 0805, small SOT and SOD parts and small light ICs (SOIC, small
     QFN) go there, at most 30 g per square inch of pad area, clustered under what they serve, 3 mm
     from through-hole pins when the board is wave or selectively soldered, clear of
@@ -397,7 +398,9 @@
     costs an assembly pass; and parts on a 2-layer bottom cut the return paths.
   recipe: >-
     The check errors on a part that never goes on the bottom, warns about large passives
-    and ICs there, and reports how full the top is.
+    and ICs there, and reports how full the top is.  It leaves out the parts named in
+    `bottom` of [intent.placement], once the user agreed to them, and those the house doesn't
+    place (fab.assembly off, fab.exclude).
   auto: bottom_side
 
 - id: L7

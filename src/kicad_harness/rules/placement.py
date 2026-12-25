@@ -499,18 +499,24 @@ def never_on_bottom(p):
 
 
 def bottom_side(ctx):
-    """L6: parts on top; on the bottom only small light parts, and using it at all is the
-    user's cost decision."""
+    """L6: parts on top; of those the house places, on the bottom only small light ones, and
+    using it at all is the user's cost decision.  Parts named in intent.placement.bottom are
+    agreed, and one soldered by hand (fab.assembly off, or in fab.exclude) hangs over no
+    reflow oven and costs no assembly pass."""
     parts, outline = ctx.board_parts, ctx.outline
     bottom = [p for p in parts.values() if p.side == 'bot' and not p.feature]
     if not bottom:
         raise Skip('no parts on the bottom')
+    fab, agreed = ctx.cfg.fab, ctx.placement.bottom
+    placed = [p for p in bottom if fab.assembly and p.ref not in fab.exclude]
+    asked = [p for p in placed if p.ref not in agreed]
     out = []
-    for p in sorted(bottom, key=lambda p: natural(p.ref)):
+    for p in sorted(asked, key=lambda p: natural(p.ref)):
         why = never_on_bottom(p)
         if why:
             out.append(('error', f'{p.ref} ({p.name}) on the bottom is {why}: only when the '
-                        'drawing requires it and the user agrees (kh ask --rule L6)', p.ref))
+                        'drawing requires it and the user agrees (kh ask --rule L6; then '
+                        'name it in `bottom` of [intent.placement])', p.ref))
         elif LARGE_PASSIVE.match(p.name):
             out.append(('warning', f'{p.ref} ({p.name}) on the bottom: passives there are '
                         '0201 to 0805', p.ref))
@@ -521,9 +527,15 @@ def bottom_side(ctx):
     if outline is not None:
         top = sum(p.area for p in parts.values() if p.side == 'top' and not p.feature)
         full = f' with the top {top / outline.area:.0%} full'
-    out.append(('warning', f'{len(bottom)} parts on the bottom ({_refs(p.ref for p in bottom)})'
-                f'{full}: a second assembly pass, for one of L6\'s reasons and with the '
-                'user\'s consent', ''))
+    shown = asked or bottom
+    said = f'{len(shown)} parts on the bottom ({_refs(p.ref for p in shown)}){full}'
+    if asked:
+        out.append(('warning', f'{said}: a second assembly pass, for one of L6\'s reasons and '
+                    'with the user\'s consent (then name them in `bottom` of '
+                    '[intent.placement])', ''))
+    else:
+        out.append(('info', f'{said}: ' + ('agreed in [intent.placement], or soldered by hand'
+                    if placed else 'soldered by hand, no assembly pass'), ''))
     return out
 
 

@@ -254,6 +254,8 @@ def _board_rows(path, stage):
 def _intent_rows(p, stage):
     """The [intent] table's share of a stage, as text rows (comments left out)."""
     data = p.intent.model_dump() if p.intent else {}
+    if data and not data['placement']['bottom']:
+        del data['placement']['bottom']      # newer than some records: unused, it changes none
     return [json.dumps({k: data.get(k) for k in INTENT_KEYS[stage]}, sort_keys=True)]
 
 
@@ -283,7 +285,9 @@ def compute(p, stage):
             rows += [rel, p.config.model_dump_json()]
         elif stage == 'fab' and f == settings_file(p):
             # Only assembly/order settings affect acceptance of the upload package.
-            rows.append(p.config.fab.model_dump_json())
+            fab = p.config.fab                # a setting newer than some records, likewise
+            rows.append(fab.model_dump_json(exclude=None if fab.thermal_vias_filled else {
+                'thermal_vias_filled'}))
             rows.append(p.config.bom.rating_field)
         elif f == pro_file(p):
             rows += [rel] + _pro_rows(f, stage)
