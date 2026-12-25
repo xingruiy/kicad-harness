@@ -350,6 +350,16 @@ def excluded_twin(v, path, scale, exclusions):
     return not v.get('excluded') and erc_violation_key(v, path, scale) in exclusions
 
 
+def excluded_twins(sch, report):
+    """{id(violation)} of an erc_report() of `sch` whose twin the project excludes."""
+    exclusions = project_erc_exclusions(sch)
+    if not exclusions:
+        return set()
+    scale, paths = erc_pos_scale(report, sheets_page(sch)), sheet_uuid_paths(sch)
+    return {id(v) for s in report.get('sheets', []) for v in s.get('violations', [])
+            if excluded_twin(v, paths.get(s.get('path', '/')), scale, exclusions)}
+
+
 def moved_exclusion(old, key):
     """True when exclusion `old` is violation `key` at another position: the same check
     on the same items and sheets, its part moved since (the old key no longer matches)."""

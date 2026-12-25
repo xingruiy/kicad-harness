@@ -523,8 +523,11 @@ def evidence(ctx):
         return [violation(check, v, known=known) for v in report[key]]
 
     def erc():
+        from ..schematic import excluded_twins
         out.disabled += [t['key'] for t in ctx.erc.get('ignored_checks', [])]
-        return [violation('erc', v, s.get('uuid_path') or s.get('path', ''), known)
+        twins = excluded_twins(ctx.p.schematic, ctx.erc)
+        return [violation('erc', {**v, 'excluded': True} if id(v) in twins else v,
+                          s.get('uuid_path') or s.get('path', ''), known)
                 for s in ctx.erc['sheets'] for v in s['violations']]
 
     def netlist():

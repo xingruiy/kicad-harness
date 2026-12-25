@@ -206,3 +206,30 @@ def test_a_screw_keeps_both_sides_clear(tmp_path):
     code, result = kh_build(tmp_path / 'demo', HOLE)
     assert (code, result['stage']) == (1, 'placement'), result
     assert 'R2 (fixed)' in result['message'] and 'H1 keepout' in result['message'], result
+
+
+def test_the_verdict_takes_an_excluded_violation(tmp_path):
+    """KiCad reports the tied outputs twice and marks one as excluded: the finished board is
+    judged by its exclusions as the schematic check is."""
+    from kicad_harness import schematic
+    from kicad_harness.sheet import Schematic
+    from kicad_harness.symbol import Pin, ic, save
+    root = tmp_path / 'demo'
+    project.init(root, 'demo')
+    save(str(root / 'library' / 'demo.kicad_sym'),
+         ic('CORE', left=[Pin('1', 'VCAP', 'power_out'), Pin('2', 'VCAP', 'power_out')]))
+    (root / 'sym-lib-table').write_text(
+        '(sym_lib_table (version 7) (lib (name "demo")(type "KiCad")'
+        '(uri "${KIPRJMOD}/library/demo.kicad_sym")(options "")(descr "")))')
+    sch = str(root / 'demo.kicad_sch')
+    s = Schematic.open(sch)
+    u = s.root.place('demo:CORE', (101.6, 76.2), ref='U1')
+    s.root.wire(u.pins['1'], u.pins['2'])
+    s.save()
+
+    def left():
+        found = checks.evidence(checks.Context(project.load_project(str(root)))).violations
+        return [v for v in found if v.check == 'erc' and v.type == 'pin_to_pin' and not v.excluded]
+    assert left()
+    schematic.exclude_erc(sch, [dict(type='pin_to_pin', refs=['U1'], comment='tied on purpose')])
+    assert left() == []
