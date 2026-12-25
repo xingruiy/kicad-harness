@@ -17,6 +17,8 @@ First release, for KiCad 11.
 - **Stage gates.** A stage is passed with clean checks and recorded evidence (`kh stage`,
   `kh confirm`, `kh waive`, `kh ask`), `kh review` checks it all afresh, and hooks for Claude Code
   hold the agent to it.
+- **Poured rails.** `branch_a` beside `current_a` in `[intent.nets]` holds the tracks of a net to what
+  they carry when its main current runs in pours (R0, R3). The pours stay yours to check.
 - **Commands** for schematics (netlist, ERC, BOM, pin maps, renders), footprints and layouts next to
   their datasheet figures, boards (nets, neck-downs, 3D renders, plots), manufacturing files
   (Gerbers, drill, BOM, placement, `--verify`) and 3D models with FreeCAD. Each has `--json`.

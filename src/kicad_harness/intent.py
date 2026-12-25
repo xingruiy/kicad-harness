@@ -133,6 +133,11 @@ class NetIntent(Strict):
                                                'it for (R0); not given: told from its name')
     current_a: Optional[float] = Field(None, gt=0, description='the most it carries: its class '
                                        'width, tracks, vias and drop are held to it (R0, R3)')
+    branch_a: Optional[float] = Field(None, gt=0, description='for a net whose current runs in '
+                                      'pours: the most a track of it carries (a branch to a '
+                                      'sense pin, a supply pin, a small connector). Its tracks '
+                                      'and class width are held to this one; the pours are '
+                                      'yours to check (R0, R3)')
     max_skew_mm: Optional[float] = Field(None, ge=0, description='the most the two lines of '
                                          'its pair may differ in length (R2)')
 
@@ -140,6 +145,9 @@ class NetIntent(Strict):
     def says_something(self):
         if self.kind is None and self.current_a is None and self.max_skew_mm is None:
             raise ValueError('give kind, current_a or max_skew_mm')
+        if self.branch_a is not None and (self.current_a is None
+                                          or self.branch_a > self.current_a):
+            raise ValueError('branch_a goes with a current_a, and is no more than it')
         return self
 
 
@@ -416,6 +424,7 @@ class NetNeed:
     kind: Optional[str] = None
     current: Optional[float] = None
     max_skew: Optional[float] = None
+    branch: Optional[float] = None
 
 
 @dataclass(frozen=True)
@@ -657,6 +666,7 @@ def _zones(intent, r):
 # {TOML field: (NetNeed field, the rules that read it)}: a net's kind picks the checks that
 # look at it (rules.routing.net_uses), so a net that isn't found is missing from all of them
 FIELDS = {'kind': ('kind', ('R0', 'R2', 'R4', 'R5')), 'current_a': ('current', ('R0', 'R3')),
+          'branch_a': ('branch', ('R0', 'R3')),
           'max_skew_mm': ('max_skew', ('R2',))}
 
 

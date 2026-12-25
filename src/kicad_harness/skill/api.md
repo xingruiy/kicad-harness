@@ -482,6 +482,11 @@ a class `track_width` below IPC-2221 for it on outer copper, R3 on each
 track below it on its layer, and on a via cluster that the whole current passes with too
 few vias, and R3 reports each rail's drop.
 
+`branch_a` beside it is for a net whose current runs in pours, such as a battery rail or a motor
+phase that also feeds a sense pin: the most any *track* of the net carries. Once the pour is filled,
+the class width and the tracks are held to `branch_a`. Nothing here measures a pour, and R3 says so:
+check its narrow places and the vias between layers for the full `current_a` yourself.
+
 ```python
 from kicad_harness.pcb import current
 current.track_width(2.0)                  # 0.78 mm: 2 A, 1 oz outer, 10 C rise (IPC-2221)

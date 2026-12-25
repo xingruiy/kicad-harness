@@ -359,6 +359,35 @@ def test_power_widths_leave_light_branches(tmp_path):
     assert has(found, '+5V (Power, 2.5 A): 1 track narrower')
 
 
+def test_power_widths_of_a_poured_net_are_its_branches(tmp_path):
+    """A net whose current runs in a pour says what its tracks carry (`branch_a`): they and
+    the class are held to that, and the report says that the pour is not measured.  Without
+    the pour the tracks carry it all."""
+    pour = zone('+5V', 'F.Cu', box(1, 8, 32, 12))
+    sense = [fp('U3', 'P:U', 20, 16, pad('1', '+5V', 0, 0, 1.2, 1.2)),
+             track([(20, 11), (20, 16)], '+5V', 0.2)]
+    thin = {'name': 'Power', 'track_width': 0.2, 'nets': ['+5V']}
+    says = '[intent.nets."+5V"]\nkind = "power"\ncurrent_a = 40\n'
+    ctx = context(tmp_path / 'a', rail(pour, *sense), netclasses=[thin],
+                  intent=says + 'branch_a = 0.3\n')
+    assert checks.net_classes(ctx) == []
+    found = checks.power_widths(ctx)
+    assert [f[0] for f in found if 'narrower' in f[1]] == []
+    assert [f[0] for f in found if 'only the tracks are measured' in f[1]] == ['info']
+    assert has(found, '+5V: 40 A runs in its pours, 0.3 A at most in its tracks')
+    # a branch that carries more than its track can
+    ctx = context(tmp_path / 'b', rail(pour, *sense), netclasses=[thin],
+                  intent=says + 'branch_a = 3\n')
+    assert has(checks.net_classes(ctx), 'net class Power: 0.2 mm tracks for 3 A')
+    assert has(checks.power_widths(ctx), '+5V (Power, 3 A): 1 track narrower')
+    # no pour, or one that is not filled: the whole current is in the tracks
+    for name, copper in (('c', ()), ('d', (zone('+5V', 'F.Cu', box(1, 8, 32, 12), fills=[]),))):
+        ctx = context(tmp_path / name, rail(track([(2, 10), (30, 10)], '+5V', 0.2), *copper),
+                      netclasses=[thin], intent=says + 'branch_a = 0.3\n')
+        assert has(checks.net_classes(ctx), 'net class Power: 0.2 mm tracks for 40 A')
+        assert has(checks.power_widths(ctx), '+5V (Power, 40 A): 1 track narrower')
+
+
 def test_power_paths(tmp_path):
     def via_row(n):
         return [via((10, 10 + 0.9 * k), '+5V') for k in range(n)]

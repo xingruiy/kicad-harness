@@ -48,7 +48,7 @@ def test_schema(capsys):
     assert 'schema_version' in native['required']
     assert native['properties']['schema_version']['const'] == 1
     fields = schema['$defs']['NetIntent']['properties']
-    assert set(fields) == {'kind', 'current_a', 'max_skew_mm'}
+    assert set(fields) == {'kind', 'current_a', 'branch_a', 'max_skew_mm'}
     assert all(f.get('description') for f in fields.values())
 
 

@@ -110,6 +110,12 @@ class NetUse:
     def current(self):
         return self.need.current if self.need is not None else None
 
+    def in_tracks(self, cu):
+        """The most a track of the net carries: its `branch_a` when a pour carries the rest
+        (it has one, filled), else its `current_a`."""
+        branch = self.need.branch if self.need is not None else None
+        return branch if branch and any(f.net == self.net for f in cu.fills) else self.current
+
 
 def _project_json(pcb):
     """The .kicad_pro beside a board, as JSON, or None without one."""
@@ -202,7 +208,7 @@ def _rated_classes(ctx):
     amps = {}
     for u in ctx.net_uses.values():
         if u.current and u.kind != 'ground' and u.cls != 'Default':
-            amps[u.cls] = max(amps.get(u.cls, 0.0), u.current)
+            amps[u.cls] = max(amps.get(u.cls, 0.0), u.in_tracks(ctx.copper))
     pro = _project_json(ctx.board)
     widths = {c.get('name'): c.get('track_width') for c in project_settings(pro)[0]} \
         if pro else {}
@@ -212,7 +218,8 @@ def _rated_classes(ctx):
 def net_classes(ctx):
     """R0: the nets that need a class of their own have one (switch nodes, rails, clocks,
     high-speed and analog nets, not the Default class), and a class whose nets carry a
-    `current_a` is as wide as IPC-2221 asks for it on outer copper."""
+    `current_a` is as wide as IPC-2221 asks for it on outer copper (for a poured net's
+    `branch_a`, where it gives one)."""
     from ..pcb.current import track_width
     uses = ctx.net_uses
     out = []
@@ -517,7 +524,9 @@ def power_widths(ctx):
     """R3: the tracks of a net with a `current_a` that carry it (not a branch
     to resistors, capacitors and test points alone: _carrying) as wide as IPC-2221 asks
     on their layer, but inside the courtyard of a part whose pad of the net is narrower
-    (a neck-down to it); on two layers a rail of more than POUR_CURRENT A is a pour."""
+    (a neck-down to it); on two layers a rail of more than POUR_CURRENT A is a pour.  The
+    tracks of a net poured for its current are held to its `branch_a` where one is given, and
+    the report says that nothing here measures the pour."""
     from shapely.ops import unary_union
 
     from ..pcb.current import track_width
@@ -533,7 +542,12 @@ def power_widths(ctx):
         u = rated[net]
         nc = cu.net(net)
         carry = {id(nc.items[k]) for k in _carrying(nc, rated, gnds) if k[0] == 't'}
-        need = {L: track_width(u.current, oz[L], not cu.outer(L), rise) for L in cu.layers}
+        amps = u.in_tracks(cu)
+        if amps < u.current:
+            out.append(('info', f'{_short(net)}: {u.current:g} A runs in its pours, '
+                        f'{amps:g} A at most in its tracks: only the tracks are measured. Check '
+                        "the pours' narrow places and the vias between them yourself", net))
+        need = {L: track_width(amps, oz[L], not cu.outer(L), rise) for L in cu.layers}
         # a track may neck down inside the courtyard of a part whose pad of the net is
         # narrower than the width (setup.necks())
         necks = {p.ref for p in cu.pads if p.net == net
@@ -549,7 +563,7 @@ def power_widths(ctx):
                 thin.append(t)
         if thin:
             t = min(thin, key=lambda t: t.width)
-            out.append(('error', f'{_short(net)} ({u.cls}, {u.current:g} A): {len(thin)} '
+            out.append(('error', f'{_short(net)} ({u.cls}, {amps:g} A): {len(thin)} '
                         f'track{"s" if len(thin) > 1 else ""} narrower than IPC-2221 estimates on '
                         f'its layer, e.g. {t.width:g} mm on {t.layer} at {_uv(ctx, t.a)}, where '
                         f'{need[t.layer]:.2f} mm carries it: widen them (a neck-down to a pad '
@@ -609,7 +623,11 @@ def power_paths(ctx):
         u = rated[net]
         nc = cu.net(net)
         pads = nc.of('p')
-        src = _rail_sources(cu, net, pads, set(rated) - ctx.ground_nets)
+        # what feeds a pour stands in it: a connector on a branch of tracks is a load
+        poured = u.in_tracks(cu) < u.current
+        feeds = {k: p for k, p in pads.items() if not poured or any(m[0] == 'f'
+                                                                    for m in nc.adj[k])}
+        src = _rail_sources(cu, net, feeds, set(rated) - ctx.ground_nets)
         if not src:
             out.append(('info', f'{_short(net)}: no source (a power_out pin, an inductor or '
                         'ferrite in series, a connector, or a FET or diode in series with '
@@ -649,9 +667,10 @@ def power_paths(ctx):
                 worst = (found[0], found[1][0], x)
         if worst is None:
             continue
-        drop = worst[0] * u.current
+        amps = u.in_tracks(cu)               # a fill has no resistance here
+        drop = worst[0] * amps
         a, b = nc.items[worst[1]], nc.items[worst[2]]
-        where = f'from {a.ref} pad {a.num} to {b.ref} pad {b.num} at {u.current:g} A'
+        where = f'from {a.ref} pad {a.num} to {b.ref} pad {b.num} at {amps:g} A'
         volts = rail_voltage(net)
         if volts:
             share = drop / volts

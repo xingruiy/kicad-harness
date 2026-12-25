@@ -17,6 +17,7 @@ def configured(root, text):
     '[intent.nets.VIN]\ncurrent_a=inf', '[intent.nets.VIN]\nmax_skew_mm=nan',
     'generator="gen/board.py"', '[intent]\nroute="hook.py:route"',
     '[[intent.groups]]\nname="a"\nanchor="U1"\nx=12',
+    '[intent.nets.VIN]\nbranch_a=1', '[intent.nets.VIN]\ncurrent_a=1\nbranch_a=2',
 ])
 def test_forbid_generator_inputs(tmp_path, bad):
     with pytest.raises(SettingsError):
