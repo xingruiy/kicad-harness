@@ -71,6 +71,8 @@ class Fab(Strict):
                                      'larger than the 0.2 mm many datasheets show')
     thermal_via_pad: float = 0.5
     paste_to_drill: float = Field(0.1, description='paste window edge to via hole, minimum')
+    thermal_vias_filled: bool = Field(False, description='the house fills and caps the vias '
+                                      'in pads (ordered as such): paste may print over them')
     min_pad_gap: float = 0.15
     wire_awg: int = Field(26, description='largest wire soldered into wire pads')
     wire_pad_edge: float = Field(0.5, description='wire pad copper to board edge and to the '

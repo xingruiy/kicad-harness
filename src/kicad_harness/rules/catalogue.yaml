@@ -238,8 +238,10 @@
   title: Pads sized for manufacture
   rule: >-
     Thermal vias at the datasheet's positions with the project's drill / pad (default
-    0.3 / 0.5 mm), and paste kept paste_to_drill (0.1 mm) off every open hole, in stock
-    footprints too (KiCad's ..._ThermalVias drill 0.2 mm).  Wire pads
+    0.3 / 0.5 mm), and paste kept paste_to_drill (0.1 mm) off every open hole: a must in
+    the project's own footprints, a should in stock ones (KiCad's ..._ThermalVias drill 0.2 mm
+    and mostly print over them), and nothing to do where the house fills and caps the vias
+    (fab.thermal_vias_filled).  Wire pads
     sized for the largest gauge (fab.wire_awg, or the gauge in the footprint name), plated
     holes or, with fab.wire_mount = "surface", lap pads; their copper keeps
     fab.wire_pad_edge (0.5 mm) from the next wire pad and the board edge.

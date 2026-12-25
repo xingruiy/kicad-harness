@@ -692,6 +692,7 @@ def test_thermal_vias_of_a_stock_exposed_pad(tmp_path):
         'p:SO-8-EP: thermal vias 0.3 / 0.6 mm, project uses 0.3 / 0.5',
         'p:SO-8-EP: paste at (0, 0) 2.6 x 3.1 mm prints over the via at (0.6, 0.6): use '
         'separate paste windows']
+    assert [s for s, _, _ in checks.thermal_vias(ctx)] == ['warning', 'error']
     for name in ('WirePads_x', 'WirePad_1x01_SMD_DoubleSided_16AWG'):   # wire_pads' to check
         assert checks.thermal_vias(wire_context(tmp_path / name, *pads, name=name)) == []
 
@@ -712,8 +713,13 @@ def test_thermal_vias_of_a_stock_footprint_in_the_schematic(tmp_path):
     assert checks.thermal_vias(ctx) == [
         ('warning', 'Package_DFN_QFN:QFN_ThermalVias: thermal vias 0.2 / 0.5 mm, project uses '
          '0.3 / 0.5: draw it into the project library with them', 'U2, U5'),
-        ('error', 'Package_DFN_QFN:QFN_ThermalVias: paste window at (0.7, 0.7) 0.06 mm from '
-         'the via at (1.275, 0)', 'U2, U5')]
+        ('warning', 'Package_DFN_QFN:QFN_ThermalVias: paste window at (0.7, 0.7) 0.06 mm from '
+         'the via at (1.275, 0); draw it into the project library so, or set '
+         'fab.thermal_vias_filled when the house fills and caps them', 'U2, U5')]
+    ctx.cfg.fab.thermal_vias_filled = True
+    assert [m for _, m, _ in checks.thermal_vias(ctx)] == [
+        'Package_DFN_QFN:QFN_ThermalVias: thermal vias 0.2 / 0.5 mm, project uses 0.3 / 0.5: '
+        'draw it into the project library with them']
     ctx.__dict__['used_stock_footprints'] = {}
     with pytest.raises(checks.Skip):
         checks.thermal_vias(ctx)

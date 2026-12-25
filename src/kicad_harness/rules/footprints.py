@@ -119,19 +119,23 @@ def thermal_vias(ctx):
             if abs(d - f.thermal_via_drill) > 1e-3 or abs(w - f.thermal_via_pad) > 1e-3:
                 out.append(('warning', f'{name}: thermal vias {d} / {w} mm, project uses '
                             f'{f.thermal_via_drill} / {f.thermal_via_pad}{fix}', where))
-        for w in (p for p in fp.pads if 'F.Paste' in p.layers):
+        # a stock footprint is KiCad's to draw, and prints over its small vias nearly always
+        severity = 'warning' if where else 'error'
+        fix = ('; draw it into the project library so, or set fab.thermal_vias_filled when the '
+               'house fills and caps them' if where else '')
+        for w in (p for p in fp.pads if 'F.Paste' in p.layers and not f.thermal_vias_filled):
             b = pad_box(w)
             for v in vias:
                 dd = math.hypot(max(b[0] - v.x, 0, v.x - b[2]), max(b[1] - v.y, 0, v.y - b[3]))
                 if dd == 0:
-                    out.append(('error', f'{name}: paste at ({w.x}, {w.y}) {w.w} x {w.h} mm '
+                    out.append((severity, f'{name}: paste at ({w.x}, {w.y}) {w.w} x {w.h} mm '
                                 f'prints over the via at ({v.x}, {v.y}): use separate paste '
-                                'windows', where))
+                                f'windows{fix}', where))
                     break
                 if dd - v.drill / 2 < f.paste_to_drill - 1e-3:
-                    out.append(('error', f'{name}: paste window at ({w.x}, {w.y}) '
-                                f'{dd - v.drill / 2:.2f} mm from the via at ({v.x}, {v.y})',
-                                where))
+                    out.append((severity, f'{name}: paste window at ({w.x}, {w.y}) '
+                                f'{dd - v.drill / 2:.2f} mm from the via at ({v.x}, {v.y})'
+                                f'{fix}', where))
                     break
     return out
 
