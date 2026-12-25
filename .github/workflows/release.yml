@@ -1,0 +1,54 @@
+name: Release
+
+# Push a tag like v0.1.0: build, publish to PyPI (trusted publishing), make a GitHub
+# release.  One-time setup on pypi.org: add a trusted publisher for this repository,
+# workflow release.yml, environment pypi.
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+  verify-tag:
+    needs: checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - name: Check the version of the tested distributions
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          test -f "dist/kicad_harness-$version.tar.gz"
+          test -f "dist/kicad_harness-$version-py3-none-any.whl"
+
+  pypi:
+    needs: verify-tag
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/kicad-harness/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+
+  github-release:
+    needs: pypi
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -1,0 +1,10 @@
+(fp_lib_table
+	(version 7)
+	(lib
+		(name "stm32g4_can_devkit")
+		(type "KiCad")
+		(uri "${KIPRJMOD}/library/stm32g4_can_devkit.pretty")
+		(options "")
+		(descr "")
+	)
+)

@@ -1,0 +1,208 @@
+(kicad_footprint_lib
+	(version 20261031)
+	(generator "kicad_footprint_editor")
+	(generator_version "11.0")
+	(footprint "TerminalBlock_SameSky_TB0014-508-02_1x02_P5.08mm_Horizontal"
+		(layer "F.Cu")
+		(descr "Same Sky TB0014-508-02, 2 poles, 5.08 mm pitch, 10.1 mm high, wire entry horizontal; drawing 12/03/2025 p.2: 1.3 mm holes, back 3.5 mm and wire side 4.9 mm from the pins")
+		(tags "screw terminal 5.08")
+		(property "Reference" "REF**"
+			(at 0 -4.5 0)
+			(layer "F.SilkS")
+			(uuid "edea82d1-b0ea-56f8-9046-787f0d01982e")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Value" "TerminalBlock_SameSky_TB0014-508-02_1x02_P5.08mm_Horizontal"
+			(at 0 5.9 0)
+			(layer "F.Fab")
+			(uuid "83bbaeac-8ba2-502e-9de0-14a8b3936d1e")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "bc752b8a-a619-514b-b9ad-8b61fb48680a")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "959e49a4-b0cc-5212-98e4-b36b8155ad40")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(attr through_hole)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_line
+			(start -3.25 -3.61)
+			(end -3.25 4.5)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "665cf7ea-0b04-52d0-beaf-4e456ddc96af")
+		)
+		(fp_line
+			(start -3.25 -3.61)
+			(end 7.73 -3.61)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "7606ad79-f6cd-5f2c-b141-22ee157454e1")
+		)
+		(fp_line
+			(start 7.73 -3.61)
+			(end 7.73 4.5)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "f89fcf5a-4e36-5f4f-9e1b-22112cbdd3dd")
+		)
+		(fp_line
+			(start -3.39 -3.75)
+			(end 7.87 -3.75)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "1d36e675-d1b0-5601-a178-2c9a51863106")
+		)
+		(fp_line
+			(start -3.39 5.15)
+			(end -3.39 -3.75)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "847ddeb0-b55e-52fb-a668-737d937abed3")
+		)
+		(fp_line
+			(start 7.87 -3.75)
+			(end 7.87 5.15)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "97c391d9-0890-5d58-8065-32362ce3e0e5")
+		)
+		(fp_line
+			(start 7.87 5.15)
+			(end -3.39 5.15)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "cadef5e7-8bf5-5adb-8d3e-60b5b44b8f8d")
+		)
+		(fp_line
+			(start -3.14 -3.5)
+			(end 7.62 -3.5)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "fe888398-20bb-533d-be03-ac55539dc7e7")
+		)
+		(fp_line
+			(start -3.14 4.9)
+			(end -3.14 -3.5)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "8b3aca04-c331-5911-9a1f-229879633434")
+		)
+		(fp_line
+			(start 7.62 -3.5)
+			(end 7.62 4.9)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "a4edf141-0d77-5e7d-928d-38f148d1272a")
+		)
+		(fp_line
+			(start 7.62 4.9)
+			(end -3.14 4.9)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "31d4b8fd-141e-56c0-bc77-9a8f0a616366")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 2.24 0.7 0)
+			(layer "F.Fab")
+			(uuid "00bb1292-4d1a-5d66-a7c1-0b638cba20af")
+			(effects
+				(font
+					(size 0.6 0.6)
+					(thickness 0.09)
+				)
+			)
+		)
+		(pad "1" thru_hole roundrect
+			(at 0 0)
+			(size 2.4 2.4)
+			(drill 1.3)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(roundrect_rratio 0.1042)
+			(uuid "051ae97b-8206-5651-b043-b1d823f202b5")
+		)
+		(pad "2" thru_hole circle
+			(at 5.08 0)
+			(size 2.4 2.4)
+			(drill 1.3)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(uuid "75fd52db-46a0-536e-926b-e4f0aef9c537")
+		)
+		(embedded_fonts no)
+		(model "${KIPRJMOD}/library/usb_pd_5v_supply.3dshapes/TB0014-508-02.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
+	)
+)

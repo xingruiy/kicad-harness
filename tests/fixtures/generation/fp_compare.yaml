@@ -1,0 +1,11 @@
+version: 1
+library: ../library/demo.pretty
+output: ../docs/footprints
+footprints:
+  - name: Demo_SOIC-8
+    title: SOIC-8 (test)
+    source: test figure
+    rows:
+      - {kind: board, pdf: ../datasheets/figure.pdf, page: 1, frac: [0.1, 0.1, 0.9, 0.9],
+         caption: 'p.1 land pattern'}
+      - {kind: stencil, pdf: ../datasheets/figure.pdf, page: 1, caption: 'p.1 whole page'}

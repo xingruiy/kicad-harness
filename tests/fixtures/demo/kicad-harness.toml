@@ -1,0 +1,32 @@
+[project]
+name = "demo"
+schema_version = 1
+
+[project.fab]
+exclude = []
+
+[intent]
+zones = []
+
+[[intent.groups]]
+name = "U1 LDO"
+anchor = "U1"
+members = [
+    {ref = "C1", near = ["U1.3"]},
+    {ref = "C2", near = ["U1.2"]},
+    "R1", "R2", {ref = "J1", support = false}
+]
+
+[intent.placement]
+hole_keep_mm = 3.0
+
+[intent.thermal]
+hot = []
+
+[intent.nets."/VIN"]
+kind = "power"
+current_a = 0.8
+
+[intent.nets."/+3V3"]
+kind = "power"
+current_a = 0.8

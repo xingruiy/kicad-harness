@@ -1,0 +1,659 @@
+# The kicad-harness design rules.  Each rule:
+#   id       stable id, cited in findings and reports
+#   stage    process | schematic | footprints | placement | routing | fab
+#   title    one line
+#   rule     what to do (with its known exceptions)
+#   why      what goes wrong without it
+#   recipe   how kicad-harness does or checks it (optional)
+#   auto     the checker(s) in kicad_harness/rules/checks.py that test it (null: none)
+#   confirm  true: the gate waits for `kh confirm ID --how "..."`
+# A rule with no checker and no confirm is guidance: read it, nothing to record.
+# Settings the checks read come from kicad-harness.toml ([project.fab], [project.bom], ...).
+
+- id: P1
+  stage: process
+  title: Every part from its datasheet
+  rule: >-
+    Download each part's datasheet from the manufacturer into datasheets/ (named
+    Part_function_Vendor-DocID.pdf) before using it, and take every value, rating, pin-out
+    and land pattern from it, never from memory or a symbol's Description; cite "(DocID
+    p.N)" in footprint descriptions and in confirmations.  Check the full orderable part
+    number against the ordering table: its package code, that package's pin table and the
+    footprint.  Prefer the parts in the user's inventory (bom.inventory); never call two
+    parts equivalent without comparing their datasheets.  A part with nothing to cite gets
+    Datasheet "N/A".
+  why: >-
+    Values, pin-outs and suffixes from memory are wrong often enough to cost a respin, and
+    a cited page lets the user check a decision at a glance.
+  recipe: >-
+    The check matches the BOM's part numbers (MPN, or a Value that is one) to the PDFs in
+    datasheets/ both ways, flags PDFs with no text, looks up each value with a unit in a
+    project symbol's Description in its PDF, and names parts the inventory stocks under
+    another footprint.
+  auto: [datasheets, description_values, inventory]
+
+- id: P2
+  stage: process
+  title: Ask, don't assume
+  rule: >-
+    Record the operating envelope, faults, interfaces, power and thermal budgets,
+    environment, mechanics, isolation domains, manufacturing process and test plan.
+    Reuse documented decisions. Ask about missing requirements that affect the design.
+    Treat library conventions, preferred routing styles and nominal distances in this
+    rulebook as defaults. Resolve conflicts against applicable safety requirements,
+    component and interface specifications and the actual fabricator's capabilities.
+  why: Invented context and inherited leftovers look like decisions but nobody made them.
+  recipe: '[project.tooling] in kicad-harness.toml holds what is on the bench.'
+  auto: null
+
+- id: P3
+  stage: process
+  title: KiCad files are the only source
+  rule: >-
+    Edit the .kicad_sch / .kicad_pcb files (in KiCad or through kicad-harness).  Keep no
+    parallel copy: no generator script, placement data or state file in the project, and
+    never replace a board or sheet that exists.  What the KiCad files can't say goes under
+    [intent] in kicad-harness.toml.  SVGs, bom.md and pin maps are exports, made when
+    someone wants them.  Keep existing reference designators; new parts get new numbers.
+  why: Two sources drift, and renumbering breaks every cross-reference.
+  recipe: >-
+    `kh build` makes a new project from a program that is not kept, `kh edit` changes one
+    in place.  Where docs/ holds rendered sheets, the check reports those older than the
+    schematic (`kh sch render`, `kh sch bom`).
+  auto: stale_outputs
+
+- id: S1
+  stage: schematic
+  title: Stock symbols first
+  rule: >-
+    Use KiCad's stock symbols by lib_id (Device:R, power:GND, ...), connectors as
+    Connector_Generic:Conn_01xNN / Conn_02xNN with pin names left to the net labels, the
+    Value naming what the connector joins (motor phases, sensor pads) and the part number
+    in MPN.  A
+    rail with no stock power symbol is a stock one renamed by its Value; a wrong pin type
+    gets an ERC exclusion with a comment.  Make a project symbol only when no stock one
+    exists (search with the package suffix trimmed too) or pins must change.
+  why: >-
+    Copies of common symbols drift from the library and hide which parts are custom; a
+    connector called Conn_01x05 says nothing about what plugs into it.
+  recipe: >-
+    `kh doctor` prints the stock symbol folder; `kh sch exclude` writes a commented ERC
+    exclusion.
+  auto: [stock_symbols, connector_symbols, connector_values]
+
+- id: S2
+  stage: schematic
+  title: Readable sheets
+  rule: >-
+    One sub-sheet per functional block, and every sub-sheet linked in the top-level sheet:
+    its signals leave through hierarchical labels and sheet pins, and the root wires the
+    sheet pins to each other, so it reads as the block diagram of the board, signals
+    flowing left to right.  Rails are power symbols, and a block linked by rails only (a
+    power supply) still gets sheet pins: a hierarchical label on each rail it makes or
+    uses, wired in the root to the blocks the rail comes from or feeds (a rail that feeds
+    every block can end in a power symbol there).  Each hierarchical label and its sheet
+    pin show the signal's direction as that sheet sees it: output where it is made (a rail
+    in the supply that makes it), input where it is used, bidirectional for a line driven
+    from both ends; passive only for what has no direction.  Use labels sparingly: parts of one
+    section are wired to each other, and a net takes one label at most per section, to
+    name it or to carry it to another section or sheet.  Use a global label sparingly too,
+    only for a net that reaches three or more sheets (a reset, a shared bus), never to join
+    two.
+    Each IC is drawn like its datasheet's application figure, in a dashed section with
+    its support parts, decoupling as one bank next to its supply pins; an off-board
+    connector that serves several sections may have one of its own.  The sections sit on a
+    grid, in rows and columns: corners on the
+    5.08 mm block grid, frames side by side level at the top (and a row at the bottom),
+    frames over each other lined up at the left.  Wires run straight on the 1.27 mm grid;
+    nothing lies on anything else, across a section frame, or near the sheet border and
+    title block.
+  why: >-
+    The root then shows how the blocks connect and the schematic can be checked against
+    the datasheets at a glance; the directions show which block drives each net.  A
+    global label hides where a signal goes and joins whatever shares its name; overlaps
+    and diagonal wires hide wrong connections.
+  recipe: >-
+    `kicad_harness.sheet`: sheet(name, file, at, size, pins=[...]) draws a block with its
+    pins (positions in `sheet_pins[name]`, give facing pins the same y to wire straight
+    across), label(name, at, kind='hierarchical') the matching label inside, and
+    relabel(name, 'hierarchical') turns a global label into one; a sheet pin given no
+    shape takes its label's.  `kh check` warns about a block with no sheet pins, a sheet
+    pin whose direction differs from its label's, and a net of sheet pins with no output or
+    two; ERC (S3) reports an unwired sheet pin and one without its label.  Save `kh sch
+    netlist` before
+    rearranging and compare with `kh sch netdiff` after.
+  auto: [sheet_links, drawing]
+
+- id: S3
+  stage: schematic
+  title: ERC clean, rated, footprinted, nets named
+  rule: >-
+    ERC reports no errors (two rail names on one net counts as one); every R, C and L
+    shows its rating in the Rating field (power and tolerance, voltage and dielectric,
+    saturation current), and so does a part chosen by one (a crystal's load capacitance,
+    a TVS's standoff voltage); a passive's footprint matches its Package; every
+    part has a footprint with the correct pad identifiers for its electrical pins,
+    including exposed pads, tabs and ball maps. Review ERC exclusions and disabled
+    checks. Name nets that require specific constraints, including switch nodes, power
+    outputs, high voltage, pairs, clocks, sensitive analog.
+  why: Each of these is a silent failure later, and anonymous nets make DRC unreadable.
+  recipe: '`kh sch fields SCH --fix` moves ratings and part numbers out of Value.'
+  auto: [erc_bom, named_nets]
+
+- id: S4
+  stage: schematic
+  title: Rated for the worst case
+  rule: >-
+    Size every part for the worst case: maximum input plus transients, fault power
+    (shorted output or cable), datasheet peak and limit currents, ceramic capacitance after
+    DC-bias derating, and the height and area the board allows.  Put each result in a
+    note beside its part (S6), and give the calculations with their datasheet pages as
+    the evidence when you confirm this rule.
+  why: Nominal sizing passes review and fails in the field.
+  auto: null
+  confirm: true
+
+- id: S5
+  stage: schematic
+  title: One drawing style on every sheet
+  rule: >-
+    Paper A4 for a sub-sheet, A3 for the root and a sub-sheet that cannot fit A4; a block
+    that needs more is split by function, keeping together what shares most of its nets (an
+    MCU and its I/O headers).  Sheet names are words ("3V3 buck", "USB UART"), and each sub-sheet's
+    title block reads "<board title>: <sheet name>" with the date.  A section title is the
+    function's short name in 2.54 mm bold, with no part numbers, values or citations.  A note
+    sits beside the part or net it explains: one to three lines with the result (EN UVLO
+    ≈ 9 V rising; VOUT 3.33 V; fc ≈ 5.6 kHz), written with ≈ ≤ ≥ ± → × µ Ω, not ~ <= >= +/-
+    -> x u ohm (what a note holds: S6).  Values read 4.7µF, 22µH, 4.7Ω; ratings 16V X7R,
+    1/10W 1%, Isat 1.4A, CL 8pF.
+    PWR_FLAGs and a rail's hierarchical label stand on that rail in the circuit, where it
+    is made or comes in, never in a section of their own.  The root holds the sheet blocks
+    and their wires only, no notes.  An MCU pin used for a peripheral shows that function
+    (its alternate pin name, USART3_TX rather than PD8), and an unused pin gets a no-connect
+    flag.
+  why: >-
+    Sheets drawn alike read fast.  A large title finds the block, a note next to the part
+    answers the question where it comes up, and a pin named for its function can be checked
+    against the pin plan without the datasheet.  Housekeeping parts drawn apart, oversized
+    pages and paragraphs of notes hide what they are about.
+  recipe: >-
+    `kicad_harness.sheet`: section() draws the title at 2.54 mm, set_page(paper,
+    title=..., date=...) the page, place(..., alternates={pin: function}) a pin's function,
+    decoupling(..., ground='each') a ground symbol under each capacitor.  `kh check` flags
+    pages over A3, a sub-sheet title that does not start with the board's, small or long
+    section titles, sections holding no part, notes on the root, ASCII stand-ins in notes
+    and values, and pins whose net is named for an alternate function the pin does not
+    show.
+  auto: sheet_style
+
+- id: S6
+  stage: schematic
+  title: Notes say what the drawing can't
+  rule: >-
+    Beside the part or pin it concerns, write what a reader needs and the symbols don't
+    show: a calculation's result; what firmware must know, that is a control pin's state
+    until the MCU drives it (nSLEEP low: asleep) and the settings the circuit assumes (SPI
+    mode 3, ≤ 10 MHz; PWM 20 kHz; gain 10 V/V); at an off-board connector, what plugs in
+    (the mating board, wire colours, a pin-name mapping such as A = D+).  Draw an optional
+    part, mark it DNP in KiCad and note when to fit it.  Keep derivations and datasheet
+    pages off the sheet: they are the S4 evidence.  A fact about the whole sheet (the load
+    it drives, a firmware limit) may stand in a few lines under the sections.
+  why: >-
+    Firmware, assembly and bring-up read the schematic; a fact kept elsewhere is missed
+    where it matters, and paragraphs of derivations bury the results.
+  recipe: >-
+    `kicad_harness.sheet`: text('nSLEEP low until the MCU drives', at) beside the pin,
+    place(..., dnp=True).  `kh check` names DNP parts with no note within 12.7 mm.
+  auto: dnp_notes
+
+- id: F1
+  stage: footprints
+  title: Stock footprint or the manufacturer's land pattern, compared with its figure
+  rule: >-
+    Use a stock footprint when it matches the recommended land pattern; otherwise draw
+    that land pattern (not the package outline) into the project library, cite its page,
+    and register the library in the project's fp-lib-table.  Compare every project
+    footprint with its datasheet figure (pads, pitch, EP, vias, paste) until it matches.
+  why: Near-miss footprints give poor joints, and pad typos survive every automatic check.
+  recipe: >-
+    Draw footprints with kicad_harness.footprint, give `kh fp compare -` the datasheet
+    figure of each on standard input and look at the images.
+  auto: null
+  confirm: true
+
+- id: F2
+  stage: footprints
+  title: KiCad library conventions and a 3D model per part
+  rule: >-
+    Pin 1 top-left; courtyard 0.25 mm on F.CrtYd; silk 0.12 mm and 0.2 mm off copper; an
+    F.Fab outline with a pin-1 chamfer and ${REFERENCE}.  Every footprint with a part on it
+    names a 3D model that exists (stock, vendor, or kicad_harness.cad), and a connector's
+    plug mates with it.
+  why: Consistent footprints assemble the same way; height and mating checks need models.
+  recipe: kicad_harness.footprint.footprint() draws the graphics; `kh pcb render` shows models.
+  auto: [klc, models]
+
+- id: F3
+  stage: footprints
+  title: Pads sized for manufacture
+  rule: >-
+    Thermal vias at the datasheet's positions with the project's drill / pad (default
+    0.3 / 0.5 mm), and paste kept paste_to_drill (0.1 mm) off every open hole, in stock
+    footprints too (KiCad's ..._ThermalVias drill 0.2 mm).  Wire pads
+    sized for the largest gauge (fab.wire_awg, or the gauge in the footprint name), plated
+    holes or, with fab.wire_mount = "surface", lap pads; their copper keeps
+    fab.wire_pad_edge (0.5 mm) from the next wire pad and the board edge.
+  why: Tiny drills cost extra, paste over holes leaves voids, and mis-sized wire pads don't take the wire.
+  recipe: exposed_pad(..., via_drill, via_pad), wire_pad_size(awg), wire_smd_pad_size(awg).
+  auto: [thermal_vias, wire_pads]
+
+- id: L1
+  stage: placement
+  title: Mechanics first, each IC placed as its datasheet layout example
+  rule: >-
+    Place nothing until you hold the mechanical drawing (outline, mounting holes, connector
+    and user-interface positions, enclosure cut-outs, height limits for each side), the
+    layer count, whether the bottom may carry parts, the high-current, switching, clock and
+    sensitive nets, and the airflow or heatsinking: ask for what is missing (P2).  Then the
+    frame: outline and holes, keep-outs for the edge, antennas, isolation gaps and where the
+    enclosure, a cable or a label touches.  Then what the outside world places, locked:
+    connectors on the edge at the drawing's positions with room for the plug, cable bend
+    and fingers (one or two edges when it allows); switches, LEDs and displays at their
+    cut-outs; antennas at an edge or corner with the datasheet's copper keep-out on every
+    layer; parts that bolt to something.  Each connector's protection (ESD, TVS, fuse,
+    common-mode choke, filter) goes right behind it, with nothing between.  Check overhang,
+    mating direction and heights in 3D.  Each IC and its support parts form one KiCad group
+    placed as the datasheet's layout example shows: a datasheet's layout rule overrides a
+    default of this rulebook, unless it lowers a safety clearance.  A locked part moves only
+    with the user's consent. Identify any safety or specialist review needed before
+    committing the placement, including insulation, RF and controlled impedance.
+  why: >-
+    Mounting decided late means re-placing; layout examples encode the loops that make a
+    part work; a part moved after it was fixed to the enclosure no longer fits it.
+  recipe: >-
+    On a new board `outline`, `fixed` (`lock`, `overhang`, `keepouts`), `reserved` and
+    `drawings` of ctx.place() (`kh build`); on one that exists KiCad, or ctx.pcb.move()
+    (`kh edit`), which moves no locked part.  Look at the `kh pcb layout-compare` images
+    and `kh pcb render`.  placement.md in the skill walks through the steps.
+  auto: null
+  confirm: true
+
+- id: L2
+  stage: placement
+  title: Support parts at their pins, smallest loop first
+  rule: >-
+    Within each group place the IC first, at the centre of its zone, turned so its pin
+    groups face what they connect to (the fewest crossing airwires); then its support
+    parts, the smallest loop and fastest edge first: a switcher's input capacitor across VIN
+    and GND (2 mm, the hot loop), then the inductor at SW with as little SW copper as
+    possible, the output capacitors, the feedback divider at FB on the side away from the
+    inductor; one decoupling capacitor at each supply pin (2 mm, the smallest value
+    closest, its ground via at its pad), bulk capacitors after them (10 mm); a crystal or
+    oscillator on the IC's side, its pads within 5 mm of the clock pins, load capacitors
+    beside it, away from the edge and switch nodes with nothing routed under it; series
+    termination at the driver (5 mm), parallel at the receiver, a pair's AC-coupling
+    capacitors side by side; an op-amp's feedback parts at its inverting input, an ADC's
+    reference capacitors at its reference pins and its anti-alias filter at its input; a
+    memory or bus as its reference design places it, so its length matching stays
+    possible; pull-ups and straps last, near their pins.  A linear regulator's thermal pad
+    keeps its copper.  No parts on the far side under exposed pads or through-hole pins;
+    courtyards don't overlap; every part inside the outline.
+  why: >-
+    Distance adds loop inductance and picks up noise; a crystal far from its pins or across
+    the board does not start reliably; parts under open vias don't solder.
+  recipe: >-
+    Name each IC's parts in [[intent.groups]], with the pads they serve (`near`).  The check
+    measures them copper to copper (intent.placement.max_distance_mm, 2 mm, or a member's
+    own from its datasheet), each crystal to the IC pins on its nets (5 mm, same side), and
+    runs DRC.
+  auto: [drc_placement, crystals]
+
+- id: L3
+  stage: placement
+  title: Zones along the signal flow, noise kept apart
+  rule: >-
+    Assign every part to one functional zone (power entry and protection, switching power,
+    digital core, high-speed I/O, analog, RF, isolated), each one region next to the
+    connectors it serves, ordered along the power and signal flow: input connector,
+    protection, conversion, processing, output.  Switching regulators, their inductors and
+    everything on a switch node keep 10 mm from analog front ends, references and crystals;
+    high-current paths stay short and never cross the analog or clock areas; an isolation
+    gap holds only the parts that bridge it.  Zones are placement regions, not split
+    planes: ground stays one plane unless the user decides otherwise.
+  why: >-
+    A board placed in the order its signals flow routes short and straight; a noisy part
+    between two sensitive ones couples into both, and a split plane breaks return paths.
+  recipe: >-
+    [[intent.zones]] (name, kind, parts or groups); a zone's region is the rule area of its
+    name on the board.  The check warns about a part in no zone or outside its own, and
+    measures switch-node parts (nets named SW, SW_*, *_SW, LX*, PHASE*, PH_*: S3) and
+    switching zones against crystals, analog and rf zones and intent.noise.sensitive,
+    courtyard to courtyard (intent.placement.separation_mm, 10 mm); parts of one group are
+    exempt.
+  auto: [zones, noise_separation]
+
+- id: L4
+  stage: placement
+  title: Room to make it (edge, holes, spacing, rotation)
+  rule: >-
+    Courtyards keep 1 mm from the board edge (3 mm near a V-score, 5 mm when the panel has
+    no rails), except connectors and parts that sit at the edge on purpose; nothing inside
+    a mounting screw's washer, on either side (ISO 7089: M2 5, M2.5 6, M3 7, M4 9 mm
+    across), unless the standoff or head is smaller.  Courtyards keep 0.25 mm from each
+    other, 0.5 mm around an IC, 2 mm around a BGA or QFN that may be reworked.  Rotations
+    are 0, 90, 180 or 270 degrees unless a datasheet asks otherwise; parts sit on a grid
+    (0.5 mm, headers 1.27 or 2.54 mm).  Ceramic capacitors of 1206 and up keep 5 mm from
+    mounting holes, connectors that are plugged often and break lines, the long side along
+    the line.
+  why: >-
+    Parts at the edge break in depaneling, a screw head crushes what it lands on, crowded
+    parts can't be inspected or reworked, and board flex cracks large MLCCs.
+  recipe: >-
+    `edge_mm`, `gap_mm`, `ic_gap_mm` and `hole_keep_mm` in [intent.placement], measured on
+    the board, courtyard to courtyard (holes found by their Edge.Cuts circle or
+    MountingHole footprint); `overhang` there names the parts at the edge, `rotated` those
+    turned on purpose.  Errors: edge and holes; warnings: spacing, rotation, MLCCs.
+  auto: clearances
+
+- id: L5
+  stage: placement
+  title: Neat groups, open channels
+  rule: >-
+    Each remaining part goes next to the pin it connects to most, inside its zone, in rows
+    and columns with equal spacing, so a visible group is a functional group.  Same-type
+    parts share an orientation, polarized parts point the same way, IC pin 1 sits in one
+    corner across the board where routing allows (chip parts on a wave-soldered bottom lie
+    across the wave).  Leave routing channels: no wall of parts across a bus or a power
+    feed, escape room around fine-pitch parts and BGAs.  Heavy parts near mounting holes,
+    not in a large unsupported span; nothing in a connector's overhang or plug path; tall
+    parts their own height from fine-pitch ICs and test points, so cameras and probes reach
+    them.
+  why: >-
+    Orderly boards route with fewer vias, inspect faster and assemble with fewer errors; a
+    blocked channel costs a layer or a respin.
+  auto: null
+
+- id: L6
+  stage: placement
+  title: Top side first
+  rule: >-
+    Parts go on top.  The bottom only when the top cannot hold the design (over 80 % of it
+    filled, or a 2 mm or 5 mm distance of L2 unmet), for decoupling under a BGA or
+    fine-pitch IC, or when the drawing asks for it, and the bottom, more layers or a bigger
+    board are the user's cost decisions: ask.  Never on the bottom: through-hole parts,
+    BGAs, heavy or tall parts (large inductors, electrolytics, transformers, most
+    connectors), parts that need cooling, what the user sees or touches.  There go
+    passives from 0201 to 0805, small SOT and SOD parts and small light ICs (SOIC, small
+    QFN), at most 30 g per square inch of pad area, clustered under what they serve, 3 mm
+    from through-hole pins when the board is wave or selectively soldered, clear of
+    standoffs, enclosure contact and test-fixture areas.  On a 2-layer board the bottom
+    ground plane stays whole under fast signals and switching loops; if bottom parts break
+    it, move them or ask for 4 layers.
+  why: >-
+    The bottom goes through reflow upside down, where heavy parts fall off; a second side
+    costs an assembly pass; and parts on a 2-layer bottom cut the return paths.
+  recipe: >-
+    The check errors on a part that never goes on the bottom, warns about large passives
+    and ICs there, and reports how full the top is.
+  auto: bottom_side
+
+- id: L7
+  stage: placement
+  title: Heat spread out, away from what it harms
+  rule: >-
+    Spread hot parts out, near the edge, in the airflow or at the heatsink or enclosure
+    contact; keep temperature-sensitive parts (crystals, references, electrolytics,
+    temperature sensors, batteries) 10 mm from them and upstream of the airflow; keep the
+    copper and via room under and around every thermal pad free of other parts.
+  why: >-
+    Clustered heat makes hot spots; an electrolytic loses half its life every 10 degrees,
+    and a crystal or reference drifts with temperature.
+  recipe: >-
+    Name the parts that dissipate (`hot`) and other sensitive ones (`sensitive`) in
+    [intent.thermal]; the check finds crystals, electrolytics and batteries itself and
+    measures courtyard to courtyard (intent.placement.separation_mm).
+  auto: thermal
+
+- id: L8
+  stage: placement
+  title: Test access, fiducials and silkscreen before routing
+  rule: >-
+    A test point on every rail and on ground, and on reset, clocks, buses and enables; all
+    on one side (the bottom suits a bed of nails), 2.54 mm apart (1.27 mm at least), pads 1
+    mm across or more; the programming header at an edge, reachable in the enclosure when
+    the board is updated in the field.  Three global fiducials on each side with parts, not
+    in a line (1 mm copper, 2 mm mask opening), inside the edge keep-out, and two local ones
+    at opposite corners of each BGA and 0.5 mm-pitch IC.  Silkscreen: one reference per
+    part, beside it, readable from two directions at most, never on pads or vias, 0.8 mm
+    high with 0.15 mm lines; pin 1, polarity, each connector's pin 1 and function ("12V
+    IN", "UART"); the board's name, revision and date in an open area.  Keep parts clear of
+    panel tabs, mouse bites and V-score lines, and their pin 1 and polarity marks visible.
+  why: >-
+    Without test points bring-up means probing pins; a placement machine needs three
+    fiducials to find the board; a board without readable marks is assembled and debugged
+    wrong.
+  recipe: >-
+    Test points are schematic parts (TestPoint footprints); fiducials are board-only
+    footprints (stock library Fiducial; fab.assembly off: none checked); the board's name
+    and revision a text on F.SilkS.  The check runs DRC's silkscreen checks at placement and
+    reads the references, the silk texts, the fiducials and the test points on the rails
+    (the power symbols' nets).
+  auto: [test_points, fiducials, silkscreen]
+
+- id: R0
+  stage: routing
+  title: Rules set before the first track
+  rule: >-
+    Before the first track, decide with the user the house, layer count and copper
+    weight, and write every width, clearance and via rule into the board, so that the
+    tools enforce them while you route.  Every net in one class: power and high current,
+    switch nodes, clocks and high speed, differential pairs, sensitive analog, high
+    voltage, general. Derive widths from current, finished copper, layer, temperature
+    rise and allowable voltage drop. Use the fabricator's stack-up for impedance and
+    the interface budget for skew. Verify drill, plating, annular ring, trace, space,
+    mask and edge minima for the chosen process. Establish both clearance and creepage
+    from the applicable product safety requirements. Record insulation class, working
+    and transient voltages, altitude, pollution degree and material group where relevant.
+    A manufacturing clearance alone cannot establish electrical safety.
+  why: >-
+    A rule in the board is enforced at every track, one in a document is forgotten by the
+    hundredth; a width chosen without its current is a fuse.
+  recipe: >-
+    Stack-up, constraints and net classes in KiCad's Board Setup, or `stackup`, `rules` and
+    `netclasses` of ctx.place() for a new board (`kh build`), at the house's limits
+    (fab.house) or above.  `kh pcb necks` necks each class down, in <project>.kicad_dru,
+    inside the courtyard of a part whose pads are narrower than its track or closer than
+    its clearance (your own rules go after that block).  What a net carries goes in
+    [intent.nets]: `kind`, and `current_a` for a rail.  The check wants the stack-up and
+    the classes, warns about switch nodes, rails, clocks and analog nets left in Default,
+    and flags a class below the legacy IPC-2221 screening estimate for the most its nets
+    carry (`kicad_harness.pcb.current.track_width`).
+  auto: [board_setup, net_classes]
+
+- id: R1
+  stage: routing
+  title: Continuous reference paths within each domain
+  rule: >-
+    Plan the complete current loop for each critical signal before routing it.
+    Prefer a continuous adjacent reference plane. Keep noisy and sensitive loops apart.
+    Preserve deliberate isolation boundaries and the component maker's specified
+    keepouts. Never connect isolated domains to silence a ground warning.
+  why: >-
+    A gap can force high frequency return current around a large loop. Zone area alone
+    cannot establish continuity.
+  recipe: >-
+    R1 screens B.Cu on two layers or In1.Cu on multilayers. The 90% zone outline target
+    is advisory. Missing saved fill on that ground layer blocks review. Inspect the
+    filled copper and actual stack-up with R5, especially around slots and transitions.
+  auto: ground_plane
+
+- id: R2
+  stage: routing
+  title: Critical nets first, each as its datasheet says
+  rule: >-
+    Prioritize nets by edge rate, noise margin, energy and sensitivity. Minimize
+    complete decoupling and switching loop inductance, including vias and the return.
+    Follow the device layout for the switch node, feedback pickup, oscillators and
+    exposed pads. Check high-speed impedance, skew, losses, stubs and transitions
+    against the interface budget and stack-up. Protect quiet inputs and use Kelvin
+    sensing where required. Review barriers independently. Record the measured
+    evidence and any unsupported analysis even on an automatically routed board.
+  why: >-
+    These nets decide whether the board works: a few millimetres of loop or one via in the
+    wrong place cost more than any general signal, and once the general signals take the
+    room the short path is gone.
+  recipe: >-
+    Route them first: in KiCad, or on a new board in ctx.route() (`kh build`) by hand or one
+    net at a time with the Router (`Router.pair` for pairs, `Router.return_vias` beside
+    their vias).  A pair's limit is `max_skew_mm` in [intent.nets].  The checks measure
+    each decoupling capacitor's track to its pin and its ground via, each switch node's
+    vias, area and what lies next to it, feedback tracks, crystal nets' vias and what runs
+    under the crystal, clocks' spacing, and pairs' classes, vias, layers and skew.  Confirm
+    with each critical net's measured length and vias (`kh pcb nets`), the pairs'
+    impedance from the house's calculator, and the datasheet pages you checked them
+    against.
+  auto: [decoupling, switch_nodes, clocks, diff_pairs]
+  confirm: true
+
+- id: R3
+  stage: routing
+  title: Power from its source out, sized for its current
+  rule: >-
+    Trace supply and return from each source to its loads under continuous, peak and
+    fault conditions. Check voltage margin and heating at necks, vias, connectors,
+    fuses, pads and pours, including transient load steps. Size via arrays using the
+    finished barrel plating, drill and expected sharing. The default via allowance and
+    redundancy are screening assumptions. Verify decoupling loops separately from DC.
+  why: >-
+    An undersized track or via is a fuse and a heater, and the drop a long thin track adds
+    shows up as a brown-out at the far load.
+  recipe: >-
+    Give each rail its `current_a` in [intent.nets].  The check holds every track of those
+    nets that carries it (not a branch to resistors, capacitors or test points alone)
+    outside the courtyards against an IPC-2221 estimate (the stack-up's copper weights,
+    intent.routing.temp_rise_c), finds each net's source (a power_out pin, else the rail's end of an
+    inductor or ferrite in series, else its connector, else a FET or diode in series with
+    another such rail)
+    and its loads, errors on a via cluster that the whole current must pass with too few
+    vias (`pcb.current.vias_for`), and estimates track and via drop at the full current,
+    warning above intent.routing.rail_drop_fraction (the rail's voltage from its name: +3V3,
+    5V, 1V8).
+  auto: [power_widths, power_paths]
+
+- id: R4
+  stage: routing
+  title: Direct signal routes with controlled transitions
+  rule: >-
+    Escape dense parts first. Prefer short, direct traces with few vias and 45-degree
+    bends or arcs. Follow the timing and coupling budget for each bus. Keep reference
+    paths intact when changing layers. Check via-in-pad fill and cap requirements
+    with the assembler. Respect actual profiling and scoring tolerances.
+  why: >-
+    Avoidable detours consume routing space. Bend angle alone cannot predict a respin.
+  recipe: >-
+    `Router.net` and `Router.connect` route with 45-degree corners; `Router.fanout` and `kh
+    pcb fanout` escape dense parts.  The checks find corners of 90 degrees or sharper,
+    signal nets with more than intent.routing.signal_vias vias, vias in SMD pads, and on two
+    layers bottom jumpers longer than intent.routing.jumper_mm or bent; DRC (R7) reports what
+    is unrouted or too near the edge.
+  auto: [track_shapes, signal_routing]
+
+- id: R5
+  stage: routing
+  title: Return paths unbroken
+  rule: >-
+    Trace the high-frequency return adjacent to the signal.  Look at each plane alone for slots,
+    splits, narrow necks and islands made by tracks, via clusters or anti-pads.  No clock,
+    high-speed, switching or analog track crosses a gap or slot in the plane next to it:
+    reroute the signal, or move what makes the gap.  A row of vias whose anti-pads overlap
+    (under connectors and BGAs) cuts a slot: stagger them or leave plane between them.
+    Where a fast signal changes layer, a ground via within 1 mm of its via; where its
+    reference changes from ground to power, a stitching capacitor between the planes by
+    the crossing.  On two layers each bottom jumper cuts the plane: keep them short and
+    spread out, never side by side, so that the plane doesn't fall into islands.  Ground
+    copper joined to the rest by a neck under 2 mm, or not at all: stitch it with vias or
+    take it out.
+  why: >-
+    Most noise and EMI comes from return currents forced round a gap: their detour is a
+    loop antenna, and the signal over it rings.
+  recipe: >-
+    The checks read the filled zones (B in KiCad fills them): each critical net's total track
+    length over no adjacent plane (past 0.3 mm), each fast via's nearest ground via
+    (intent.routing.return_via_mm; `Router.return_vias` puts them in), and necks narrower
+    than intent.routing.plane_neck_mm between two parts of the ground plane.  A gap or a
+    missing return via is an error on a net whose `kind` [intent.nets] states, a warning on
+    one told critical only by its name.
+  auto: [reference_planes, return_vias]
+
+- id: R6
+  stage: routing
+  title: Pours, stitching and cleanup
+  rule: >-
+    Use pours where they support a defined return, shielding or thermal purpose.
+    Remove floating islands. Set stitching pitch from the signal spectrum and geometry.
+    Preserve isolation and RF keepouts. Size thermal reliefs for both current and
+    solderability. Check copper balance, minimum features and assembly symmetry.
+  why: >-
+    Floating copper can couple noise. Insufficient relief or uneven heating can
+    compromise assembly yield.
+  recipe: >-
+    `Router.stitch('GND')` (a row along the edge, a grid inside), `Router.stitch_islands`
+    after a fill, `Drawer.zone(..., solid=False)` for reliefs.  The checks find pours on two
+    layers that meet with no stitching via in reach (`stitch_mm` and `stitch_edge_mm` in
+    [intent.routing]), fragments joined through fewer than two vias, acute
+    junctions, tracks entering a pad across its corner, a small chip's unequal pad tracks,
+    thin spokes, and mirrored layers whose copper cover differs by more than half the
+    board; DRC (R7) reports dangling tracks and vias.
+  auto: [stitching, copper_cleanup]
+
+- id: R7
+  stage: routing
+  title: Routed, clean and reported
+  rule: >-
+    The board leaves routing only when DRC against the house's rules is clean with no
+    unrouted net, the board matches the schematic (no shorts, opens or extra
+    connections), R0 to R6 hold or each warning left has its reason, the silkscreen still
+    clears every exposed pad (L8), and the report gives for each step the nets routed
+    (class, layers, length, vias, width), the checks with their limits and measures, each
+    switch node's area and each rail's drop, every deviation with its reason, the parts
+    whose position blocks a must, and the questions for the user.  A failed item sends you
+    back to the rule that owns it.  Stop and ask the user when a critical net can't meet
+    its rules without moving a locked part, a must can't be met or two conflict, the
+    house's stack-up can't reach an impedance, the design needs specialist review for
+    electrical safety, RF, timing or isolation, or the routing needs another layer, a
+    smaller via or a finer track than the house plan allows.  Never move a placed part,
+    change the netlist, footprints or layer count, change the net classes once routing
+    has begun, or split the ground plane on your own.
+  why: >-
+    Next comes the house: a fault found now costs a re-route, one found on the boards a
+    respin, and a choice made silently is one nobody can review.
+  recipe: >-
+    `kh check` runs DRC with schematic parity; unrouted connections are unfinished work:
+    they block `kh stage next`, not the end of a turn while you route.  `kh pcb nets
+    BOARD` lists each net's class, layers, length, vias and widths for the report;
+    routing.md in the skill walks through the steps.
+  auto: drc_gate
+
+- id: M1
+  stage: fab
+  title: Manufacturing files from a clean board, made by kicad-harness
+  rule: >-
+    Review disabled checks and exclusions. Refill zones and check DRC and schematic parity.  Make the
+    Gerbers, drill files, BOM and placement file with `kh pcb fab`, again after every
+    board or assembly change. Verify the ZIP, manifest and required uploads. Each assembled part carries the house's part number (fab.part_field);
+    non-parts (wire pads, test points, holes, fiducials) and fab.exclude stay out.
+  why: Stale fills, hand exports and missing part numbers make a correct board wrong.
+  recipe: '`kh pcb fab` refuses to write when a part number is missing; `--verify` remakes and compares.'
+  auto: [drc_final, fab_outputs, fab_parts]
+
+- id: M2
+  stage: fab
+  title: Look at the files the house receives
+  rule: >-
+    Before ordering, look at both Gerber pictures and the house's own viewer and assembly
+    preview: outline, holes, mask, silkscreen, pin 1 marks and every part's rotation.  Fix
+    a house rotation in the part's rotation field (fab.rotation_field).
+  why: The board file is not what gets made; a part 90 degrees off passes every check.
+  recipe: '`kh pcb fab` writes <board>-top.png and -bottom.png; `kh pcb plot` shows more.'
+  auto: null
+  confirm: true

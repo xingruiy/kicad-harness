@@ -1,0 +1,26 @@
+# Example for `kh fp compare - < fp_compare.yaml`, run in the project folder: every project
+# footprint next to the datasheet figure it was drawn from.  Keep the file out of the project;
+# only the images stay.  `kh schema fp-compare` has every field.
+version: 1
+library: library/my_board.pretty     # from standard input, paths start at the current folder
+board: my_board.kicad_pcb            # optional
+output: docs/footprints
+footprints:
+  - name: Vendor_HSOP-8-1EP_3.9x4.9mm_P1.27mm_EP2.95x4.9mm_ThermalVias
+    title: HSOP-8 PowerPAD (driver)
+    source: Vendor DocID
+    # TI "Example board layout" page and the stencil page after it, cropped automatically
+    ti: {pdf: datasheets/Part_driver_TI-DocID.pdf, page: 37, package: DDA0008B, doc: DocID}
+  - name: L_Vendor_Part
+    title: power inductor
+    source: Vendor datasheet
+    rows:
+      - {kind: board, pdf: datasheets/Part_inductor_Vendor.pdf, page: 1,
+         box: [222, 436, 381, 527], caption: 'p.1 recommended layout (mm)'}
+  - name: Package_TO_SOT_SMD:SOT-23-6     # Lib:Name: a stock footprint, compared like your own
+    title: SOT-23-6 (ESD protection)
+    source: Vendor DocID
+    turn: 90
+    rows:
+      - {kind: board, pdf: datasheets/Part_esd_Vendor-DocID.pdf, page: 13, frac: [0.3, 0.1, 0.8, 0.4],
+         caption: 'Figure 19 p.13 footprint recommendations (mm)'}

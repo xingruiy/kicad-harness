@@ -1,0 +1,84 @@
+(version 1)
+
+# kicad-harness neck-downs
+# Written by `kh pcb necks` (rule R0): where a pad is narrower than its net class's
+# track, or closer to its part's other pads than the class clearance, a track of
+# the net starts as wide as the pad and keeps the part's own pad gap, inside that
+# part's courtyard.  Rewritten on every run: put your own rules after the end
+# line; they win where both match.
+(rule "neck +5V at C10, C11, C12: track 1.15 mm"
+	(condition "A.NetName == '+5V' && (A.intersectsCourtyard('C10') || A.intersectsCourtyard('C11') || A.intersectsCourtyard('C12'))")
+	(constraint track_width (min 0.15mm) (opt 1.15mm)))
+(rule "neck +5V at C13: track 0.56 mm"
+	(condition "A.NetName == '+5V' && A.intersectsCourtyard('C13')")
+	(constraint track_width (min 0.15mm) (opt 0.56mm)))
+(rule "neck +5V at L1: track 1.43 mm"
+	(condition "A.NetName == '+5V' && A.intersectsCourtyard('L1')")
+	(constraint track_width (min 0.15mm) (opt 1.43mm)))
+(rule "neck +5V at R11: track 0.54 mm"
+	(condition "A.NetName == '+5V' && A.intersectsCourtyard('R11')")
+	(constraint track_width (min 0.15mm) (opt 0.54mm)))
+(rule "neck +5V at TP3: track 1 mm"
+	(condition "A.NetName == '+5V' && A.intersectsCourtyard('TP3')")
+	(constraint track_width (min 0.15mm) (opt 1mm)))
+(rule "neck /5 V buck/CBOOT at C8: track 0.9 mm"
+	(condition "A.NetName == '/5 V buck/CBOOT' && A.intersectsCourtyard('C8')")
+	(constraint track_width (min 0.15mm) (opt 0.9mm)))
+(rule "neck /5 V buck/CBOOT at U2: track 0.45 mm"
+	(condition "A.NetName == '/5 V buck/CBOOT' && A.intersectsCourtyard('U2')")
+	(constraint track_width (min 0.15mm) (opt 0.45mm)))
+(rule "neck /5 V buck/SW at C8: track 0.9 mm"
+	(condition "A.NetName == '/5 V buck/SW' && A.intersectsCourtyard('C8')")
+	(constraint track_width (min 0.15mm) (opt 0.9mm)))
+(rule "neck /5 V buck/SW at U2: track 0.45 mm"
+	(condition "A.NetName == '/5 V buck/SW' && A.intersectsCourtyard('U2')")
+	(constraint track_width (min 0.15mm) (opt 0.45mm)))
+(rule "neck /5 V buck/VIN at C4: track 0.56 mm"
+	(condition "A.NetName == '/5 V buck/VIN' && A.intersectsCourtyard('C4')")
+	(constraint track_width (min 0.15mm) (opt 0.56mm)))
+(rule "neck /5 V buck/VIN at C7: track 0.9 mm"
+	(condition "A.NetName == '/5 V buck/VIN' && A.intersectsCourtyard('C7')")
+	(constraint track_width (min 0.15mm) (opt 0.9mm)))
+(rule "neck /5 V buck/VIN at Q1: track 0.6 mm"
+	(condition "A.NetName == '/5 V buck/VIN' && A.intersectsCourtyard('Q1')")
+	(constraint track_width (min 0.15mm) (opt 0.6mm)))
+(rule "neck /5 V buck/VIN at R7, R8, R10: track 0.54 mm"
+	(condition "A.NetName == '/5 V buck/VIN' && (A.intersectsCourtyard('R7') || A.intersectsCourtyard('R8') || A.intersectsCourtyard('R10'))")
+	(constraint track_width (min 0.15mm) (opt 0.54mm)))
+(rule "neck /5 V buck/VIN at U2: track 0.45 mm"
+	(condition "A.NetName == '/5 V buck/VIN' && A.intersectsCourtyard('U2')")
+	(constraint track_width (min 0.15mm) (opt 0.45mm)))
+(rule "neck /PD input/VSNS at Q1: track 0.6 mm"
+	(condition "A.NetName == '/PD input/VSNS' && A.intersectsCourtyard('Q1')")
+	(constraint track_width (min 0.15mm) (opt 0.6mm)))
+(rule "neck GND at C1, C5, C6, C10, C11, C12: track 1.15 mm"
+	(condition "A.NetName == 'GND' && (A.intersectsCourtyard('C1') || A.intersectsCourtyard('C5') || A.intersectsCourtyard('C6') || A.intersectsCourtyard('C10') || A.intersectsCourtyard('C11') || A.intersectsCourtyard('C12'))")
+	(constraint track_width (min 0.15mm) (opt 1.15mm)))
+(rule "neck GND at C2, TP4: track 1 mm"
+	(condition "A.NetName == 'GND' && (A.intersectsCourtyard('C2') || A.intersectsCourtyard('TP4'))")
+	(constraint track_width (min 0.15mm) (opt 1mm)))
+(rule "neck GND at C3, C9, C13: track 0.56 mm"
+	(condition "A.NetName == 'GND' && (A.intersectsCourtyard('C3') || A.intersectsCourtyard('C9') || A.intersectsCourtyard('C13'))")
+	(constraint track_width (min 0.15mm) (opt 0.56mm)))
+(rule "neck GND at C7: track 0.9 mm"
+	(condition "A.NetName == 'GND' && A.intersectsCourtyard('C7')")
+	(constraint track_width (min 0.15mm) (opt 0.9mm)))
+(rule "neck GND at D2, D3: track 0.875 mm"
+	(condition "A.NetName == 'GND' && (A.intersectsCourtyard('D2') || A.intersectsCourtyard('D3'))")
+	(constraint track_width (min 0.15mm) (opt 0.875mm)))
+(rule "neck GND at J1: track 0.8 mm"
+	(condition "A.NetName == 'GND' && A.intersectsCourtyard('J1')")
+	(constraint track_width (min 0.15mm) (opt 0.8mm)))
+(rule "neck GND at R2, R3, R4, R5, R9: track 0.54 mm"
+	(condition "A.NetName == 'GND' && (A.intersectsCourtyard('R2') || A.intersectsCourtyard('R3') || A.intersectsCourtyard('R4') || A.intersectsCourtyard('R5') || A.intersectsCourtyard('R9'))")
+	(constraint track_width (min 0.15mm) (opt 0.54mm)))
+(rule "neck GND at U1: track 0.25 mm"
+	(condition "A.NetName == 'GND' && A.intersectsCourtyard('U1')")
+	(constraint track_width (min 0.15mm) (opt 0.25mm)))
+(rule "neck GND at U2: track 0.45 mm"
+	(condition "A.NetName == 'GND' && A.intersectsCourtyard('U2')")
+	(constraint track_width (min 0.15mm) (opt 0.45mm)))
+(rule "neck VBUS at J1: track 0.76 mm"
+	(condition "A.NetName == 'VBUS' && A.intersectsCourtyard('J1')")
+	(constraint track_width (min 0.15mm) (opt 0.76mm)))
+# end of kicad-harness neck-downs

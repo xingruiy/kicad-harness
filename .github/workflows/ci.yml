@@ -1,0 +1,194 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '17 4 * * 1'     # the KiCad nightly changes without a commit here
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install ruff
+      - run: ruff check .
+
+  unit:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.10', '3.11', '3.12', '3.13']
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install -e '.[dev]'
+      - run: pytest            # unit tests only: KiCad isn't installed here
+      - name: The tests leave the checkout as it was
+        run: test -z "$(git status --porcelain)" || { git status --porcelain; exit 1; }
+
+  kicad:
+    # integration tests against the real KiCad 11: its nightly, until there is a stable
+    # release to pin
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]     # each job runs its part of the tests; to add one, add a number
+    env:
+      # The nightly package's usual folder, set so that the library table below is found.
+      # KiCad keeps its settings in a subfolder named after the version (10.99, 11.0).
+      KICAD_CONFIG_HOME: /home/runner/.config/kicadnightly
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install the KiCad nightly
+        run: |
+          sudo add-apt-repository -y -n ppa:kicad/kicad-dev-nightly
+          # for its stock library packages alone: KiCad 10 itself is not installed
+          sudo add-apt-repository -y -n ppa:kicad/kicad-10.0-releases
+          sudo apt-get update
+          # no recommended packages: they include the 3D models and the docs
+          sudo apt-get install -y --no-install-recommends kicad-nightly kicad-symbols \
+            kicad-footprints poppler-utils inkscape fonts-dejavu-core
+      # The package's /usr/bin/kicad-cli-nightly runs kicad-cli as a child of sh, so stopping
+      # it leaves the IPC server running.  This wrapper execs kicad-cli instead.
+      - name: Wrap the nightly kicad-cli
+        run: |
+          wrapper="$RUNNER_TEMP/kicad-cli-nightly"
+          cat > "$wrapper" <<'WRAPPER'
+          #!/bin/sh
+          . /usr/share/kicad-nightly/kicad-nightly.env
+          exec /usr/lib/kicad-nightly/bin/kicad-cli "$@"
+          WRAPPER
+          chmod +x "$wrapper"
+          echo "KICAD_CLI=$wrapper" >> "$GITHUB_ENV"
+      - name: Check the KiCad version
+        run: |
+          version=$("$KICAD_CLI" version)
+          echo "kicad-cli $version"
+          [[ $version =~ ^(10\.99|11\.[0-9]+)\. ]] ||
+            { echo '::error::kicad-cli-nightly must be 10.99 or 11'; exit 1; }
+          echo "KICAD_SERIES=${BASH_REMATCH[1]}" >> "$GITHUB_ENV"
+      # without its symbols, ERC reports lib_symbol_issues for each part that a test adds
+      - name: Give the nightly the stock symbols and footprints
+        run: |
+          config="$KICAD_CONFIG_HOME/$KICAD_SERIES"
+          mkdir -p "$config"
+          table() {    # sym or fp, then its libraries
+            echo "(${1}_lib_table (version 7)"
+            for lib in "${@:2}"; do
+              test -e "$lib" || { echo "::error::no library $lib" >&2; return 1; }
+              name=$(basename "${lib%.*}")
+              echo "  (lib (name \"$name\")(type \"KiCad\")(uri \"$lib\")(options \"\")(descr \"\"))"
+            done
+            echo ')'
+          }
+          table sym /usr/share/kicad/symbols/*.kicad_sym > "$config/sym-lib-table"
+          table fp /usr/share/kicad/footprints/*.pretty > "$config/fp-lib-table"
+      - run: pip install -e '.[dev]'
+      - run: kh doctor
+      - name: Run this job's part of the integration tests
+        run: >-
+          python -m pytest -m kicad -v -rs
+          --shard ${{ strategy.job-index }}/${{ strategy.job-total }}
+          --junitxml="$RUNNER_TEMP/integration-${{ strategy.job-index }}.xml"
+        env:
+          PYTEST_DISABLE_PLUGIN_AUTOLOAD: '1'
+      - name: The tests leave the checkout as it was
+        run: test -z "$(git status --porcelain)" || { git status --porcelain; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integration-junit-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/integration-*.xml
+          if-no-files-found: ignore
+          overwrite: true       # when a failed job is run again
+
+  kicad-complete:
+    # what no single part can tell
+    needs: kicad
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: integration-junit-*
+          merge-multiple: true
+      - name: Require every integration suite, with nothing skipped
+        run: |
+          python3 - <<'PYTEST'
+          import glob
+          import xml.etree.ElementTree as ET
+          files = glob.glob('integration-*.xml')
+          cases = [c for f in files for c in ET.parse(f).iter('testcase')]
+          print(f'{len(cases)} tests in {len(files)} parts')
+          skipped = [c.get('name') for c in cases if c.find('skipped') is not None]
+          suites = {c.get('classname').split('.')[-1] for c in cases}
+          missing = sorted({'test_board_regression', 'test_build', 'test_defects',
+                            'test_edit_kicad', 'test_fanout', 'test_ipc', 'test_kicad',
+                            'test_native_project', 'test_placer', 'test_repair_kicad',
+                            'test_schematic', 'test_sync_kicad'} - suites)
+          if skipped or missing:
+              raise SystemExit(f'Skipped tests: {skipped}; missing suites: {missing}')
+          PYTEST
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install build twine
+      - run: python -m build
+      - run: twine check --strict dist/*
+      - name: Try the built wheel
+        # what is installed, outside the checkout: a new project is KiCad's files and one TOML,
+        # settings without a schema_version are refused as they are, and the skill has its pages
+        run: |
+          python -m venv "$RUNNER_TEMP/wheel"
+          "$RUNNER_TEMP/wheel/bin/pip" install dist/*.whl
+          export PATH="$RUNNER_TEMP/wheel/bin:$PATH" KICAD_HARNESS_CACHE="$RUNNER_TEMP/cache"
+          cd "$RUNNER_TEMP"
+          files() { (cd "$1" && find . -type f | LC_ALL=C sort | xargs); }
+          kh init board --name demo
+          kh status board
+          test "$(files board)" = "./demo.kicad_pro ./demo.kicad_sch ./fp-lib-table\
+           ./kicad-harness.toml ./library/demo.kicad_sym ./sym-lib-table"
+          mkdir other
+          cp board/demo.kicad_pro board/demo.kicad_sch other
+          printf '[project]\nname = "demo"\n' > other/kicad-harness.toml
+          before=$(files other)
+          code=0
+          kh check other --json > refused.json || code=$?
+          test "$code" = 2
+          grep -q UnsupportedSchema refused.json
+          test "$(files other)" = "$before"
+          kh agent install codex --dest skill
+          test -f skill/SKILL.md
+          test -f skill/examples/build.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/

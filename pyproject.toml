@@ -1,0 +1,73 @@
+[build-system]
+requires = ["hatchling>=1.24", "hatch-vcs>=0.4"]
+build-backend = "hatchling.build"
+
+[project]
+name = "kicad-harness"
+dynamic = ["version"]
+description = "KiCad 11 building blocks, checks and a design rulebook for coding agents (Claude Code, Codex) developing PCB projects."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [{ name = "Xingrui Yang" }]
+keywords = ["kicad", "pcb", "eda", "footprint", "llm", "agent"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Electronic Design Automation (EDA)",
+]
+dependencies = [
+    "numpy>=1.21",
+    "shapely>=2.0",
+    "matplotlib>=3.5",
+    "pillow>=9.0",
+    "pyyaml>=5.4",
+    "pydantic>=2.0",
+    "kicad-python==0.9.3",       # exact: pcb/ipc.py and _ipc work around this release's gaps
+    "tomli>=1.1; python_version < '3.11'",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7", "ruff>=0.5", "build>=1.0", "twine>=5"]
+
+[project.scripts]
+kh = "kicad_harness.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/xingruiy/kicad-harness"
+Issues = "https://github.com/xingruiy/kicad-harness/issues"
+
+[tool.hatch.version]
+source = "vcs"
+fallback-version = "0.0.0"
+
+[tool.hatch.build.hooks.vcs]
+version-file = "src/kicad_harness/_version.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/kicad_harness"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "/docs/*.md", "README.md", "AGENTS.md", "CHANGELOG.md", "LICENSE"]
+exclude = ["tests/fixtures/demo/build", "tests/fixtures/demo/docs"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["kicad: needs KiCad 11 (fails without it)"]
+addopts = "-m 'not kicad'"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+extend-exclude = ["src/kicad_harness/_version.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+ignore = ["E731", "E741"]
+
+[tool.ruff.lint.isort]
+combine-as-imports = true

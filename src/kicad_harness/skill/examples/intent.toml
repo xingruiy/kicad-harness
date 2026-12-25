@@ -1,0 +1,58 @@
+# Example of a project's kicad-harness.toml, the only file of kicad-harness's in it.
+# `kh schema project` has every field; one left out keeps its default.
+[project]
+name = "my_board"                 # the .kicad_pro's name
+schema_version = 1
+
+[project.fab]
+house = "jlcpcb"                  # columns of `kh pcb fab`, and the least the house makes (R0)
+wire_awg = 26                     # largest wire soldered into wire pads
+
+[project.bom]
+# inventory = "parts.csv"         # parts the user stocks: reuse them first
+
+[project.tooling]
+debug_probes = []                 # what the user owns, e.g. ["1.27 mm pogo clip"]
+
+# [intent]: what the design requires and the KiCad files don't say.  An empty list says that
+# there is none; what is left out counts as undeclared, and its rules as not checked in full.
+[[intent.groups]]                 # the parts that serve a part (L2)
+name = "U1 buck"
+anchor = "U1"
+members = [
+    {ref = "C1", near = ["U1.1"]},                        # CIN at VIN, smallest loop
+    "C2", "R1", "R2",
+    {ref = "L1", max_distance_mm = 4.0},                  # its datasheet allows more
+    {ref = "J1", support = false},                        # in the group, not at a pin
+]
+
+[[intent.zones]]                  # region: the board's rule area of the same name (L3)
+name = "input"
+kind = "power"
+parts = ["J1"]
+
+[[intent.zones]]
+name = "buck"
+kind = "switching"
+parts = ["U1", "C1", "C2", "R1", "R2", "L1"]
+
+[intent.placement]
+edge_mm = 1.0                     # courtyard to board edge (L4)
+overhang = ["J1"]                 # past the edge on purpose
+
+[intent.thermal]
+hot = ["U1", "L1"]                # the BOM's power column (L7)
+
+[intent.nets."/+12V"]             # the most a rail carries: widths, vias, drop (R0, R3)
+kind = "power"
+current_a = 2.0
+
+[intent.nets."/Buck/SW"]
+kind = "switching"
+
+[intent.nets."/Link/D_*"]
+kind = "pair"
+max_skew_mm = 0.15                # R2
+
+[intent.routing]
+rail_drop_fraction = 0.02         # R3

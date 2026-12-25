@@ -1,0 +1,10 @@
+(fp_lib_table
+	(version 7)
+	(lib
+		(name "esp32_s3_devkit")
+		(type "KiCad")
+		(uri "${KIPRJMOD}/library/esp32_s3_devkit.pretty")
+		(options "")
+		(descr "")
+	)
+)

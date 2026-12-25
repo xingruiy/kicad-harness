@@ -1,0 +1,52 @@
+# Board house profiles: the BOM and placement (CPL) columns `kh pcb fab` writes, and
+# the part numbers the house orders by.  A project adds its own in kicad-harness.toml under
+# [project.fab.houses.<name>]; `kh schema project` shows the fields.
+#   bom          header -> column: refs, value, footprint, qty, part, mpn, manufacturer,
+#                rating, field:<Name>  (mpn / manufacturer: the MPN / Manufacturer field or
+#                an alias; rating: the bom.rating_field field, e.g. "50V X7R")
+#   cpl          header -> column: ref, value, package, x, y, rot, side, field:<Name>
+#                "{part_field}" in a header is replaced by fab.part_field
+#   units        appended to x / y
+#   sides        what the side column says for top and bottom
+#   part_number  regular expression a part number must match (none: anything)
+#   limits       what the house can make, as KiCad board constraints (mm): `kh build`
+#                (ctx.place()) raises a new board's constraints to
+#                them, refuses `rules` below them, and `kh check` (R0) reports a board
+#                below them.  A row applies to boards with `layers` [min, max] copper
+#                layers; a row with `copper` (oz) to boards whose heaviest copper is at most
+#                that and above the next lighter row's.  Where rows overlap the larger wins.
+#                Only the loosest real minimum goes here: DRC must pass anything the house
+#                makes, so preferred values (and costlier options) stay out.
+
+jlcpcb:
+  bom: {Comment: value, Designator: refs, Footprint: footprint, 'LCSC Part #': part,
+        Manufacturer: manufacturer, MPN: mpn, Rating: rating}
+  cpl: {Designator: ref, Mid X: x, Mid Y: y, Layer: side, Rotation: rot}
+  units: mm
+  sides: [Top, Bottom]
+  part_number: 'C\d+'
+  part_number_name: LCSC numbers (C<digits>)
+  limits_source: jlcpcb.com/capabilities/pcb-capabilities, read 2026-11-08
+  limits:
+    # routed edge (V-cut: 0.4); via hole to via hole (pad holes: 0.45); hole to copper
+    - {layers: [1, 32], rules: {min_copper_edge_clearance: 0.2, min_hole_to_hole: 0.2,
+                                min_hole_clearance: 0.2}}
+    # single-sided: unplated holes only, 0.3 mm drill
+    - {layers: [1, 1], rules: {min_through_hole_diameter: 0.3, min_via_diameter: 0.5}}
+    # vias 0.15 / 0.25 mm (0.1 / 0.2 only on boards <= 1 mm with ENIG / OSP)
+    - {layers: [2, 32], rules: {min_through_hole_diameter: 0.15, min_via_diameter: 0.25,
+                                min_via_annular_width: 0.05}}
+    # trace / space by copper weight (1-2 layers: up to 4.5 oz outer)
+    - {layers: [1, 2], copper: 1, rules: {min_track_width: 0.1, min_clearance: 0.1}}
+    - {layers: [1, 2], copper: 2, rules: {min_track_width: 0.16, min_clearance: 0.16}}
+    - {layers: [1, 2], copper: 2.5, rules: {min_track_width: 0.2, min_clearance: 0.2}}
+    - {layers: [1, 2], copper: 3.5, rules: {min_track_width: 0.25, min_clearance: 0.25}}
+    - {layers: [1, 2], copper: 4.5, rules: {min_track_width: 0.3, min_clearance: 0.3}}
+    # multilayer: 1 or 2 oz
+    - {layers: [4, 32], copper: 1, rules: {min_track_width: 0.09, min_clearance: 0.09}}
+    - {layers: [4, 32], copper: 2, rules: {min_track_width: 0.15, min_clearance: 0.15}}
+
+generic:
+  bom: {Reference: refs, Value: value, Footprint: footprint, Qty: qty, '{part_field}': part,
+        Manufacturer: manufacturer, MPN: mpn, Rating: rating}
+  cpl: {Ref: ref, Val: value, Package: package, PosX: x, PosY: y, Rot: rot, Side: side}

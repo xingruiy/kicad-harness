@@ -1,0 +1,100 @@
+[project]
+name = "esp32_s3_devkit"
+schema_version = 1
+
+[project.fab]
+house = "jlcpcb_mpn"
+part_field = "MPN"
+exclude = ["J2", "J3"]                 # headers, soldered by hand
+thermal_via_drill = 0.2                # under the module, as its land pattern has them
+thermal_via_pad = 0.6
+
+[project.fab.houses.jlcpcb_mpn]        # JLCPCB's process, parts ordered by maker's number
+bom = { Comment = "value", Designator = "refs", Footprint = "footprint", Qty = "qty", MPN = "part", Manufacturer = "manufacturer", Rating = "rating" }
+cpl = { Designator = "ref", "Mid X" = "x", "Mid Y" = "y", Layer = "side", Rotation = "rot" }
+units = "mm"
+sides = ["Top", "Bottom"]
+limits = [
+    { layers = [4, 4], copper = 1, rules = { min_track_width = 0.09, min_clearance = 0.09, min_copper_edge_clearance = 0.2, min_hole_to_hole = 0.2, min_hole_clearance = 0.2, min_through_hole_diameter = 0.15, min_via_diameter = 0.25, min_via_annular_width = 0.05 } },
+]
+
+[project.tooling]
+debug_probes = []                      # the ESP32-S3's own USB is the programmer
+
+[[intent.groups]]
+name = "U1 module"
+anchor = "U1"
+members = [
+    { ref = "C4", near = ["U1.2"] },
+    { ref = "C3", near = ["U1.2"], max_distance_mm = 10.0 },
+    { ref = "C5", near = ["U1.3"] },
+    { ref = "R4", near = ["U1.3"], max_distance_mm = 4.0 },
+    { ref = "R7", near = ["U1.14"], max_distance_mm = 9.0 },   # below the fan-out of the lower pins
+    { ref = "R8", near = ["U1.13"], max_distance_mm = 9.0 },
+]
+
+[[intent.groups]]
+name = "Boot"
+anchor = "SW2"
+members = [{ ref = "R5", max_distance_mm = 5.0 }]
+
+[[intent.groups]]
+name = "U2 regulator"
+anchor = "U2"
+members = [{ ref = "C1", near = ["U2.3"] }, { ref = "C2", near = ["U2.2"] }]
+
+[[intent.groups]]
+name = "USB"
+anchor = "J1"
+members = [
+    { ref = "U3", max_distance_mm = 6.0 },
+    { ref = "R1", near = ["J1.A5"], max_distance_mm = 6.0 },
+    { ref = "R2", near = ["J1.B5"], max_distance_mm = 6.0 },
+    { ref = "F1", max_distance_mm = 10.0 },
+    { ref = "D1", support = false },
+]
+
+[[intent.groups]]
+name = "RGB LED"
+anchor = "D3"
+members = [{ ref = "C6", near = ["D3.4"] }]
+
+[[intent.zones]]
+name = "radio and MCU"
+kind = "digital"
+parts = ["U1", "C3", "C4", "R7", "R8", "J2", "J3", "SW1", "SW2", "R4", "R5", "C5", "D3", "C6"]
+
+[[intent.zones]]
+name = "USB and supply"
+kind = "power"
+parts = ["J1", "U3", "R1", "R2", "F1", "D1", "U2", "C1", "C2", "D2", "R3", "TP1", "TP2", "TP3", "TP4"]
+
+[intent.placement]
+overhang = ["U1", "J1"]
+
+[intent.thermal]
+hot = ["U2"]
+
+[intent.nets."VBUS"]
+kind = "power"
+current_a = 0.75
+
+[intent.nets."+5V"]
+kind = "power"
+current_a = 0.75
+
+[intent.nets."+3V3"]
+kind = "power"
+current_a = 0.6
+
+[intent.nets."*USB_CON_*"]
+kind = "pair"
+max_skew_mm = 1.0
+
+[intent.nets."*USB_D_*"]
+kind = "pair"
+max_skew_mm = 1.0                      # full speed: 12 Mbit/s
+
+[intent.nets."*MCU_D_*"]
+kind = "pair"
+max_skew_mm = 2.0

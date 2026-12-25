@@ -1,0 +1,33 @@
+# Placement data of the demo board, for the tests of the generation algorithms (tests/generate.py,
+# tests/defects.py).  It is no part of the demo project: `kh build` takes such data as arguments
+# of ctx.place() and keeps none.  Tests that need the file copy it to <demo>/gen/.
+version: 1
+project: ..
+output: ../build/demo.kicad_pcb
+layers: 2
+outline:
+  size: [40, 25]
+  corner: 1.0
+  holes:
+    - {at: [36.5, 3.5], d: 3.2, keep: {top: 3.0, bot: 3.0}, rule_area: M3 head}
+fixed:
+  J1: {at: [3.0, 10.0], rot: 0}
+  U1: {at: [18.0, 12.0], rot: 0}
+groups:
+  - name: U1 LDO
+    ic: U1
+    members:
+      - U1
+      - {ref: C1, near: [U1.3]}
+      - {ref: C2, near: [U1.2]}
+      - R1
+      - {ref: R2, side: bot}
+      - J1
+    note: ['CIN C1 at VIN, COUT C2 at VOUT']
+    figure: {pdf: ../datasheets/figure.pdf, page: 1, crop: [0.1, 0.1, 0.9, 0.9],
+             caption: 'test figure'}
+reserved:
+  - {label: label area, side: top, rects: [[30, 18, 39, 24]]}
+drawings:
+  - {kind: text, at: [0, 26], text: 'demo board', layer: User.Comments}
+placer: {step: 0.2, reach: 10}

@@ -1,0 +1,423 @@
+(kicad_sch
+	(version 20261130)
+	(generator "eeschema")
+	(generator_version "11.0")
+	(uuid "3ae855c0-c6bf-595f-bf7d-ad335b536e04")
+	(paper "A3")
+	(title_block
+		(title "STM32G4 CAN devkit")
+		(date "2026-12-25")
+		(rev "A")
+		(comment 1 "Edit in KiCad: this schematic is the source")
+	)
+	(lib_symbols)
+	(junction
+		(at 111.76 86.36)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "cbfae399-ef72-5796-b542-bbaad9e49ab6")
+	)
+	(wire
+		(pts
+			(xy 101.6 86.36) (xy 165.1 86.36)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "08e7d85e-9e28-5bca-b00b-29c5b2bf8b43")
+	)
+	(wire
+		(pts
+			(xy 101.6 81.28) (xy 165.1 81.28)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "27719f56-ffce-5b0b-89b7-3092177036fb")
+	)
+	(wire
+		(pts
+			(xy 215.9 104.14) (xy 279.4 104.14)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "2b4143e5-a664-578d-9fe7-6d43a9044bc3")
+	)
+	(wire
+		(pts
+			(xy 101.6 93.98) (xy 165.1 93.98)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "57233c46-fde1-5a49-86d8-ed12abaf4ed0")
+	)
+	(wire
+		(pts
+			(xy 101.6 99.06) (xy 165.1 99.06)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "94b385e3-2ddf-5ef2-a332-cfcbffa7792f")
+	)
+	(wire
+		(pts
+			(xy 111.76 66.04) (xy 269.24 66.04)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "afab99fb-96a5-5cf3-8b9c-b4c4a6e4bb75")
+	)
+	(wire
+		(pts
+			(xy 269.24 86.36) (xy 279.4 86.36)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e53b4fd0-43f0-5b95-866d-b49f48395fda")
+	)
+	(wire
+		(pts
+			(xy 215.9 99.06) (xy 279.4 99.06)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e6decbc9-fe55-517b-a597-96161da283c8")
+	)
+	(wire
+		(pts
+			(xy 111.76 86.36) (xy 111.76 66.04)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e96bfa47-3ab9-580c-85a8-ac765630a2f6")
+	)
+	(wire
+		(pts
+			(xy 269.24 66.04) (xy 269.24 86.36)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f0f0336b-3b3c-502f-b1ea-d8cc22c6e14a")
+	)
+	(wire
+		(pts
+			(xy 215.9 93.98) (xy 279.4 93.98)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "fec1fdda-19bb-5c89-9afe-08f9cbd98999")
+	)
+	(sheet
+		(at 165.1 76.2)
+		(size 50.8 45.72)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "3dfde309-b63e-5a54-bc28-7b958e5abdc6")
+		(property "Sheetname" "MCU and headers"
+			(at 165.1 75.4884 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "mcu.kicad_sch"
+			(at 165.1 122.5046 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(pin "+5V" input
+			(at 165.1 81.28 180)
+			(uuid "70f72526-8e23-5154-8fa3-c582c03a0641")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "+3V3" input
+			(at 165.1 86.36 180)
+			(uuid "4f9ed098-e82f-5d53-b8a4-d78f7a5d7653")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "USB_D_P" bidirectional
+			(at 165.1 93.98 180)
+			(uuid "04a90899-0c9c-5868-8ae2-c38aac1786b1")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "USB_D_N" bidirectional
+			(at 165.1 99.06 180)
+			(uuid "ea5ffaeb-9412-5fa8-b429-1467fb222c65")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "CAN_TX" output
+			(at 215.9 93.98 0)
+			(uuid "2f1cdebb-3fca-5235-9417-7e923cdd3658")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "CAN_RX" input
+			(at 215.9 99.06 0)
+			(uuid "efa8d7a8-a1d9-5ef5-885b-47ba2ca9d91b")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "CAN_STB" output
+			(at 215.9 104.14 0)
+			(uuid "d69c57b5-c82f-5f25-b993-073be4656bb1")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(instances
+			(project "stm32g4_can_devkit"
+				(path "/3ae855c0-c6bf-595f-bf7d-ad335b536e04"
+					(page "3")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 50.8 76.2)
+		(size 50.8 45.72)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "b3ec06aa-24f3-50a9-bf1e-d9d29f461673")
+		(property "Sheetname" "USB and supply"
+			(at 50.8 75.4884 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "usb_supply.kicad_sch"
+			(at 50.8 122.5046 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(pin "+5V" output
+			(at 101.6 81.28 0)
+			(uuid "bb81b773-e62f-56c0-8bf7-56f5ded03993")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "+3V3" output
+			(at 101.6 86.36 0)
+			(uuid "63ea7268-2071-5336-b68f-32b093f4c7db")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "USB_D_P" bidirectional
+			(at 101.6 93.98 0)
+			(uuid "18d9b0b3-3817-59d1-a3e0-cf472fe9ce03")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "USB_D_N" bidirectional
+			(at 101.6 99.06 0)
+			(uuid "f0c77bdf-498d-5633-abe0-6883a3e14390")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(instances
+			(project "stm32g4_can_devkit"
+				(path "/3ae855c0-c6bf-595f-bf7d-ad335b536e04"
+					(page "2")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 279.4 76.2)
+		(size 50.8 45.72)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "dbb8e4dd-259c-5f5c-82ee-e82b2e35769a")
+		(property "Sheetname" "CAN bus"
+			(at 279.4 75.4884 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "can.kicad_sch"
+			(at 279.4 122.5046 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(pin "+3V3" input
+			(at 279.4 86.36 180)
+			(uuid "1cd61de1-7357-52d2-b805-feff45df2da0")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "CAN_TX" input
+			(at 279.4 93.98 180)
+			(uuid "97036376-b8d9-55dd-9fa9-75c207ed106b")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "CAN_RX" output
+			(at 279.4 99.06 180)
+			(uuid "005dd6de-b213-5d46-a7eb-5171c3b96ab1")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "CAN_STB" input
+			(at 279.4 104.14 180)
+			(uuid "7a4ed1df-597f-52e5-b253-a9d516437c77")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(instances
+			(project "stm32g4_can_devkit"
+				(path "/3ae855c0-c6bf-595f-bf7d-ad335b536e04"
+					(page "4")
+				)
+			)
+		)
+	)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+)

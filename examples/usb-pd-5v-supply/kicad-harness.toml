@@ -1,0 +1,118 @@
+[project]
+name = "usb_pd_5v_supply"
+schema_version = 1
+
+[project.fab]
+house = "jlcpcb_mpn"
+part_field = "MPN"
+exclude = ["J2"]                       # terminal, soldered by hand
+
+[project.fab.houses.jlcpcb_mpn]        # JLCPCB's process, parts ordered by maker's number
+bom = { Comment = "value", Designator = "refs", Footprint = "footprint", Qty = "qty", MPN = "part", Manufacturer = "manufacturer", Rating = "rating" }
+cpl = { Designator = "ref", "Mid X" = "x", "Mid Y" = "y", Layer = "side", Rotation = "rot" }
+units = "mm"
+sides = ["Top", "Bottom"]
+limits = [
+    { layers = [2, 2], copper = 1, rules = { min_track_width = 0.1, min_clearance = 0.1, min_copper_edge_clearance = 0.2, min_hole_to_hole = 0.2, min_hole_clearance = 0.2, min_through_hole_diameter = 0.15, min_via_diameter = 0.25, min_via_annular_width = 0.05 } },
+]
+
+[project.tooling]
+debug_probes = []
+
+[[intent.groups]]
+name = "U2 buck"
+anchor = "U2"
+members = [
+    { ref = "C7", near = ["U2.12"] },
+    { ref = "C5", near = ["U2.12"], max_distance_mm = 10.0 },
+    { ref = "C6", near = ["U2.12"], max_distance_mm = 10.0 },
+    { ref = "C8", near = ["U2.3"] },
+    { ref = "L1", near = ["U2.1"], max_distance_mm = 4.0 },
+    { ref = "C9", near = ["U2.4"] },
+    { ref = "C10", near = ["L1.2"], max_distance_mm = 10.0 },
+    { ref = "C11", near = ["L1.2"], max_distance_mm = 10.0 },
+    { ref = "C12", near = ["L1.2"], max_distance_mm = 14.0 },
+    { ref = "R8", near = ["U2.11"], max_distance_mm = 6.0 },
+    { ref = "R9", near = ["U2.11"], max_distance_mm = 6.0 },
+]
+
+[[intent.groups]]
+name = "U1 PD sink"
+anchor = "U1"
+members = [
+    { ref = "C2", near = ["U1.3"] },
+    { ref = "C3", near = ["U1.14"] },
+    { ref = "R4", near = ["U1.8"], max_distance_mm = 4.0 },
+    { ref = "R5", near = ["U1.9"], max_distance_mm = 4.0 },
+    { ref = "R6", near = ["U1.2"], max_distance_mm = 5.0 },
+    { ref = "R7", near = ["U1.1"], max_distance_mm = 5.0 },
+    { ref = "R2", near = ["U1.10"], max_distance_mm = 6.0 },
+    { ref = "R3", near = ["U1.11"], max_distance_mm = 6.0 },
+]
+
+[[intent.groups]]
+name = "Input"
+anchor = "J1"
+members = [
+    { ref = "D1", max_distance_mm = 6.0 },
+    { ref = "C1", max_distance_mm = 6.0 },
+    { ref = "R1", max_distance_mm = 10.0 },
+    { ref = "Q1", support = false },
+    { ref = "C4", near = ["Q1.4"], max_distance_mm = 3.0 },
+]
+
+[[intent.groups]]
+name = "Output"
+anchor = "J2"
+members = [{ ref = "C13", near = ["J2.2"], max_distance_mm = 6.0 }]
+
+[[intent.groups]]
+name = "Input LED"
+anchor = "D2"
+members = [{ ref = "R10", max_distance_mm = 5.0 }]
+
+[[intent.groups]]
+name = "Output LED"
+anchor = "D3"
+members = [{ ref = "R11", max_distance_mm = 5.0 }]
+
+[[intent.zones]]
+name = "PD input"
+kind = "power"
+parts = ["J1", "D1", "C1", "R1", "Q1", "C4", "U1", "C2", "C3", "R2", "R3", "R4", "R5", "R6", "R7", "TP1", "NT1", "NT2"]
+
+[[intent.zones]]
+name = "Buck"
+kind = "switching"
+parts = ["U2", "C5", "C6", "C7", "C8", "C9", "L1", "C10", "C11", "C12", "C13", "R8", "R9", "R10", "D2", "R11", "D3", "J2", "TP2", "TP3", "TP4", "NT3"]
+
+[intent.placement]
+overhang = ["J1", "J2", "H1", "H2", "H3", "H4"]
+
+[intent.thermal]
+hot = ["U2", "L1"]
+
+[intent.nets."VBUS"]
+kind = "power"
+current_a = 2.0                        # 15 W out at 9 V in, 92 %
+
+[intent.nets."*VSNS"]
+kind = "power"
+current_a = 2.0
+
+[intent.nets."*VIN"]
+kind = "power"
+current_a = 2.0
+
+[intent.nets."+5V"]
+kind = "power"
+current_a = 3.0
+
+[intent.nets."*buck/VCC"]
+kind = "general"                       # U2's own supply: its gate drive, no load
+
+[intent.nets."*SW"]
+kind = "switching"
+
+[intent.nets."*CBOOT"]
+kind = "switching"

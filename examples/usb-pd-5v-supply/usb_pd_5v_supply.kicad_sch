@@ -1,0 +1,141 @@
+(kicad_sch
+	(version 20261130)
+	(generator "eeschema")
+	(generator_version "11.0")
+	(uuid "aa126209-3bfc-505d-b5cc-88656723d1a0")
+	(paper "A3")
+	(title_block
+		(title "USB PD 5 V 3 A supply")
+		(date "2026-12-25")
+		(rev "A")
+		(comment 1 "Edit in KiCad: this schematic is the source")
+	)
+	(lib_symbols)
+	(wire
+		(pts
+			(xy 127 83.82) (xy 203.2 83.82)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f51f8681-a614-590f-adde-0973f0a8b8b3")
+	)
+	(sheet
+		(at 76.2 76.2)
+		(size 50.8 25.4)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "26aaa8f6-18ef-5081-99cd-c22d5be97c8b")
+		(property "Sheetname" "PD input"
+			(at 76.2 75.4884 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "pd_input.kicad_sch"
+			(at 76.2 102.1846 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(pin "VIN" output
+			(at 127 83.82 0)
+			(uuid "76093441-7dd2-5f65-9691-a30c4892e112")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(instances
+			(project "usb_pd_5v_supply"
+				(path "/aa126209-3bfc-505d-b5cc-88656723d1a0"
+					(page "2")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 203.2 76.2)
+		(size 50.8 25.4)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "529f3467-d561-5e77-b676-d88f8d9351ed")
+		(property "Sheetname" "5 V buck"
+			(at 203.2 75.4884 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "buck.kicad_sch"
+			(at 203.2 102.1846 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(pin "VIN" input
+			(at 203.2 83.82 180)
+			(uuid "68442dd5-4b60-52fe-80ad-db4c3cfc2d13")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(instances
+			(project "usb_pd_5v_supply"
+				(path "/aa126209-3bfc-505d-b5cc-88656723d1a0"
+					(page "3")
+				)
+			)
+		)
+	)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+)

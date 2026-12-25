@@ -1,0 +1,185 @@
+(kicad_footprint_lib
+	(version 20261031)
+	(generator "kicad_harness_test")
+	(generator_version "11.0")
+	(footprint "WirePads_1x03_P2.00mm_Drill0.7mm"
+		(layer "F.Cu")
+		(descr "wire pads")
+		(tags "wire")
+		(property "Reference" "REF**"
+			(at 0 -1.6 0)
+			(layer "F.SilkS")
+			(uuid "d15f8cf1-eaf6-5e6f-8da4-4054f311f96e")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Value" "WirePads_1x03_P2.00mm_Drill0.7mm"
+			(at 0 1.6 0)
+			(layer "F.Fab")
+			(uuid "0a522a76-ad5c-5b64-8b2d-a6276b5e5878")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "125a93f4-68d4-570a-9aab-78f175318836")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "26465e0a-c510-5c8f-9bfb-9296c9d57e39")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(attr through_hole)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_line
+			(start -0.7 -0.7)
+			(end 4.7 -0.7)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "571b4958-c5be-54f8-9a80-0e231589c98b")
+		)
+		(fp_line
+			(start 4.7 -0.7)
+			(end 4.7 0.7)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "907ddd72-552d-500c-9c20-2e678aa2b91b")
+		)
+		(fp_line
+			(start 4.7 0.7)
+			(end -0.7 0.7)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "03cb3ba8-acf3-59f0-9100-a4d7e7ed08ec")
+		)
+		(fp_line
+			(start -0.7 0.7)
+			(end -0.7 -0.7)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "8b542a8a-3d6c-53c8-8d94-2bb2d5262385")
+		)
+		(fp_line
+			(start -0.85 -0.85)
+			(end 4.85 -0.85)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "a3c2514b-4f34-5437-94b4-c4422b3e55e6")
+		)
+		(fp_line
+			(start 4.85 -0.85)
+			(end 4.85 0.85)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "4928ae70-2a9a-5a33-b187-ae3cfe3dc01d")
+		)
+		(fp_line
+			(start 4.85 0.85)
+			(end -0.85 0.85)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "90bad346-7c79-5dc8-8f1d-44ca182d41af")
+		)
+		(fp_line
+			(start -0.85 0.85)
+			(end -0.85 -0.85)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "e281fb07-4eb2-574f-9257-3b729f52b497")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 2 0 0)
+			(layer "F.Fab")
+			(uuid "f1ff9ac5-8935-5b63-86de-8ac10974c206")
+			(effects
+				(font
+					(size 0.6 0.6)
+					(thickness 0.09)
+				)
+			)
+		)
+		(pad "1" thru_hole circle
+			(at 0 0)
+			(size 1.2 1.2)
+			(drill 0.7)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(uuid "7e898c1e-710e-5d8c-861c-24099e48322e")
+		)
+		(pad "2" thru_hole circle
+			(at 2 0)
+			(size 1.2 1.2)
+			(drill 0.7)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(uuid "1224f366-2cc7-5343-af62-0391edf9907b")
+		)
+		(pad "3" thru_hole circle
+			(at 4 0)
+			(size 1.2 1.2)
+			(drill 0.7)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(uuid "4eafc41f-90db-5ff7-8433-8a8c28c50a10")
+		)
+		(embedded_fonts no)
+		(model "${KIPRJMOD}/library/t.3dshapes/WirePads_1x03_P2.00mm_Drill0.7mm.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
+	)
+)

@@ -1,0 +1,121 @@
+{
+  "made": "2026-12-25T19:26:49+08:00",
+  "kicad_harness": "0.1.0",
+  "kicad": "11.0.0",
+  "board": "esp32_s3_devkit.kicad_pcb",
+  "board_sha256": "c67194743ecd4e3c7d5de790996fb37b5ff13fb987b6b9c8a04d27737c215147",
+  "git": null,
+  "name": "esp32_s3_devkit",
+  "house": "jlcpcb_mpn",
+  "profile": {
+    "name": "jlcpcb_mpn",
+    "bom": [
+      [
+        "Comment",
+        "value"
+      ],
+      [
+        "Designator",
+        "refs"
+      ],
+      [
+        "Footprint",
+        "footprint"
+      ],
+      [
+        "Qty",
+        "qty"
+      ],
+      [
+        "MPN",
+        "part"
+      ],
+      [
+        "Manufacturer",
+        "manufacturer"
+      ],
+      [
+        "Rating",
+        "rating"
+      ]
+    ],
+    "cpl": [
+      [
+        "Designator",
+        "ref"
+      ],
+      [
+        "Mid X",
+        "x"
+      ],
+      [
+        "Mid Y",
+        "y"
+      ],
+      [
+        "Layer",
+        "side"
+      ],
+      [
+        "Rotation",
+        "rot"
+      ]
+    ],
+    "units": "mm",
+    "sides": [
+      "Top",
+      "Bottom"
+    ],
+    "part_number": null,
+    "part_number_name": "",
+    "limits": [
+      {
+        "layers": [
+          4,
+          4
+        ],
+        "copper": 1.0,
+        "rules": {
+          "min_track_width": 0.09,
+          "min_clearance": 0.09,
+          "min_copper_edge_clearance": 0.2,
+          "min_hole_to_hole": 0.2,
+          "min_hole_clearance": 0.2,
+          "min_through_hole_diameter": 0.15,
+          "min_via_diameter": 0.25,
+          "min_via_annular_width": 0.05
+        }
+      }
+    ],
+    "limits_source": ""
+  },
+  "sides": "both",
+  "assembly": true,
+  "part_field": "MPN",
+  "rotation_field": "Rotation Offset",
+  "rating_field": "Rating",
+  "exclude": [
+    "J2",
+    "J3"
+  ],
+  "files": {
+    "esp32_s3_devkit-bom.csv": "cac5b4848615e40e79f59dc106f4d00075faf0a28178a42e5a58082ce41b0393",
+    "esp32_s3_devkit-bottom.png": "f995e1abcdbb3d0c188eaa3ccc0aab270b30d5bc70e4fba2d7ca25ecdc4b51f6",
+    "esp32_s3_devkit-cpl.csv": "715b70ccb47c59d6dd7556c9a104b038d6a673f11c996de0e75024e244c385df",
+    "esp32_s3_devkit-gerbers.zip": "82f27a5c5e7bf41cf73c30b4ac8aa08544ae4b728092d53306ed5ba8908f1e19",
+    "esp32_s3_devkit-top.png": "e05cf282e1cdb735bb9975768ced3a8217a305a00d666ce38092051ae193e12d",
+    "gerbers/esp32_s3_devkit-B_Cu.gbl": "45b348d4e0f66aef9b06bcd434f71198b3e6881ee6f8fdcdea8d1c7e36c28b34",
+    "gerbers/esp32_s3_devkit-B_Mask.gbs": "064c5457c1a97ebff2567adb27ed266a3b2279617037d1216461d778bda25451",
+    "gerbers/esp32_s3_devkit-B_Paste.gbp": "13345ff07a0d9e43823a2881422ae354bc630bb7fa3f1ce97133fb38ed5c850c",
+    "gerbers/esp32_s3_devkit-B_Silkscreen.gbo": "601fb390e9179600f071c600d27932bdb0667d014a88fdcbe2e5069d8f3ba8ef",
+    "gerbers/esp32_s3_devkit-Edge_Cuts.gm1": "8afe5c78a7aa62fa991e9852591c629ba910120f4ba6d08300cfe21cff1aec4e",
+    "gerbers/esp32_s3_devkit-F_Cu.gtl": "e3616105ee0c6ad4d42f9ae5c4a743a02a8aa20160e771242561bfc57493e4db",
+    "gerbers/esp32_s3_devkit-F_Mask.gts": "13eaf47bff35ad3a92c90758ede5bb6d5c987bed0da1f1b417cdcb6ef2aa46ee",
+    "gerbers/esp32_s3_devkit-F_Paste.gtp": "b8c4a3f2aab93664f1fbae4d237d127ad351f13c017cf5acb857181593eafc21",
+    "gerbers/esp32_s3_devkit-F_Silkscreen.gto": "5036ce6e5e74c808d8c94467a426eda504c90801802f01fe89c3a283a990bf08",
+    "gerbers/esp32_s3_devkit-In1_Cu.g1": "b22eefb7a1ad0e19fbb7a21d60f5aea3079d03b5dbc3bad0029b583134ec7722",
+    "gerbers/esp32_s3_devkit-In2_Cu.g2": "ca5b62cba1266bdf8d51b2a288b1c53b18953b827e94d9b3e1d1293cc96f6c0a",
+    "gerbers/esp32_s3_devkit-NPTH.drl": "642815b6f7a6ca924a7853a287f19d302411cfc28f4dad66a394d48cfa488d98",
+    "gerbers/esp32_s3_devkit-PTH.drl": "60be366062615e75f6abff00032d2ed458ec9bb8d06992fea9b7fdead2328e6e"
+  }
+}

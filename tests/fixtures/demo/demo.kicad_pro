@@ -1,0 +1,30 @@
+{
+  "board": {
+    "design_settings": {
+      "defaults": {},
+      "rules": {}
+    }
+  },
+  "meta": {
+    "filename": "demo.kicad_pro",
+    "version": 3
+  },
+  "schematic": {
+    "legacy_lib_dir": "",
+    "legacy_lib_list": [],
+    "top_level_sheets": [
+      {
+        "filename": "demo.kicad_sch",
+        "name": "demo",
+        "uuid": "dd26a9f1-3b22-5bb0-9c44-2207bab77fd8"
+      }
+    ]
+  },
+  "sheets": [
+    [
+      "dd26a9f1-3b22-5bb0-9c44-2207bab77fd8",
+      "Root"
+    ]
+  ],
+  "text_variables": {}
+}

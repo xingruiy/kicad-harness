@@ -1,0 +1,27 @@
+(version 1)
+
+# kicad-harness neck-downs
+# Written by `kh pcb necks` (rule R0): where a pad is narrower than its net class's
+# track, or closer to its part's other pads than the class clearance, a track of
+# the net starts as wide as the pad and keeps the part's own pad gap, inside that
+# part's courtyard.  Rewritten on every run: put your own rules after the end
+# line; they win where both match.
+(rule "neck +3V3 at C4, C5, C6, C7, C15, C16: track 0.56 mm"
+	(condition "A.NetName == '+3V3' && (A.intersectsCourtyard('C4') || A.intersectsCourtyard('C5') || A.intersectsCourtyard('C6') || A.intersectsCourtyard('C7') || A.intersectsCourtyard('C15') || A.intersectsCourtyard('C16'))")
+	(constraint track_width (min 0.15mm) (opt 0.56mm)))
+(rule "neck +3V3 at R3, R4, R8: track 0.54 mm"
+	(condition "A.NetName == '+3V3' && (A.intersectsCourtyard('R3') || A.intersectsCourtyard('R4') || A.intersectsCourtyard('R8'))")
+	(constraint track_width (min 0.15mm) (opt 0.54mm)))
+(rule "neck +3V3 at U1: track 0.3 mm"
+	(condition "A.NetName == '+3V3' && A.intersectsCourtyard('U1')")
+	(constraint track_width (min 0.15mm) (opt 0.3mm)))
+(rule "neck GND at C4, C5, C6, C7, C8, C9 and 7 more: track 0.56 mm"
+	(condition "A.NetName == 'GND' && (A.intersectsCourtyard('C4') || A.intersectsCourtyard('C5') || A.intersectsCourtyard('C6') || A.intersectsCourtyard('C7') || A.intersectsCourtyard('C8') || A.intersectsCourtyard('C9') || A.intersectsCourtyard('C10') || A.intersectsCourtyard('C11') || A.intersectsCourtyard('C12') || A.intersectsCourtyard('C13') || A.intersectsCourtyard('C14') || A.intersectsCourtyard('C15') || A.intersectsCourtyard('C16'))")
+	(constraint track_width (min 0.15mm) (opt 0.56mm)))
+(rule "neck GND at R1, R2, R7: track 0.54 mm"
+	(condition "A.NetName == 'GND' && (A.intersectsCourtyard('R1') || A.intersectsCourtyard('R2') || A.intersectsCourtyard('R7'))")
+	(constraint track_width (min 0.15mm) (opt 0.54mm)))
+(rule "neck GND at U1: track 0.3 mm"
+	(condition "A.NetName == 'GND' && A.intersectsCourtyard('U1')")
+	(constraint track_width (min 0.15mm) (opt 0.3mm)))
+# end of kicad-harness neck-downs

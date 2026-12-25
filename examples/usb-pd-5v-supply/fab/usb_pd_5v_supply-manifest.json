@@ -1,0 +1,118 @@
+{
+  "made": "2026-12-25T19:26:48+08:00",
+  "kicad_harness": "0.1.0",
+  "kicad": "11.0.0",
+  "board": "usb_pd_5v_supply.kicad_pcb",
+  "board_sha256": "d5114b5cb0328faca2f26cff80e19f600e1402ec0cab9989e76274f1e174c5b4",
+  "git": null,
+  "name": "usb_pd_5v_supply",
+  "house": "jlcpcb_mpn",
+  "profile": {
+    "name": "jlcpcb_mpn",
+    "bom": [
+      [
+        "Comment",
+        "value"
+      ],
+      [
+        "Designator",
+        "refs"
+      ],
+      [
+        "Footprint",
+        "footprint"
+      ],
+      [
+        "Qty",
+        "qty"
+      ],
+      [
+        "MPN",
+        "part"
+      ],
+      [
+        "Manufacturer",
+        "manufacturer"
+      ],
+      [
+        "Rating",
+        "rating"
+      ]
+    ],
+    "cpl": [
+      [
+        "Designator",
+        "ref"
+      ],
+      [
+        "Mid X",
+        "x"
+      ],
+      [
+        "Mid Y",
+        "y"
+      ],
+      [
+        "Layer",
+        "side"
+      ],
+      [
+        "Rotation",
+        "rot"
+      ]
+    ],
+    "units": "mm",
+    "sides": [
+      "Top",
+      "Bottom"
+    ],
+    "part_number": null,
+    "part_number_name": "",
+    "limits": [
+      {
+        "layers": [
+          2,
+          2
+        ],
+        "copper": 1.0,
+        "rules": {
+          "min_track_width": 0.1,
+          "min_clearance": 0.1,
+          "min_copper_edge_clearance": 0.2,
+          "min_hole_to_hole": 0.2,
+          "min_hole_clearance": 0.2,
+          "min_through_hole_diameter": 0.15,
+          "min_via_diameter": 0.25,
+          "min_via_annular_width": 0.05
+        }
+      }
+    ],
+    "limits_source": ""
+  },
+  "sides": "both",
+  "assembly": true,
+  "part_field": "MPN",
+  "rotation_field": "Rotation Offset",
+  "rating_field": "Rating",
+  "exclude": [
+    "J2"
+  ],
+  "files": {
+    "gerbers/usb_pd_5v_supply-B_Cu.gbl": "c191c810c652ac9939185120a0e2491943a82034cc7015843b4a622d8ee5997c",
+    "gerbers/usb_pd_5v_supply-B_Mask.gbs": "f1268cbb7b3a6144d8749f6c15695444f9103342ba346ada1ae114fc7a791404",
+    "gerbers/usb_pd_5v_supply-B_Paste.gbp": "26159eaf5044d6480cc00ad95a8506243f53f56a3201f6a6a2407f0b3590b4b1",
+    "gerbers/usb_pd_5v_supply-B_Silkscreen.gbo": "eec123ee3dc284414c60788d63d3476b0d59c23f2ce9e82e49613d6e477c17ec",
+    "gerbers/usb_pd_5v_supply-Edge_Cuts.gm1": "7340342c59194e7e792522b05a15309ad639147cd317140534563670863f058c",
+    "gerbers/usb_pd_5v_supply-F_Cu.gtl": "4525dc1fb7f0d24e091615fbbc09dc112db03466a5bf718062ea6ee62ab5fde0",
+    "gerbers/usb_pd_5v_supply-F_Mask.gts": "e04985f4820defd45f332a6297222c883ef102163c3541d626fb17e299be0477",
+    "gerbers/usb_pd_5v_supply-F_Paste.gtp": "fe15cf3d92c733f78a2cfe7f01f14092714bad15987a004dd98187b3e31f6995",
+    "gerbers/usb_pd_5v_supply-F_Silkscreen.gto": "ab6d334f40421cb343151c3c1c2914f53bd21a725d50ae934621ef145d09637f",
+    "gerbers/usb_pd_5v_supply-NPTH.drl": "316784a2e82eeffd69fbfc38d3c36ea24d409be0b981d6752c279ec7aed28edf",
+    "gerbers/usb_pd_5v_supply-PTH.drl": "cb9e652ee68fc6753ab922e91a14463fab063999015e8e9d285ca037756ddc10",
+    "usb_pd_5v_supply-bom.csv": "d05095b5b790fec1c665991039b6ed0ca06218f8db647e8c23d8974f013c23f4",
+    "usb_pd_5v_supply-bottom.png": "9fd2d0df4852287223c777696c521d271467aa414e5d501399f58e075b2b63f6",
+    "usb_pd_5v_supply-cpl.csv": "bb78c9cb843ffec3572bb572e5b399645960bef6c83daedee1b3563e221c293a",
+    "usb_pd_5v_supply-gerbers.zip": "cd0cb41f771e45184ddb57420d8bd8a1844ab9dc21526d81e055b2c3804e8c9d",
+    "usb_pd_5v_supply-top.png": "f633375f207836156b205d573445fe54e4d0a6f0050eb389c59c0deae8719701"
+  }
+}

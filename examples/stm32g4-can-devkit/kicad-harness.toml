@@ -1,0 +1,157 @@
+[project]
+name = "stm32g4_can_devkit"
+schema_version = 1
+
+[project.fab]
+house = "jlcpcb_mpn"
+part_field = "MPN"
+exclude = ["J2", "J3", "J4", "JP1"]    # through-hole: soldered by hand
+
+[project.fab.houses.jlcpcb_mpn]        # JLCPCB's process, parts ordered by maker's number
+bom = { Comment = "value", Designator = "refs", Footprint = "footprint", Qty = "qty", MPN = "part", Manufacturer = "manufacturer", Rating = "rating" }
+cpl = { Designator = "ref", "Mid X" = "x", "Mid Y" = "y", Layer = "side", Rotation = "rot" }
+units = "mm"
+sides = ["Top", "Bottom"]
+limits = [
+    { layers = [4, 4], copper = 1, rules = { min_track_width = 0.09, min_clearance = 0.09, min_copper_edge_clearance = 0.2, min_hole_to_hole = 0.2, min_hole_clearance = 0.2, min_through_hole_diameter = 0.15, min_via_diameter = 0.25, min_via_annular_width = 0.05 } },
+]
+
+[project.tooling]
+debug_probes = ["ST-LINK/V3 with its 10-pin 1.27 mm cable"]
+
+[[intent.groups]]
+name = "U1 MCU"
+anchor = "U1"
+members = [
+    { ref = "C4", near = ["U1.24"] },
+    { ref = "C5", near = ["U1.36"] },
+    { ref = "C6", near = ["U1.48"] },
+    { ref = "C7", near = ["U1.1"] },
+    { ref = "C3", near = ["U1.36"], max_distance_mm = 10.0 },   # bulk
+    { ref = "C9", near = ["U1.21"] },
+    { ref = "C11", near = ["U1.20"] },
+    { ref = "C8", near = ["U1.20"], max_distance_mm = 10.0 },
+    { ref = "C10", near = ["U1.20"], max_distance_mm = 10.0 },
+    { ref = "FB1", near = ["U1.21"], max_distance_mm = 10.0 },
+    { ref = "C14", near = ["U1.7"] },
+    { ref = "Y1", near = ["U1.5"] },
+    { ref = "C12", near = ["Y1.1"] },
+    { ref = "R5", near = ["U1.6"], max_distance_mm = 4.0 },
+    { ref = "C13", near = ["Y1.3"] },
+]
+
+[[intent.groups]]
+name = "Boot"
+anchor = "SW2"
+members = [{ ref = "R6", max_distance_mm = 5.0 }, { ref = "R7", max_distance_mm = 5.0 }]
+
+[[intent.groups]]
+name = "User LED"
+anchor = "D3"
+members = [{ ref = "R4", max_distance_mm = 5.0 }]
+
+[[intent.groups]]
+name = "U2 regulator"
+anchor = "U2"
+members = [{ ref = "C1", near = ["U2.3"] }, { ref = "C2", near = ["U2.2"] }]
+
+[[intent.groups]]
+name = "Power LED"
+anchor = "D2"
+members = [{ ref = "R3", max_distance_mm = 5.0 }]
+
+[[intent.groups]]
+name = "USB"
+anchor = "J1"
+members = [
+    { ref = "U3", max_distance_mm = 6.0 },
+    { ref = "R1", near = ["J1.A5"], max_distance_mm = 6.0 },
+    { ref = "R2", near = ["J1.B5"], max_distance_mm = 6.0 },
+    { ref = "F1", max_distance_mm = 10.0 },
+    { ref = "D1", support = false },
+]
+
+[[intent.groups]]
+name = "U4 CAN transceiver"
+anchor = "U4"
+members = [
+    { ref = "C15", near = ["U4.3"] },
+    { ref = "U5", near = ["U4.4"], max_distance_mm = 6.0 },
+    { ref = "C16", near = ["U5.5"] },
+    { ref = "R8", near = ["U5.1"], max_distance_mm = 5.0 },
+]
+
+[[intent.groups]]
+name = "CAN connector"
+anchor = "J4"
+members = [
+    { ref = "D4", max_distance_mm = 10.0 },
+    { ref = "R9", support = false },
+    { ref = "JP1", support = false },
+]
+
+[[intent.zones]]
+name = "USB and supply"
+kind = "power"
+parts = ["J1", "U3", "R1", "R2", "F1", "D1", "U2", "C1", "C2", "D2", "R3", "TP1", "TP2", "TP3", "TP4"]
+
+[[intent.zones]]
+name = "MCU"
+kind = "digital"
+parts = ["U1", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10", "C11", "FB1", "C14", "Y1", "C12", "C13", "R5", "SW1", "SW2", "R6", "R7", "D3", "R4", "J2", "J3", "J5"]
+
+[[intent.zones]]
+name = "CAN"
+kind = "io"
+parts = ["U4", "C15", "U5", "C16", "R8", "R9", "JP1", "D4", "J4"]
+
+[intent.placement]
+overhang = ["J1", "J4", "H1", "H2", "H3", "H4"]   # holes 3 mm from the edges, as the brief has them
+
+[intent.thermal]
+hot = ["U2"]
+
+[intent.nets."VBUS"]
+kind = "power"
+current_a = 0.75
+
+[intent.nets."*VFUSED"]
+kind = "power"
+current_a = 0.75
+
+[intent.nets."+5V"]
+kind = "power"
+current_a = 0.75
+
+[intent.nets."+3V3"]
+kind = "power"
+current_a = 0.3
+
+[intent.nets."*VDDA"]
+kind = "analog"
+
+[intent.nets."*OSC_*"]
+kind = "clock"
+
+[intent.nets."*XTAL"]
+kind = "clock"
+
+[intent.nets."*USB_CON_*"]
+kind = "pair"
+max_skew_mm = 1.0
+
+[intent.nets."*USB_D_*"]
+kind = "pair"
+max_skew_mm = 1.0                      # full speed: 12 Mbit/s
+
+[intent.nets."*CANH"]
+kind = "high_speed"                    # up to 5 Mbit/s; a pair by routing, not by its names
+
+[intent.nets."*CANL"]
+kind = "high_speed"
+
+[intent.nets."*CAN_TX"]
+kind = "high_speed"
+
+[intent.nets."*CAN_RX"]
+kind = "high_speed"
