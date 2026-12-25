@@ -66,4 +66,8 @@ paths = [
 ]
 ```
 
+`kh pcb power -o maps` draws each case, here the 4-in-1 motor controller at 45 A:
+
+![Current density of each layer and the board's temperature](images/esc-4in1-20x20-power.jpg)
+
 It is a direct-current calculation with an assumed cooling. It does not show ringing or ripple.
