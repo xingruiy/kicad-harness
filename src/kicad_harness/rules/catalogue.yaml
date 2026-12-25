@@ -530,9 +530,10 @@
     shows up as a brown-out at the far load.
   recipe: >-
     Give each rail its `current_a` in [intent.nets].  The check holds every track of those
-    nets that carries it (not a branch to resistors, capacitors or test points alone)
-    outside the courtyards against an IPC-2221 estimate (the stack-up's copper weights,
-    intent.routing.temp_rise_c), finds each net's source (a power_out pin, else the rail's end of an
+    nets that carries it (not a branch to resistors, capacitors or test points alone, nor one
+    beside a pour or wide tracks that feed the same parts) outside the courtyards against an
+    IPC-2221 estimate (the stack-up's copper weights, intent.routing.temp_rise_c); a track that
+    alone feeds parts named in [intent.loads] is held to what they draw.  It finds each net's source (a power_out pin, else the rail's end of an
     inductor or ferrite in series, else its connector, else a FET or diode in series with
     another such rail)
     and its loads, errors on a via cluster that the whole current must pass with too few

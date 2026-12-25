@@ -27,7 +27,7 @@ import re
 from collections import defaultdict
 from dataclasses import asdict, dataclass, field
 from types import MappingProxyType
-from typing import Literal, Optional, Union
+from typing import Annotated, Literal, Optional, Union
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -188,6 +188,10 @@ class Intent(Strict):
                                        "full name ('/power/+24V'), its last part when one net "
                                        "ends in it ('+24V'), or a pattern ('*/USB_*'); a more "
                                        'exact name wins')
+    loads: dict[str, Annotated[float, Field(ge=0)]] = Field(
+        default_factory=dict, description='A, the most a part draws from a rail, by reference: '
+        'a track that alone feeds such parts is sized for them (R3). A part left out may draw '
+        "the rail's whole current_a")
     ground_nets: Optional[list[str]] = Field(
         None, description='full names, unique short names or explicit patterns. Omit to '
         'infer ground nets from the board. An empty list disables inference.')
@@ -477,6 +481,7 @@ class IntentView:
     overhang: frozenset = frozenset()
     rotated: frozenset = frozenset()
     nets: object = field(default_factory=lambda: MappingProxyType({}))    # {full name: NetNeed}
+    loads: object = field(default_factory=lambda: MappingProxyType({}))   # {ref: A} (R3)
     fixed: object = field(default_factory=lambda: MappingProxyType({}))   # no part placed by
     #                                              hand is told apart (board.support_distances)
 
@@ -860,7 +865,9 @@ def resolve_intent(project, snapshot):
         noise_sensitive=r.parts('intent.noise.sensitive', intent.noise.sensitive, ('L3',)),
         overhang=frozenset(r.parts('intent.placement.overhang', p.overhang, ('L4',))),
         rotated=frozenset(r.parts('intent.placement.rotated', p.rotated, ('L4',))),
-        nets=MappingProxyType(needs))
+        nets=MappingProxyType(needs),
+        loads=MappingProxyType({found: amps for ref, amps in intent.loads.items()
+                                if (found := r.part('intent.loads', ref, ('R3',)))}))
     conflicts += _part_conflicts(view) + _unmeasured(view, snapshot)
     return IntentReport(tuple(r.targets), tuple(conflicts),
                         _coverage(r.targets, conflicts, _undeclared(intent, snapshot, view)),

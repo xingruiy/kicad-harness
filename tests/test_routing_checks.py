@@ -321,7 +321,8 @@ def test_power_widths(tmp_path):
     assert messages(found) == [
         '+5V (Power, 2.5 A): 1 track narrower than IPC-2221 estimates on its layer, e.g. 0.3 mm on '
         'F.Cu at (20.00, 10.00), where 1.06 mm carries it: widen them (a neck-down to a pad '
-        "stays inside its part's courtyard)",
+        "stays inside its part's courtyard), or give the parts they feed their own current in "
+        '[intent.loads]',
         '+5V carries 2.5 A on a two-layer board: a pour on the top, not a track']
     # into the courtyard of a part whose pad is narrower: a neck-down
     neck = fp('U3', 'P:U', 20, 15, pad('1', '+5V', 0, 0, 0.3, 0.3), crt=(1.5, 1.5))
@@ -386,6 +387,74 @@ def test_power_widths_of_a_poured_net_are_its_branches(tmp_path):
                       netclasses=[thin], intent=says + 'branch_a = 0.3\n')
         assert has(checks.net_classes(ctx), 'net class Power: 0.2 mm tracks for 40 A')
         assert has(checks.power_widths(ctx), '+5V (Power, 40 A): 1 track narrower')
+
+
+def test_power_widths_beside_a_pour(tmp_path):
+    """A thin track between copper that a pour or wide tracks join anyway carries next to
+    nothing.  Two thin tracks side by side don't make up for each other."""
+    def thin(name, *copper, **kw):
+        found = checks.power_widths(context(tmp_path / name, rail(*copper),
+                                            netclasses=[POWER], **kw))
+        return [m for m in messages(found) if 'narrower than IPC-2221' in m]
+    wide = track([(2, 10), (30, 10)], '+5V', 1.1)
+    loop = track([(10, 10), (10, 16), (25, 16), (25, 10)], '+5V', 0.2)
+    assert thin('track', wide, loop) == []
+    assert thin('pour', zone('+5V', 'F.Cu', box(2, 8, 30, 12)), loop) == []
+    halves = [zone('+5V', 'F.Cu', box(2, 8, 14, 12)), zone('+5V', 'F.Cu', box(18, 8, 30, 12))]
+    bridges = [track([(12, v), (20, v)], '+5V', 0.3) for v in (9, 11)]
+    assert '2 tracks narrower' in thin('halves', *halves, *bridges)[0]
+    # a regulator's tab feeds the rail, and its output pin joins it by a thin track only
+    pins = [fp('U5', 'P:U', 10, 14, pad('2', '+5V', 0, -4, 1.2, 1.2, pintype='power_out'),
+               pad('2', '+5V', 0, 2, 1.2, 1.2, pintype='power_out')),
+            track([(10, 10), (10, 16)], '+5V', 0.15)]
+    assert '1 track narrower' in thin('pin', wide, *pins)[0]
+    # J1 passes the rail on to J2: no other load, and the track between them carries it
+    through = [fp(f'J{n}', 'P:J', u, 10, pad('1', '+5V', 0, 0, 1.7, layer='*'))
+               for n, u in ((1, 2), (2, 30))]
+    for w, told in ((0.3, True), (1.1, False)):
+        found = checks.power_widths(context(tmp_path / f'through{w}', board(
+            *through, track([(2, 10), (30, 10)], '+5V', w)), netclasses=[POWER]))
+        assert has(found, '1 track narrower') == told
+    # J1 and J2 may each feed the rail alone: J2's thin track has to carry it then
+    second = [fp('J2', 'P:J', 20, 18, pad('1', '+5V', 0, 0, 1.7, layer='*')),
+              track([(20, 10), (20, 18)], '+5V', 0.3)]
+    assert '1 track narrower' in thin('second', wide, *second)[0]
+    assert thin('header', wide, *second, intent='[intent.loads]\nJ2 = 0.1\n') == []
+
+
+def test_power_widths_of_a_poured_net_with_declared_loads(tmp_path):
+    """`branch_a` is the most that a track of a poured net carries, and [intent.loads] what the
+    parts behind one draw: the smaller of the two holds."""
+    pour = zone('+5V', 'F.Cu', box(1, 8, 32, 12))
+    sense = [fp('U3', 'P:U', 20, 16, pad('1', '+5V', 0, 0, 1.2, 1.2)),
+             track([(20, 11), (20, 16)], '+5V', 0.2)]
+    says = '[intent.nets."+5V"]\nkind = "power"\ncurrent_a = 40\nbranch_a = 3\n'
+    thin = {'name': 'Power', 'track_width': 1.5, 'nets': ['+5V']}
+    for name, draws, told in (('all', '', 'carries it'), ('some', '\n[intent.loads]\nU3 = 2\n',
+                              'carries its 2 A'), ('little', '\n[intent.loads]\nU3 = 0.1\n', None)):
+        found = checks.power_widths(context(tmp_path / name, rail(pour, *sense),
+                                            netclasses=[thin], intent=says + draws))
+        assert has(found, 'narrower') == bool(told) and (not told or has(found, told)), found
+
+
+def test_power_widths_take_the_declared_loads(tmp_path):
+    """A track that alone feeds parts of [intent.loads] is held to what they draw together;
+    one part left out, and it is the whole rail's."""
+    wide = track([(2, 10), (30, 10)], '+5V', 1.1)
+    branch = [fp('U3', 'P:U', 20, 16, pad('1', '+5V', 0, 0, 1.2, 1.2)),
+              fp('U4', 'P:U', 20, 20, pad('1', '+5V', 0, 0, 1.2, 1.2)),
+              track([(20, 10), (20, 16), (20, 20)], '+5V', 0.2)]
+
+    def thin(name, loads):
+        ctx = context(tmp_path / name, rail(wide, *branch), netclasses=[POWER],
+                      intent=f'[intent.loads]\n{loads}\n')
+        return [m for m in messages(checks.power_widths(ctx)) if 'narrower than IPC-2221' in m]
+    assert thin('small', 'U3 = 0.05\nU4 = 0.1') == []
+    assert "carries its 1.2 A: widen" in thin('sum', 'U3 = 0.6\nU4 = 0.6')[0]
+    assert '1.06 mm carries it: widen' in thin('one', 'U3 = 0.05')[0]
+    ctx = context(tmp_path / 'gone', rail(wide), netclasses=[POWER],
+                  intent='[intent.loads]\nU9 = 0.05\n')
+    assert any('U9 (intent.loads) is missing' in r for r in ctx.intent.incomplete('R3'))
 
 
 def test_power_paths(tmp_path):

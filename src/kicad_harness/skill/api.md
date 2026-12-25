@@ -480,7 +480,10 @@ when their names don't tell; without it the names do (SW, LX, CLK, pairs' suffix
 power symbols' rails).  `current_a` (the most the net carries) sizes its class: R0 errors on
 a class `track_width` below IPC-2221 for it on outer copper, R3 on each
 track below it on its layer, and on a via cluster that the whole current passes with too
-few vias, and R3 reports each rail's drop.
+few vias, and R3 reports each rail's drop.  A thin track passes where a pour or wide tracks
+feed the same parts without it.  One that alone feeds a part drawing little of the rail's
+current is sized for that part once `[intent.loads]` says so (`U11 = 0.05`, in A, from its
+datasheet); a part left out counts as drawing all of it.
 
 `branch_a` beside it is for a net whose current runs in pours, such as a battery rail or a motor
 phase that also feeds a sense pin: the most any *track* of the net carries. Once the pour is filled,

@@ -35,8 +35,13 @@ members = [{ref = "C1", near = ["U1.3"]}, {ref = "J1", support = false}]
 
 [intent.nets."/supply/VIN"]
 current_a = 0.8
+
+[intent.loads]
+U3 = 0.05
 ```
 
 Here C1 must sit near U1 pin 3. J1 belongs to the same group without a support distance
 requirement. Use full net names when short names are ambiguous. Use an explicit pattern
 like `*/GND` to select multiple nets. Omit `ground_nets` for automatic detection.
+`[intent.loads]` gives the most a part draws, in A, so that a track feeding only that part is not
+held to the whole rail's `current_a`.

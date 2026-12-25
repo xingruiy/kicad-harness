@@ -521,13 +521,52 @@ def _carrying(nc, rated, gnds):
     return alive
 
 
+def _branch_currents(nc, narrow, sources, loads, full):
+    """{track node: A} for the `narrow` tracks of a rated net (NetCopper).  Without them the
+    rail's source still feeds what hangs on its pours and wide tracks; a narrow track
+    carries what the loads cut off with it draw, and nothing when it only runs beside
+    copper that feeds them all.  `sources`: the pad nodes that feed the rail, each taken as
+    the only one that does: how two pins of a part share the current is not known, so a
+    narrow track between them may carry all of it.  `loads`: {pad node: (ref, A or None)},
+    None the whole rail's; the other sources are among them, as the current may leave by one
+    (a connector that passes the rail on).  Tracks that no source reaches count as carrying
+    `full`."""
+    amps = dict.fromkeys(narrow, 0.0)
+    reached = set()
+    whole, parts = nc.islands(), nc.islands(without=narrow)
+    for src in sources:
+        joined = next(g for g in whole if src in g)
+        fed = next(g for g in parts if src in g)
+        reached |= joined
+        for branch in nc.islands(without=fed):
+            mine = branch & amps.keys()
+            if not mine or not branch <= joined:
+                continue
+            draws = {loads[k] for k in branch if k in loads}
+            total = full if any(a is None for _, a in draws) else min(
+                full, sum(a for _, a in draws))
+            for k in mine:
+                amps[k] = max(amps[k], total)
+    return {k: a if k in reached else full for k, a in amps.items()}
+
+
+def _feeding(u, nc, pads):
+    """The pads of a rated net that may feed it.  What feeds a pour stands in it: a connector
+    on a branch of tracks, where `branch_a` says that the current is in the pour, is a load."""
+    if u.in_tracks(nc.cu) >= u.current:
+        return pads
+    return {k: p for k, p in pads.items() if any(m[0] == 'f' for m in nc.adj[k])}
+
+
 def power_widths(ctx):
     """R3: the tracks of a net with a `current_a` that carry it (not a branch
     to resistors, capacitors and test points alone: _carrying) as wide as IPC-2221 asks
     on their layer, but inside the courtyard of a part whose pad of the net is narrower
-    (a neck-down to it); on two layers a rail of more than POUR_CURRENT A is a pour.  The
-    tracks of a net poured for its current are held to its `branch_a` where one is given, and
-    the report says that nothing here measures the pour."""
+    (a neck-down to it).  A narrower track that a pour or wide tracks make up for passes, and
+    one that alone feeds parts of [intent.loads] carries what they draw (_branch_currents).
+    The tracks of a net poured for its current carry its `branch_a` at most where one is given,
+    and the report says that nothing here measures the pour.
+    On two layers a rail of more than POUR_CURRENT A is a pour."""
     from shapely.ops import unary_union
 
     from ..pcb.current import track_width
@@ -543,12 +582,12 @@ def power_widths(ctx):
         u = rated[net]
         nc = cu.net(net)
         carry = {id(nc.items[k]) for k in _carrying(nc, rated, gnds) if k[0] == 't'}
-        amps = u.in_tracks(cu)
-        if amps < u.current:
+        most = u.in_tracks(cu)
+        if most < u.current:
             out.append(('info', f'{_short(net)}: {u.current:g} A runs in its pours, '
-                        f'{amps:g} A at most in its tracks: only the tracks are measured. Check '
+                        f'{most:g} A at most in its tracks: only the tracks are measured. Check '
                         "the pours' narrow places and the vias between them yourself", net))
-        need = {L: track_width(amps, oz[L], not cu.outer(L), rise) for L in cu.layers}
+        need = {L: track_width(most, oz[L], not cu.outer(L), rise) for L in cu.layers}
         # a track may neck down inside the courtyard of a part whose pad of the net is
         # narrower than the width (setup.necks())
         necks = {p.ref for p in cu.pads if p.net == net
@@ -556,19 +595,32 @@ def power_widths(ctx):
         yards = [parts[r].courtyard for r in necks
                  if r in parts and parts[r].courtyard is not None]
         yards = unary_union(yards) if yards else None
+        pads = nc.of('p')
+        draws = ctx.placement.loads
+        src = _rail_sources(cu, net, _feeding(u, nc, pads), set(rated) - gnds)
+        src = [k for k in src if pads[k].ref not in draws] or src     # declared a load
+        loads = {k: (p.ref, draws.get(p.ref)) for k, p in pads.items()
+                 if not _light(nc, p, rated, gnds)}
+        narrow = [k for k, t in nc.of('t').items() if t.width < need[t.layer] - 1e-3]
+        amps = _branch_currents(nc, narrow, src, loads, most)
         thin = []
-        for t in cu.tracks:
-            if t.net != net or t.width >= need[t.layer] - 1e-3 or id(t) not in carry:
+        for k in narrow:
+            t = nc.items[k]
+            if id(t) not in carry or t.width >= track_width(
+                    amps[k], oz[t.layer], not cu.outer(t.layer), rise) - 1e-3:
                 continue
             if (t.line.difference(yards).length if yards is not None else t.length) > 0.05:
-                thin.append(t)
+                thin.append((t, amps[k]))
         if thin:
-            t = min(thin, key=lambda t: t.width)
-            out.append(('error', f'{_short(net)} ({u.cls}, {amps:g} A): {len(thin)} '
+            t, a = min(thin, key=lambda x: x[0].width)
+            wide = track_width(a, oz[t.layer], not cu.outer(t.layer), rise)
+            out.append(('error', f'{_short(net)} ({u.cls}, {most:g} A): {len(thin)} '
                         f'track{"s" if len(thin) > 1 else ""} narrower than IPC-2221 estimates on '
                         f'its layer, e.g. {t.width:g} mm on {t.layer} at {_uv(ctx, t.a)}, where '
-                        f'{need[t.layer]:.2f} mm carries it: widen them (a neck-down to a pad '
-                        "stays inside its part's courtyard)", net))
+                        f'{wide:.2f} mm carries ' + ('it' if a == most else f'its {a:g} A')
+                        + ': widen them (a neck-down to a pad stays inside its part\'s '
+                        'courtyard), or give the parts they feed their own current in '
+                        '[intent.loads]', net))
         if (len(cu.layers) == 2 and u.current > POUR_CURRENT
                 and not any(z.net == net for z in cu.copper_zones())):
             out.append(('warning', f'{_short(net)} carries {u.current:g} A on a two-layer '
@@ -633,11 +685,7 @@ def power_paths(ctx):
         u = rated[net]
         nc = cu.net(net)
         pads = nc.of('p')
-        # what feeds a pour stands in it: a connector on a branch of tracks is a load
-        poured = u.in_tracks(cu) < u.current
-        feeds = {k: p for k, p in pads.items() if not poured or any(m[0] == 'f'
-                                                                    for m in nc.adj[k])}
-        src = _rail_sources(cu, net, feeds, set(rated) - ctx.ground_nets)
+        src = _rail_sources(cu, net, _feeding(u, nc, pads), set(rated) - ctx.ground_nets)
         if not src:
             out.append(('info', f'{_short(net)}: no source (a power_out pin, an inductor or '
                         'ferrite in series, a connector, or a FET, diode or shunt in series with '

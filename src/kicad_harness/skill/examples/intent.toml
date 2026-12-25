@@ -54,5 +54,8 @@ kind = "switching"
 kind = "pair"
 max_skew_mm = 0.15                # R2
 
+[intent.loads]                    # A, the most a part draws, where a thin track alone feeds it
+U3 = 0.05                         # (R3); a part left out may draw the rail's whole current_a
+
 [intent.routing]
 rail_drop_fraction = 0.02         # R3
