@@ -155,6 +155,18 @@ def pin_without_pad(root):
              '"Footprint" "demo:Demo_R_0603"')
 
 
+def untyped_pins(root):
+    """A chip of the project's own whose eight pins are all passive."""
+    pins = ''.join(f'(pin passive line (at 0 {-2.54 * n:g} 0) (length 2.54) (name "P{n}") '
+                   f'(number "{n}"))\n' for n in range(8))
+    _replace(_sch(root), '(lib_symbols', '(lib_symbols\n(symbol "demo:Chip" (in_bom yes) '
+             f'(on_board yes)\n(symbol "Chip_1_1"\n{pins}))')
+    _append(_sch(root), '\t(symbol (lib_id "demo:Chip") (at 254 50.8 0) (unit 1)\n'
+            '\t\t(uuid "5d1f8a7e-0000-4000-8000-0000000000c1")\n'
+            '\t\t(property "Reference" "U9" (at 254 45.72 0))\n'
+            '\t\t(property "Value" "Chip" (at 254 43.18 0)))')
+
+
 def shorted_rails(root):
     """A +3V3 label dropped on a GND wire: ERC's multiple_net_names, a warning there."""
     _append(_sch(root), '\t(label "+3V3" (at 35.56 78.74 0)\n'
@@ -651,6 +663,8 @@ DEFECTS = {
                         "numbered S2", pin_without_pad, 'has no pad on demo:Demo_R_0603'),
     'shorted-rails': ('S3', 'schematic', 'a +3V3 label on a GND wire', shorted_rails,
                       'are one net'),
+    'untyped-pins': ('S3', 'schematic', 'a chip whose pins are all passive', untyped_pins,
+                     'U9: every pin is passive'),
     'no-datasheet': ('P1', 'process', "U1's Datasheet field is empty", no_datasheet,
                      'U1 AMS1117-3.3: no Datasheet field'),
     'diagonal-wire': ('S2', 'schematic', 'a wire drawn diagonally', diagonal_wire,

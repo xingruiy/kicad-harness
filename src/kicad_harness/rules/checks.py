@@ -239,6 +239,7 @@ from .schematic import (
     sheet_links as sheet_links,
     sheet_style as sheet_style,
     stock_symbols as stock_symbols,
+    typed_pins as typed_pins,
 )
 
 

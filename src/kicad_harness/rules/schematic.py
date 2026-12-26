@@ -12,6 +12,7 @@ from ..schematic import (
     duplicate_refs,
     erc,
     hidden_ratings,
+    lib_symbols,
     natural,
     root_uuid_problem,
 )
@@ -198,6 +199,41 @@ def named_nets(ctx):
         if pins:
             out.append(('warning', f'unnamed net {name} on {", ".join(pins)}: name it so it '
                         'can get a net class', ''))
+    return out
+
+
+UNTYPED = ('passive', 'unspecified', 'free', 'no_connect')      # pin types ERC says nothing of
+MANY_PINS = 8              # from here a chip has supplies, inputs or outputs to tell apart
+CHIP = re.compile(r'^(U|IC)\d')
+
+
+def typed_pins(ctx):
+    """S3: an IC from a symbol that is not KiCad's own, with no pin that ERC can judge.  With
+    every pin passive, two outputs on one net or a supply that nothing feeds go unseen, and
+    so do the rules that look for supply pins."""
+    try:
+        stock = ctx.stock_libs
+    except Skip:
+        stock = {}
+    kinds = {}                                       # lib_id: the types of its pins
+    for sheet in {s['sheet'] for s in ctx.symbols}:
+        path = os.path.join(os.path.dirname(ctx.p.schematic), sheet)
+        for name, node in lib_symbols(path).items():
+            kinds[name] = [str(pin[1]) for unit in [node, *find_all(node, 'symbol')]
+                           for pin in find_all(unit, 'pin')]
+    found = {}
+    for s in ctx.symbols:
+        pins = kinds.get(s['lib_id'], [])
+        if (CHIP.match(s['ref']) and s['lib_id'].partition(':')[0] not in stock
+                and len(pins) > 3 and set(pins) <= set(UNTYPED)):
+            found.setdefault('error' if len(pins) >= MANY_PINS else 'warning', set()).add(s['ref'])
+    out = []
+    for severity, refs in sorted(found.items()):
+        names = sorted(refs, key=natural)
+        out.append((severity, f'{", ".join(names)}: every pin is passive or has no type, so ERC '
+                    'can find nothing wrong on them: give the pins of the symbol the types of the '
+                    'datasheet (power_in, power_out, input, output, bidirectional)',
+                    ' '.join(names)))
     return out
 
 

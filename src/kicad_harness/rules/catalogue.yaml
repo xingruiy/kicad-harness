@@ -133,12 +133,13 @@
     saturation current), and so does a part chosen by one (a crystal's load capacitance,
     a TVS's standoff voltage); a passive's footprint matches its Package; every
     part has a footprint with the correct pad identifiers for its electrical pins,
-    including exposed pads, tabs and ball maps. Review ERC exclusions and disabled
-    checks. Name nets that require specific constraints, including switch nodes, power
+    including exposed pads, tabs and ball maps. The pins of a project symbol have the
+    electrical types of the datasheet: ERC finds nothing on a chip whose pins are all
+    passive. Review ERC exclusions and disabled checks. Name nets that require specific constraints, including switch nodes, power
     outputs, high voltage, pairs, clocks, sensitive analog.
   why: Each of these is a silent failure later, and anonymous nets make DRC unreadable.
   recipe: '`kh sch fields SCH --fix` moves ratings and part numbers out of Value.'
-  auto: [erc_bom, named_nets]
+  auto: [erc_bom, named_nets, typed_pins]
 
 - id: S4
   stage: schematic

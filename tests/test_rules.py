@@ -1004,6 +1004,44 @@ def test_connector_values_and_dnp_notes(tmp_path):
         'DNP part R2 with no note within 12.7 mm: say beside it when to fit it']
 
 
+def typed_pins(tmp_path, *parts, stock=()):
+    """typed_pins() of a sheet with parts (reference, lib_id, [pin types, one a pin])."""
+    from kicad_harness import project
+    root = tmp_path / f'p{len(list(tmp_path.iterdir()))}'
+    project.init(root, 'p')
+    libs = ''.join(
+        f'(symbol "{lib}" (symbol "{lib.partition(":")[2]}_1_1" ' + ''.join(
+            f'(pin {kind} line (at 0 {n} 0) (length 2.54) (name "P{n}") (number "{n}"))'
+            for n, kind in enumerate(kinds, 1)) + '))' for _, lib, kinds in parts)
+    body = ''.join(f'(symbol (lib_id "{lib}") (at 0 0 0) (property "Reference" "{ref}") '
+                   f'(property "Value" "x"))' for ref, lib, _ in parts)
+    (root / 'p.kicad_sch').write_text(
+        f'(kicad_sch (version 20250114) (uuid "u") (lib_symbols {libs}) {body})\n')
+    ctx = checks.Context(project.load(root))
+    ctx.stock_libs = dict.fromkeys(stock)
+    return checks.typed_pins(ctx)
+
+
+def test_an_ic_whose_pins_have_no_type(tmp_path):
+    # ERC finds nothing on such a part, whatever is wired to it
+    found = typed_pins(tmp_path, ('U1', 'p:CPU', ['passive'] * 8),
+                       ('U2', 'p:CPU', ['passive'] * 8), ('U3', 'p:RAM', ['unspecified'] * 9))
+    assert [(s, w) for s, _, w in found] == [('error', 'U1 U2 U3')]
+    assert found[0][1].startswith('U1, U2, U3: every pin is passive or has no type, so ERC')
+    # one typed pin is enough: which of the others need one is the designer's to say
+    assert typed_pins(tmp_path, ('U1', 'p:CPU', ['power_in'] + ['passive'] * 9)) == []
+
+
+def test_untyped_pins_that_are_right(tmp_path):
+    passive = ['passive'] * 12
+    # a stock symbol is KiCad's to type, and a connector, a socket or a network has no direction
+    assert typed_pins(tmp_path, ('U1', 'Lib:Array', passive), ('J1', 'p:Edge', passive),
+                      ('RN1', 'p:Net', passive), stock=['Lib']) == []
+    # a few pins (a clamp, an optocoupler) may well all be passive: said, not refused
+    found = typed_pins(tmp_path, ('U1', 'p:Clamp', ['passive'] * 6))
+    assert [s for s, _, _ in found] == ['warning']
+
+
 def test_drc_keeps_findings_separate_and_detects_disabled_checks():
     problems = [dict(type='clearance', severity='warning', description=f'J{i}',
                      items=[dict(pos=dict(x=i, y=2))]) for i in range(5)]
