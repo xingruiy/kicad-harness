@@ -24,6 +24,8 @@ For review behavior test `kh review --through STAGE --json` on a temporary fixtu
 `KICAD_HARNESS_CACHE` set to a temporary folder (the tests do) so that your own records stay.
 Keep skipped, missing, waived and manual checks distinct.
 See [BENCHMARK.md](BENCHMARK.md) for comparing design reviews.
+A board made in this repository (`examples/`) is a board project like any other: follow the skill,
+stage by stage, with the hooks of `kh agent hooks codex`.
 
 ## Layout
 - `src/kicad_harness/`: library modules (see `__init__.py`), the CLI (`cli.py`), and

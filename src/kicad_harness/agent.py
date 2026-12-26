@@ -31,6 +31,15 @@ Use the kicad-harness skill if installed. Run commands from the board project ro
 Use `.venv/bin/kh` when available. Start with `kh doctor --json` and `kh status --json`.
 Read `kh rules --stage STAGE` for the relevant constraints.
 
+These steps can't be skipped, also with a program or router of your own:
+
+- A KiCad design is a kicad-harness project from its first part (`kh init`, `kh build`).
+- `[intent]` is declared before the board: groups, zones, thermal, nets.
+- The pins of the project's own symbols have their electrical types, or ERC says nothing.
+- Read `kh agent show placement.md` before placing and `kh agent show routing.md` before routing.
+- Each gate passes before the next stage's work: `kh check`, `kh confirm`, `kh stage next`.
+- A board with open gates is not done: finish it, or ask with `kh ask` and end the turn.
+
 - The KiCad files and `kicad-harness.toml` are the source. Requirements that the KiCad files
   can't say go under `[intent]`. Keep no generators, specs or state files in the project.
   Programs for `kh build` and `kh edit` go to standard input and are not saved.
@@ -127,25 +136,36 @@ def leftovers(dest):
     return sorted(f for f in found if f not in ours)
 
 
-SETTINGS = {'user': '~/.claude/settings.json', 'project': '.claude/settings.json'}
+SETTINGS = {
+    ('claude', 'user'): '~/.claude/settings.json',
+    ('claude', 'project'): '.claude/settings.json',
+    ('codex', 'user'): '~/.codex/hooks.json',            # $CODEX_HOME/hooks.json where it is set
+    ('codex', 'project'): '.codex/hooks.json',
+}
+APPROVE = ('Codex runs them once you approve them: start it, open /hooks and trust the five '
+           'kicad-harness hooks. Until then nothing holds it to the gates')
 
 
-def install_hooks(scope='user', project='.', command='kh', remove=False):
-    """Add (or remove) the harness hooks in Claude Code's settings.json; returns (path,
-    a warning or None)."""
+def install_hooks(scope='user', project='.', command='kh', remove=False, agent='claude'):
+    """Add (or remove) the harness hooks in Claude Code's settings.json or Codex's hooks.json;
+    returns (path, a warning or None)."""
     from .harness import hooks
-    d = SETTINGS[scope]
-    path = os.path.expanduser(d) if scope == 'user' else os.path.join(
-        os.path.abspath(project), d)
-    hooks.install(path, command, remove)
+    d = SETTINGS[agent, scope]
+    home = os.environ.get('CODEX_HOME') if agent == 'codex' else None
+    if scope == 'user':
+        path = os.path.join(home, 'hooks.json') if home else os.path.expanduser(d)
+    else:
+        path = os.path.join(os.path.abspath(project), d)
+    hooks.install(path, command, remove, agent)
     warn = None
     exe = os.path.expandvars(command.split()[0].replace(
         '$CLAUDE_PROJECT_DIR', os.path.abspath(project)).replace(
         '${CLAUDE_PROJECT_DIR}', os.path.abspath(project)))
     if not remove and not shutil.which(exe):
         warn = (f'{command!r} is not on PATH here: the hooks will fail until it is '
-                '(or pass --command with its full path, e.g. '
-                '--command \'$CLAUDE_PROJECT_DIR/.venv/bin/kh\')')
+                '(or pass --command with its full path, e.g. ' + (
+                    '--command \'$CLAUDE_PROJECT_DIR/.venv/bin/kh\')' if agent == 'claude' else
+                    '--command "$PWD/.venv/bin/kh")'))
     return path, warn
 
 

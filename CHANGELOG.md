@@ -16,7 +16,7 @@ First release, for KiCad 11.
   `kh check` tests 24 of them.
 - **Stage gates.** A stage is passed with clean checks and recorded evidence (`kh stage`,
   `kh confirm`, `kh waive`, `kh ask`), `kh review` checks it all afresh, and hooks for Claude Code
-  hold the agent to it.
+  and Codex hold the agent to it: a turn can't end on a design that went past its gates.
 - **Poured rails.** `branch_a` beside `current_a` in `[intent.nets]` holds the tracks of a net to what
   they carry when its main current runs in pours (R0, R3).
 - **Load cases.** `[[intent.load_cases]]` names currents and the parts they run between. R3 and

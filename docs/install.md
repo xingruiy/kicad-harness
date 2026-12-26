@@ -5,7 +5,7 @@ ask it to install kicad-harness for your board project. These are the steps, for
 
 1. Install the package in a virtual environment and run `kh doctor`, as below.
 2. From the root of the board project install the skill: `kh agent install claude --project . --hooks`
-   for Claude Code, `kh agent install codex --project .` for Codex
+   for Claude Code, `kh agent install codex --project . --hooks` for Codex
    ([more on both](agents.md)).
 3. Start a new agent session in the board project.
 

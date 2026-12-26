@@ -14,6 +14,23 @@ Run `kh doctor` first. It says which tools are missing (KiCad 11 is required) an
 the stock symbol, footprint and 3D model folders: search those, not a guessed path. To use
 another KiCad 11 than the one it shows, set `KICAD_CLI` to its `kicad-cli`.
 
+## What can't be skipped
+
+However you work, by hand, with `kh build` or with a program or router of your own:
+
+1. **Make it a kicad-harness project** before the first part: `kh init` or `kh build`.
+2. **Declare `[intent]`** before the board: groups with the pins their parts serve, zones,
+   thermal, the nets' currents and skews. A check with nothing declared has nothing to measure:
+   it is reported as not checked, which is no pass.
+3. **Give the pins of your own symbols their electrical types.** With every pin passive, a clean
+   ERC says nothing (S3).
+4. **Read [placement.md](placement.md) before placing and [routing.md](routing.md) before
+   routing**, and work through their steps.
+5. **Pass each gate before the next stage's work**: `kh check`, `kh confirm` for what you really
+   checked, `kh stage next`. Don't leave the gates for the end, when the board is routed.
+6. **Finish or ask.** A board whose gates are open is not done. Say so, with what is missing, and
+   put what only the user can decide to them with `kh ask`.
+
 ## Review a design
 
 For a review, leave the board, answers and approvals untouched. Run `kh status --json`
@@ -83,14 +100,21 @@ earlier stage again, and a confirmation goes stale when its design changes. `kh 
 <stage>` goes back on purpose. When you are done there, `kh stage next --to <the stage
 you left>` passes the gates in order to get you back, with one check run.
 
-With `kh agent install claude --project . --hooks`, Claude Code hooks enforce all this:
+With `kh agent install claude --project . --hooks`, or `codex` for Codex, hooks enforce all
+this:
 - the status comes in at session start;
 - a whole-file write over a KiCad file is denied, and so is a folder outside the layout;
 - a KiCad file that no longer parses is sent back;
 - when you end a turn, errors from the checks of the stages you changed send you back to
   fix them or to ask. That covers stages up to the current one, and a later stage only
   when you changed files no earlier stage covers (working ahead on the schematic counts,
-  but unrouted nets don't count while you place the board).
+  but unrouted nets don't count while you place the board);
+- a design that went on past gates it never passed is sent back too, with what blocks them. A
+  routed board is held to the routing gate.
+
+In Codex they hold you to every project that your commands and patches change, also in a
+scratch folder, and to a new KiCad design in the repository that is no kicad-harness project
+yet. `kh` says so when it runs in a Codex session without them: tell the user.
 
 ## Start a project
 

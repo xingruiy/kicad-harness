@@ -60,7 +60,7 @@ python3 -m venv .venv
 . .venv/bin/activate
 pip install git+https://github.com/xingruiy/kicad-harness
 kh doctor                                     # checks that KiCad and the other tools are found
-kh agent install claude --project . --hooks   # for Codex: kh agent install codex --project .
+kh agent install claude --project . --hooks   # for Codex: codex instead of claude
 ```
 
 [docs/install.md](docs/install.md) covers the optional tools and how `kh` finds KiCad.

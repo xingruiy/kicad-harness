@@ -194,10 +194,8 @@ def test_review_fresh_cumulative_read_only(capsys, tmp_path, monkeypatch):
     assert code == 1 and json.loads(out)['blockers'][0]['kind'] == 'question'
 
 
-def test_codex_install_preserves_notes_and_rejects_invalid_options(capsys, tmp_path):
+def test_codex_install_preserves_notes(capsys, tmp_path):
     args = ['agent', 'install', 'codex', '--project', str(tmp_path), '--json']
-    assert run(capsys, *args, '--hooks')[0] == 2
-    assert not list(tmp_path.iterdir())
     agents = tmp_path / 'AGENTS.md'
     agents.write_text('# Hardware\n<!-- kicad-harness:end -->')
     assert run(capsys, *args)[0] != 0 and not (tmp_path / '.agents').exists()

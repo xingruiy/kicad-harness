@@ -43,6 +43,11 @@ def now():
     return datetime.datetime.now().astimezone().isoformat(timespec='seconds')
 
 
+def stamp(seconds):
+    """The time that now() gives, of a time in seconds."""
+    return datetime.datetime.fromtimestamp(seconds).astimezone().isoformat(timespec='seconds')
+
+
 def base():
     """The folder all records go in: $KICAD_HARNESS_CACHE, else kicad-harness/ in
     $XDG_CACHE_HOME or the system's cache folder of the user."""
@@ -161,8 +166,11 @@ class State:
         try:
             return self._save()
         except OSError as e:
-            raise RuntimeError(f'not recorded: {self.path} can\'t be written ({e}). Set {ENV} '
-                               'to a folder that can be') from e
+            raise RuntimeError(f'not recorded: {self.path} can\'t be written ({e}). ' + (
+                'Ask to run this command outside the sandbox: the hooks, which hold this session '
+                'to the gates, read the records there and nowhere else'
+                if os.environ.get('CODEX_THREAD_ID') else
+                f'Set {ENV} to a folder that can be')) from e
 
     def _save(self):
         # Lock a stable file, since atomic replacement changes the state file's inode.

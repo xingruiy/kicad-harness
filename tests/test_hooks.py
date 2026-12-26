@@ -1,4 +1,4 @@
-"""Claude Code hooks: the settings merge and each event, fed the JSON Claude Code sends
+"""Claude Code and Codex hooks: the settings merge and each event, fed the JSON the agent sends
 (no KiCad: the automated checks are stubbed)."""
 import io
 import json
@@ -79,9 +79,26 @@ def test_install_and_cli(tmp_path, capsys):
         hooks.install(str(path))
 
 
-def test_install_hooks_only_for_claude(tmp_path, capsys):
-    code = main(['agent', 'install', 'codex', '--project', str(tmp_path), '--hooks'])
-    assert code == 2
+def test_install_hooks_for_codex(tmp_path, capsys, monkeypatch):
+    code = main(['agent', 'install', 'codex', '--project', str(tmp_path), '--hooks', '--json',
+                 '--command', '/x/kh'])
+    out = json.loads(capsys.readouterr().out)
+    path = tmp_path / '.codex' / 'hooks.json'
+    assert code == 0 and out['settings'] == str(path) and '/hooks' in out['approve']
+    data = json.load(open(path))['hooks']
+    assert set(data) == set(hooks.EVENTS.values())
+    stop = data['Stop'][0]['hooks'][0]['command']
+    assert stop == '/x/kh agent hook stop --agent codex || exit 1'
+    assert os.system(stop + ' 2>/dev/null') >> 8 == 1    # no kh there: reported, never a block
+    assert data['PostToolUse'][0]['matcher'] == '^(Bash|apply_patch)$'
+    before = path.read_text()
+    assert main(['agent', 'hooks', 'codex', '--project', str(tmp_path), '--command', '/x/kh']) == 0
+    assert path.read_text() == before                    # twice changes nothing: still approved
+    assert main(['agent', 'hooks', 'codex', '--project', str(tmp_path), '--remove']) == 0
+    assert json.load(open(path)) == {}
+    monkeypatch.setenv('CODEX_HOME', str(tmp_path / 'home'))
+    main(['agent', 'hooks', 'codex'])
+    assert (tmp_path / 'home' / 'hooks.json').exists()
 
 
 # ------------------------------------------------------------------ events
@@ -295,7 +312,7 @@ def test_hook_cli(proj, monkeypatch, capsys):
     monkeypatch.setattr('sys.stdin', io.StringIO(''))
     assert main(['agent', 'hook', 'stop']) == 0 and capsys.readouterr().out == ''
 
-    def boom(event, data):
+    def boom(event, data, agent):
         raise RuntimeError('bug')
     monkeypatch.setattr(hooks, 'run', boom)
     monkeypatch.setattr('sys.stdin', io.StringIO('{}'))

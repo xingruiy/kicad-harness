@@ -25,11 +25,12 @@ stages: process, schematic, footprints, placement, routing, fab.
   fit the design to the user as a question, so the agent need not bend the design to
   pass. Mounting holes centred on the board's edge are one example: the checks report them as
   outside the outline. The agent asks, the user accepts it, and the waiver names that question.
-- **Claude Code hooks**, an addition for that agent.
+- **Hooks** for Claude Code and Codex, which hold the agent to the gates.
   - The session starts with the project's status.
   - Writing a whole KiCad file over an existing one is denied, and so is a folder outside
     the layout.
   - An edit that breaks a KiCad file is sent back.
+  - A design that went on past gates it never passed is sent back, with what blocks them.
   - Ending a turn runs the checks of the stages the session changed, up to the current
     stage. A later stage is checked only when files no earlier stage covers changed, so
     placing a board doesn't trigger the fab check for unrouted nets. While the checks

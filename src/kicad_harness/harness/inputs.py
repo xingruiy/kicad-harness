@@ -48,7 +48,7 @@ def files(p, stage):
                 out.append(os.path.join(kd, top))
                 try:
                     out += [os.path.join(kd, sub) for _, sub in sheet_tree(out[-1])]
-                except (ValueError, OSError, IndexError):
+                except (AssertionError, ValueError, OSError, IndexError):
                     pass  # broken sheet: the top-level file still invalidates the check
         out += [os.path.join(kd, 'sym-lib-table'), pro_file(p), *_own_libs(p, 'sym_libs')]
     elif stage == 'footprints':
@@ -371,6 +371,11 @@ def hashes(p, stages=STAGES):
     if json.dumps(cache, sort_keys=True) != before:
         S.write_cache(p, 'inputs.json', cache)
     return out
+
+
+def no_files(p):
+    """The fingerprints(own=True) of a project that has none of its files yet."""
+    return {st: _fingerprint(p, []) for st in STAGES}
 
 
 def fingerprints(p, stages=STAGES, own=False):

@@ -725,7 +725,7 @@ def cmd_cad(args):
 
 
 def cmd_agent(args):
-    from .agent import install, install_hooks, leftovers, skill_files
+    from .agent import APPROVE, install, install_hooks, leftovers, skill_files
     if args.sub == 'show':
         files = skill_files()
         emit(args, dict(file=args.file, content=files[args.file]), files[args.file])
@@ -734,14 +734,15 @@ def cmd_agent(args):
         return run_hook(args)
     scope = 'project' if args.project else 'user'
     if args.sub == 'hooks':
-        path, warn = install_hooks(scope, args.project or '.', args.command, args.remove)
-        emit(args, dict(settings=path, removed=args.remove, warning=warn),
-             (f'removed the kicad-harness hooks from {path}' if args.remove else
-              f'added the kicad-harness hooks to {path}') + (f'\n{warn}' if warn else ''))
+        path, warn = install_hooks(scope, args.project or '.', args.command, args.remove,
+                                   args.agent)
+        approve = APPROVE if args.agent == 'codex' and not args.remove else None
+        emit(args, dict(settings=path, removed=args.remove, warning=warn,
+                        **({'approve': approve} if approve else {})),
+             '\n'.join(x for x in (
+                 f'removed the kicad-harness hooks from {path}' if args.remove else
+                 f'added the kicad-harness hooks to {path}', warn, approve) if x))
         return 0
-    if args.hooks and args.agent != 'claude':
-        return fail(args, ValueError('--hooks installs the Claude Code adapter. For Codex '
-                                     'use --project . and kh review --json'), 2)
     dest, written = install(args.agent, scope, args.project or '.', args.dest)
     kept = leftovers(dest)
     data, text = dict(dest=dest, written=written, kept=kept), \
@@ -749,17 +750,20 @@ def cmd_agent(args):
         + (f'\nkept, not part of the skill: {", ".join(kept)} (agents read them too: delete what '
            'you don\'t need)' if kept else '')
     if args.hooks:
-        path, warn = install_hooks(scope, args.project or '.', args.command)
+        path, warn = install_hooks(scope, args.project or '.', args.command, agent=args.agent)
         data.update(settings=path, warning=warn)
         text += f'\nadded the kicad-harness hooks to {path}' + (f'\n{warn}' if warn else '')
+        if args.agent == 'codex':
+            data['approve'] = APPROVE
+            text += f'\n{APPROVE}'
     emit(args, data, text)
     return 0
 
 
 def run_hook(args):
-    """`kh agent hook EVENT`: Claude Code's event JSON on stdin, the reply on stdout.  It
-    exits 0 whatever it decides (exit 2 would make Claude Code block on stderr); a crash
-    exits 1, which Claude Code reports without blocking."""
+    """`kh agent hook EVENT`: the agent's event JSON on stdin, the reply on stdout.  It
+    exits 0 whatever it decides (exit 2 would make the agent block on stderr); a crash
+    exits 1, which the agent reports without blocking."""
     from .harness import hooks
     raw = sys.stdin.read()
     try:
@@ -767,7 +771,7 @@ def run_hook(args):
     except ValueError:
         data = {}
     try:
-        out = hooks.run(args.event, data)
+        out = hooks.run(args.event, data, args.agent)
     except Exception as e:                       # never stop the agent over a hook's bug
         print(f'kh agent hook {args.event}: {type(e).__name__}: {e}', file=sys.stderr)
         return 1
@@ -1105,20 +1109,23 @@ def parser():
     s.add_argument('agent', choices=('claude', 'codex'))
     s.add_argument('--project', nargs='?', const='.', help='install into this repo instead')
     s.add_argument('--dest', help='exact folder to write the skill to')
-    s.add_argument('--hooks', action='store_true', help="also add the harness hooks to Claude "
-                   "Code's settings.json (see `kh agent hooks`)")
+    s.add_argument('--hooks', action='store_true', help="also add the harness hooks, which hold "
+                   "the agent to the gates (see `kh agent hooks`)")
     s.add_argument('--command', default='kh', help='how the hooks run kh (default: kh on '
                    'PATH; e.g. .venv/bin/kh)')
     s = add(gs, 'hooks', cmd_agent, "add the harness hooks to Claude Code's settings.json "
-            '(~/.claude/settings.json; --project: the repo\'s .claude/settings.json)')
-    s.add_argument('agent', choices=('claude',))
+            "(~/.claude/settings.json; --project: the repo's .claude/settings.json) or to Codex's "
+            "hooks.json (~/.codex; --project: the repo's .codex), where you approve them under "
+            '/hooks')
+    s.add_argument('agent', choices=('claude', 'codex'))
     s.add_argument('--project', nargs='?', const='.', help='the repo to add them to')
     s.add_argument('--command', default='kh', help='how the hooks run kh (default: kh on '
                    'PATH; e.g. .venv/bin/kh)')
     s.add_argument('--remove', action='store_true', help='take the hooks out again')
-    s = add(gs, 'hook', cmd_agent, 'run one hook: Claude Code event JSON on stdin, the '
+    s = add(gs, 'hook', cmd_agent, "run one hook: the agent's event JSON on stdin, the "
             'reply on stdout (what the installed hooks call)')
     s.add_argument('event', choices=HOOK_EVENTS)
+    s.add_argument('--agent', choices=('claude', 'codex'), default='claude')
     s = add(gs, 'show', cmd_agent, 'print a skill file (SKILL.md, rules.md, api.md, ...)')
     s.add_argument('file', nargs='?', default='SKILL.md')
     return p
@@ -1127,6 +1134,7 @@ def parser():
 def main(argv=None):
     args = parser().parse_args(argv, namespace=argparse.Namespace(json=False))
     chosen = getattr(args, 'kicad_cli', None)
+    unheld(args)
     try:
         with nullcontext() if chosen is None else use_kicad_cli(chosen):
             return args.func(args)
@@ -1134,6 +1142,22 @@ def main(argv=None):
         return fail(args, e, 2)
     except (FileNotFoundError, FileExistsError, ValueError, RuntimeError, KeyError) as e:
         return fail(args, e, 1)
+
+
+DESIGNING = ('init', 'build', 'edit', 'check', 'review', 'stage', 'confirm', 'status')
+
+
+def unheld(args):
+    """Say, on stderr, that a command of design work runs in a Codex session that no hook of ours
+    has run in: not installed, or not approved, which Codex passes over in silence."""
+    thread = os.environ.get('CODEX_THREAD_ID')
+    if not thread or args.cmd not in DESIGNING:
+        return
+    from .harness import work
+    if not work.known(thread):
+        print('kh: no kicad-harness hook has run in this Codex session, so nothing holds it to the '
+              'gates. Tell the user: `kh agent hooks codex --project .` installs the hooks, and '
+              'Codex runs them once they are trusted under /hooks.', file=sys.stderr)
 
 
 def fail(args, e, code):
