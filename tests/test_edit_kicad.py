@@ -14,7 +14,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
-from boards import field, part, read_board
+from boards import field, part, read_board, set_field
 from test_native_project import INNER, OTHER, ROOT, SHEET, _demo_at, _empty_with, _sheet_with
 
 from kicad_harness import generation, project, rules, session as sessions, tools, transaction
@@ -373,13 +373,38 @@ def test_live_and_headless_make_the_same_change(root, tmp_path, proven, capsys, 
 
 
 def test_a_footprint_that_ipc_would_change_further(behind, proven, capsys, monkeypatch):
-    """kicad-python drops part of a turned footprint: the rehearsal finds it, the open board
-    never sees it."""
+    """The rehearsal finds it, the open board never sees it.  Which footprints KiCad changes
+    further differs between versions, so here more of R1 is changed on the rehearsal's copy."""
+    push = ipc.Editor.push
+
+    def further(self, *args):
+        push(self, *args)
+        if not self.socket:
+            user_moves(ipc.Board(self._client, self._specifier), 'R1', 100000)
+    monkeypatch.setattr(ipc.Editor, 'push', further)
     with opened(behind, monkeypatch) as (api, _):
         before = api.get_as_string()
         r = kh_edit(capsys, monkeypatch, behind, BOARD_VALUE)
-        assert r['status'] == 'needs_close' and 'rehearsal' in r['blockers'][0]['message']
+        assert r['status'] == 'needs_close' and r['changes'] == []
+        why = r['blockers'][0]['message']
+        assert 'rehearsal' in why and 'footprint R1: property "Reference"' in why
         assert api.get_as_string() == before
+
+
+def test_a_live_value_of_a_turned_footprint(behind, proven, capsys, monkeypatch):
+    """KiCad 11.0.0-rc1 swaps the corners of its rectangles too, and a later nightly doesn't:
+    the edit is made only where the value alone changes."""
+    alone = value_alone_changes(behind / 'demo.kicad_pcb', 'R1', '11k')
+    with opened(behind, monkeypatch) as (api, _):
+        before = api.get_as_string()
+        r = kh_edit(capsys, monkeypatch, behind, BOARD_VALUE)
+        after = api.get_as_string()
+    if alone:
+        assert (r['status'], r['mode']) == ('applied', 'live'), r
+        assert parse(after) == with_value(before, 'R1', '11k') != parse(before)
+    else:
+        assert r['status'] == 'needs_close' and 'rehearsal' in r['blockers'][0]['message'], r
+        assert after == before
 
 
 def on_the_users_board(monkeypatch, name, first):
@@ -418,19 +443,24 @@ def test_the_editor_goes_away(root, proven, unchecked, capsys, monkeypatch, when
     assert {f: b for f, b in tree(root).items() if not f.endswith('.lck')} == before
 
 
-def value_alone_changes(path):
+def with_value(text, ref, value):
+    """A board's tree with another Value of one footprint."""
+    tree = parse(text)
+    set_field(part(tree, ref), 'Value', value)
+    return tree
+
+
+def value_alone_changes(path, ref, value):
     """Whether this KiCad, sent a footprint's new Value, has it then and all else as it was: on
-    the probe's board, opened anew."""
-    path.write_text(ipc.PROBE_BOARD)
-    old, new = '"Value" "before"', '"Value" "after"'
+    a copy of the board, opened anew."""
     with ipc._board(path, tools.kicad_command()) as api:
         before = api.get_as_string()
-        assert before.count(old) == 1 and new not in before
-        fp, = api.get_footprints()
-        fp.value_field.text.value = 'after'
+        assert with_value(before, ref, value) != parse(before)
+        fp, = [f for f in api.get_footprints() if f.reference_field.text.value == ref]
+        fp.value_field.text.value = value
         api.update_items([fp])
         after = api.get_as_string()
-    return new in after and after.replace(new, old) == before
+    return parse(after) == with_value(before, ref, value)
 
 
 def test_doctor_says_what_was_tried(tmp_path, capsys):
@@ -442,7 +472,9 @@ def test_doctor_says_what_was_tried(tmp_path, capsys):
     board, sheet = (c['editors'][k]['headless'] for k in ('board', 'sheet'))
     assert all(board[op]['ok'] for op in ('snapshot', 'drop', 'push', 'update', 'remove')), board
     assert not board['undo']['ok']
-    assert board['update_footprint']['ok'] == value_alone_changes(tmp_path / 'p.kicad_pcb'), board
+    path = tmp_path / 'p.kicad_pcb'
+    path.write_text(ipc.PROBE_BOARD)
+    assert board['update_footprint']['ok'] == value_alone_changes(path, 'P1', 'after'), board
     assert all(row['ok'] != bool(row.get('reason')) for row in board.values()), board
     assert sheet['snapshot']['ok'] and not sheet['update']['ok']
     assert c['edit'] == dict(headless=True, live=False,
