@@ -91,9 +91,23 @@ kicad-harness has been tested with Claude Opus 5.6 and `gpt6.3-astra`, and not w
 - [The rulebook](docs/rulebook.md): The 30 rules by stage, with pictures
 - [Using it by hand](docs/cli.md): The commands and the library
 - [Boards made with it](docs/boards.md): The six examples, in pictures
+- [Contributing](CONTRIBUTING.md): Fixing kicad-harness itself, and what to keep out
 - [Development](docs/development.md): Tests, CI and releases
 
 See also the [changelog](CHANGELOG.md) and the [review benchmark](BENCHMARK.md).
+
+## Contributing
+
+Did `kh`, a rule or the skill get something wrong on your board? Please fix it here instead of working
+around it, so that everyone gets the fix. Your agent can do the work and open the pull request.
+
+- **Keep it generic.** A change has to be right for any KiCad 11 project, not only for yours.
+- **Leave out everything private.** This repository is public: no design files, customer or product
+  names, paths, logs or keys. Show the problem with a small made-up example.
+- **Look before it is published.** The agent is told to show you all it would push or post, and to wait
+  for your yes.
+
+[CONTRIBUTING.md](CONTRIBUTING.md) has the details.
 
 ## License
 

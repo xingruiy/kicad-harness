@@ -25,6 +25,10 @@ them to the agent, which runs `kh` for you. Say what you want in your own words:
 Your part is to answer its questions, accept or refuse the exceptions it brings you, and look at the
 result before you order.
 
+If kicad-harness itself gets something wrong, the agent offers to fix it for everyone with a pull
+request. It should show you all that would become public and wait for your yes. See
+[CONTRIBUTING.md](../CONTRIBUTING.md) for what to keep out.
+
 For Codex, see its documentation of
 [skills](https://developers.openai.com/codex/skills/) and
 [AGENTS.md](https://developers.openai.com/codex/guides/agents-md/).

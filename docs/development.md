@@ -1,5 +1,7 @@
 # Development
 
+Read [CONTRIBUTING.md](../CONTRIBUTING.md) before you open a pull request.
+
 ```sh
 pip install -e '.[dev]'
 ruff check . && pytest              # unit tests, no KiCad needed

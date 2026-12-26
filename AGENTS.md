@@ -5,6 +5,10 @@ Keep it **generic**. No project, board, part or vendor-application details go in
 library, the rules or the skill: they belong in the user's project (its KiCad files and
 kicad-harness.toml). `tests/test_rules.py` guards the rulebook.
 
+This repository is public and takes changes from its users. [CONTRIBUTING.md](CONTRIBUTING.md) says
+what must stay out of the code, tests, commit messages and pull requests, and what to show the user
+before anything is pushed.
+
 ## Codex in this checkout
 
 This repository develops the toolkit. Board projects receive their own instructions from

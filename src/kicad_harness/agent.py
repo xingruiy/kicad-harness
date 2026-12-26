@@ -48,6 +48,10 @@ Read `kh rules --stage STAGE` for the relevant constraints.
   affected stage. Report any remaining risk. Use `kh stage next` to advance only when
   completing a stage. Confirmations and waivers are recorded on this machine only, so name
   them in the report.
+- If kicad-harness itself is at fault, don't hide it with a workaround here. Offer the user
+  a fix as a pull request to https://github.com/xingruiy/kicad-harness, made in a separate
+  clone by its CONTRIBUTING.md. Keep it generic, with nothing private or from this board in
+  it. Show the user everything that would be public, and push or post only after their yes.
 {END}
 '''
 

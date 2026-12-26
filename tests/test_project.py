@@ -54,6 +54,14 @@ def test_skill_files():
     assert 'schema_version = 1' in files['examples/intent.toml']
 
 
+def test_agents_are_told_how_to_contribute():
+    """Generic, nothing private, and nothing published without the user's yes."""
+    for text in (agent.skill_files()['SKILL.md'], agent.AGENTS_BLOCK):
+        for words in ('https://github.com/xingruiy/kicad-harness', 'CONTRIBUTING.md', 'generic',
+                      'private', 'separate clone', 'yes'):
+            assert words in ' '.join(text.split()), words
+
+
 def test_a_new_project_names_its_top_level_sheet(tmp_path):
     """Else KiCad 11 adds the sheet on opening the project, with a UUID of zeros (S3)."""
     from kicad_harness import schematic

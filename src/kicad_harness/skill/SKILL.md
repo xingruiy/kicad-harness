@@ -145,8 +145,23 @@ the review separately from the design. A stage is done only when `kh stage next`
 ## Tool failures
 
 If a check cannot run, report the command, diagnostic and affected coverage. Preserve
-the design. Change the harness itself only when that work is in scope. Never alter
-a rule or a project limit just to clear a gate.
+the design. Never alter a rule or a project limit just to clear a gate.
+
+## Problems in kicad-harness itself
+
+When `kh`, a rule or this skill is wrong or lacks something, don't hide it with a workaround in
+the board project. Tell the user, and offer to fix it for everyone with a pull request to
+https://github.com/xingruiy/kicad-harness. If they agree, follow its `CONTRIBUTING.md`:
+
+- Work in a separate clone, never in the board project or the installed package.
+- Keep it **generic**: right for any KiCad 11 project, with nothing about this board in it.
+- Keep **private information** out of the code, tests, pictures, branch names, commit messages
+  and pull request: no design files, no project, customer or product names, no paths, raw logs
+  or keys. Show the problem with a small made-up example, not a renamed copy of the design.
+- The repository is public. Before you push or post anything, an issue included, show the user the
+  full diff, the commit messages and the text, and wait for a clear yes.
+
+If they'd rather not, carry on with the board and name the problem in your report.
 
 ## Reference
 
