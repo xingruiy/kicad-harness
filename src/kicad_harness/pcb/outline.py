@@ -29,15 +29,20 @@ def dxf_entities(path):
 
 
 def dxf_frame(ents):
-    """(xmin, ymax) of the drawing: DXF y is up, so (u, v) = (x - xmin, ymax - y)."""
-    xs = [e[k] for e in ents for k in ('10', '11') if k in e]
-    ys = [e[k] for e in ents for k in ('20', '21') if k in e]
-    xmin, ymax = min(xs), max(ys)
-    for e in ents:     # arcs reach past their centres; widen by the radius
-        if e['type'] == 'ARC':
-            xmin = min(xmin, e['10'] - e['40'])
-            ymax = max(ymax, e['20'] + e['40'])
-    return xmin, ymax
+    """(xmin, ymax) of what is drawn: DXF y is up, so (u, v) = (x - xmin, ymax - y)."""
+    xs, ys = [], []
+    for e in ents:
+        if e['type'] == 'LINE':
+            xs += [e['10'], e['11']]
+            ys += [e['20'], e['21']]
+            continue
+        a, b = e['50'], e['51']
+        sweep = (b - a) % 360 or 360
+        # an arc reaches furthest at its ends, or where it passes 0, 90, 180 or 270 degrees
+        for deg in [a, b] + [q for q in (0, 90, 180, 270) if (q - a) % 360 < sweep]:
+            xs.append(e['10'] + e['40'] * math.cos(math.radians(deg)))
+            ys.append(e['20'] + e['40'] * math.sin(math.radians(deg)))
+    return min(xs), max(ys)
 
 
 def dxf_segments(path, arc_step=5.0):
