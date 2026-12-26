@@ -15,7 +15,8 @@ Each side lists its pins in reading order (left and right top to bottom, top and
 left to right); None leaves a gap: a pin at the end of the top or bottom side has
 its name run into the first side pin's name, which ic() refuses, so start such a side with
 None.  Pins sit 2.54 mm apart and on the 2.54 mm grid, so
-wires drawn by kicad_harness.sheet meet them.  Pin numbers are numbers: an exposed pad takes
+wires drawn by kicad_harness.sheet meet them; they are 2.54 mm long, or 5.08 mm where a
+number has three or more characters.  Pin numbers are numbers: an exposed pad takes
 the next number (rule S3).  A BGA's pins take its ball names (A1, AA12).  Pins of one
 name (three VM pins, two OUT pins) go on one place: `Pin('9', 'VM', 'power_in',
 stack=('10', '11'))` draws pin 9 and stacks 10 and 11 on it, hidden and passive (KLC
@@ -37,7 +38,6 @@ from dataclasses import dataclass
 from .sexpr import SYMBOL_FORMAT, S, Sym, dump, field_node, find, find_all, header, parse
 
 PITCH = 2.54
-PIN_LEN = 2.54
 FONT = 1.27
 CHAR = 0.85 * FONT          # mean width of a pin-name character, for the body width
 NAME_OFFSET = 0.762         # pin name inside the body edge (pin_names offset)
@@ -114,6 +114,13 @@ def span(n):
     return 2 * PITCH * math.ceil((n + 1) / 2)
 
 
+def pin_length(pins):
+    """The length of a symbol's pins: whole pitches that hold the longest number drawn on one,
+    so that a ball name (V17, AA12) does not run over the edge of the body."""
+    longest = max((len(str(p.number)) for p in pins if not p.hidden), default=1)
+    return PITCH * math.ceil(longest * CHAR / PITCH)
+
+
 def name_box(p, x, y, angle, x0, y0):
     """Approximate box (l, b, r, t) of a pin's name inside the body, symbol frame (y up)."""
     if p.hidden or not p.name or p.name == '~':
@@ -137,10 +144,10 @@ def name_clashes(places, x0, y0):
             min(a[3], b[3]) - max(a[1], b[1]) > 0.05]
 
 
-def box(name, left, right, top, bottom, width=None, height=None):
+def box(name, left, right, top, bottom, width=None, height=None, length=PITCH):
     """(x0, y0, [(pin, x, y, angle)]): the half width and height of a body holding these
     pins on its sides, and where each pin goes.  The body is sized to its pins and their
-    names unless width / height (mm) are given."""
+    names unless width / height (mm) are given.  length: the pins'."""
     left, right, top, bottom = (list(x) for x in (left, right, top, bottom))
     names = lambda side: max((len(p.name) for p in side if p), default=0)
     w = width or max(span(max(len(top), len(bottom))),
@@ -163,8 +170,8 @@ def box(name, left, right, top, bottom, width=None, height=None):
                 continue
             step = (i + 1) * PITCH
             along = -n / 2 + step if side in ('top', 'bottom') else n / 2 - step
-            at = {'left': (-x0 - PIN_LEN, along), 'right': (x0 + PIN_LEN, along),
-                  'top': (along, y0 + PIN_LEN), 'bottom': (along, -y0 - PIN_LEN)}[side]
+            at = {'left': (-x0 - length, along), 'right': (x0 + length, along),
+                  'top': (along, y0 + length), 'bottom': (along, -y0 - length)}[side]
             places.append((p, round(at[0], 4), round(at[1], 4), SIDE_ANGLE[side]))
     clash = name_clashes(places, x0, y0)
     if clash:
@@ -182,7 +189,7 @@ def rectangle(x0, y0):
              S('fill', S('type', Sym('background'))))
 
 
-def pin_nodes(places):
+def pin_nodes(places, length=PITCH):
     """The pin nodes; a pin's `stack` numbers follow it at the same point, hidden and
     passive (KiCad's stacked pins, KLC S4.3: one wire end joins them all, and a hidden
     power pin would join a global net of its name).  Under a no_connect pin they stay
@@ -192,7 +199,7 @@ def pin_nodes(places):
     for p, x, y, a in places:
         for i, num in enumerate(p.numbers()):
             kind = p.type if not i or p.type == 'no_connect' else 'passive'
-            pin = S('pin', Sym(kind), Sym('line'), S('at', x, y, a), S('length', PIN_LEN))
+            pin = S('pin', Sym(kind), Sym('line'), S('at', x, y, a), S('length', length))
             if p.hidden or i:
                 pin.append(S('hide', True))
             pin += [S('name', p.name, font_effects()), S('number', num, font_effects())]
@@ -211,11 +218,14 @@ def ic(name, left=(), right=(), top=(), bottom=(), ref='U', value=None, footprin
             raise ValueError(f'{name}: give the pins and sizes in the units, not beside them')
         if not units:
             raise ValueError(f'{name}: units is empty')
+        length = pin_length([p for u in units for side in (u.left, u.right, u.top, u.bottom)
+                             for p in side if p])
         boxes = [box(f'{name} unit {i}' + (f' ({u.name})' if u.name else ''), u.left,
-                     u.right, u.top, u.bottom, u.width, u.height)
+                     u.right, u.top, u.bottom, u.width, u.height, length)
                  for i, u in enumerate(units, 1)]
     else:
-        boxes = [box(name, left, right, top, bottom, width, height)]
+        length = pin_length([p for side in (left, right, top, bottom) for p in side if p])
+        boxes = [box(name, left, right, top, bottom, width, height, length)]
     nums = [n for _, _, places in boxes for p, *_ in places for n in p.numbers()]
     dup = sorted({n for n in nums if nums.count(n) > 1}, key=number_key)
     if dup:
@@ -223,10 +233,10 @@ def ic(name, left=(), right=(), top=(), bottom=(), ref='U', value=None, footprin
     if units is None:
         x0, y0, places = boxes[0]
         drawn = [S('symbol', f'{name}_0_1', rectangle(x0, y0)),
-                 S('symbol', f'{name}_1_1', *pin_nodes(places))]
+                 S('symbol', f'{name}_1_1', *pin_nodes(places, length))]
     else:                      # no common unit 0: each unit has its own body
         drawn = [S('symbol', f'{name}_{i}_1', *([S('unit_name', u.name)] if u.name else []),
-                   rectangle(x0, y0), *pin_nodes(places))
+                   rectangle(x0, y0), *pin_nodes(places, length))
                  for i, (u, (x0, y0, places)) in enumerate(zip(units, boxes), 1)]
     x0, y0 = max(b[0] for b in boxes), max(b[1] for b in boxes)
     return S('symbol', name, S('pin_names', S('offset', NAME_OFFSET)),

@@ -102,6 +102,23 @@ def test_bga_ball_numbers():
            right=[Pin('B1', 'D'), Pin('A10', 'E'), Pin('A2', 'F')])
 
 
+def test_pins_are_as_long_as_their_numbers():
+    """A ball name such as V17 stays on its pin instead of running over the body's edge."""
+    def drawn(sym):
+        return [(find(p, 'number')[1], find(p, 'length')[1], find(p, 'at')[1:])
+                for u in find_all(sym, 'symbol') for p in find_all(u, 'pin')]
+    assert {length for _, length, _ in drawn(buck())} == {2.54}          # short numbers: as before
+    for number in ('V17', 'AA12', '100'):
+        sym = ic('X', units=[Unit(left=[Pin(number, 'A')]), Unit(right=[Pin('2', 'B')])])
+        pins = drawn(sym)
+        assert {length for _, length, _ in pins} == {5.08}               # alike in every unit
+        for unit, (_, length, (x, y, _)) in zip(find_all(sym, 'symbol'), pins):
+            assert abs(x) - length == pytest.approx(abs(find(find(unit, 'rectangle'), 'start')[1]))
+            assert abs(x / 2.54 - round(x / 2.54)) < 1e-6
+    hidden = ic('X', left=[Pin('9', 'VM', 'power_in', stack=('100',))])
+    assert {length for _, length, _ in drawn(hidden)} == {2.54}      # a stacked number is hidden
+
+
 def fpga():
     from kicad_harness.symbol import Unit
     return ic('FPGA', footprint='lib:BGA', units=[

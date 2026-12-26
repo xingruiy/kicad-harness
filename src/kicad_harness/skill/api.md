@@ -942,7 +942,8 @@ s.root.place('my_board:LM5145', (101.6, 76.2), ref='U1')
   to right); `None` leaves a gap.  A top or bottom pin at the end of its side has its name
   run into the first side pin's name: `ic()` raises then, so start that side with `None`
   (or centre the pin with a few, and a `width=` to hold them).
-- Pins sit 2.54 mm apart on the 2.54 mm grid. The body fits the pins and names unless
+- Pins sit 2.54 mm apart on the 2.54 mm grid, 5.08 mm long where a number has three or more
+  characters (a ball such as `V17`). The body fits the pins and names unless
   `width=` / `height=` (multiples of 5.08 mm) are given.
 - Pin numbers must be numbers (an exposed pad takes the next one, S3) or, for a BGA, its
   ball names (`Pin('A1', ...)`, `Pin('AA12', ...)`); a duplicate number or an unknown pin
