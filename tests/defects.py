@@ -385,6 +385,13 @@ def far_crystal(root):
     _move(root, 'C1', 130, 70, 0)
 
 
+def loose_capacitor(root):
+    """C2, the output capacitor, dragged to the far corner and named in no group."""
+    _replace(_toml(root), '    {ref = "C2", near = ["U1.2"]},\n', '')
+    _placed(root)
+    _move(root, 'C2', 135, 71, 0)
+
+
 def part_out_of_zone(root):
     """R1 of the sense zone dragged into the supply zone."""
     _split(root)
@@ -680,6 +687,8 @@ DEFECTS = {
                      no_courtyard, 'ourtyard'),
     'far-crystal': ('L2', 'placement', 'a crystal 10 mm from the IC pin it serves',
                     far_crystal, 'from U1 pad 3'),
+    'loose-capacitor': ('L2', 'placement', 'a capacitor in no group, far from every supply pin',
+                        loose_capacitor, 'No group names the pins they serve'),
     'part-out-of-zone': ('L3', 'placement', 'a part dragged out of its zone',
                          part_out_of_zone, "R1 lies outside its zone 'sense'"),
     'noise-by-analog': ('L3', 'placement', 'an analog zone beside a switching zone',

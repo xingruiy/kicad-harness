@@ -657,6 +657,59 @@ def test_support_distances_ground_only_toward_the_ic():
     assert checks.support_distances(s, pads)[0] == [('C2', 1.23, 'U1 pad 1 (GND)', 1.0)]
 
 
+def loose_capacitors(tmp_path, *caps, groups=''):
+    """The findings on a rail with one IC supply pin at (0, 0), fed by L1 at (60, 0)."""
+    from kicad_harness import project
+    root = tmp_path / f'p{len(list(tmp_path.iterdir()))}'
+    project.init(root, 'p')
+    pin = '(pad "1" smd rect (at 0 0) (size 1 1) (net "/VDD") (layers "F.Cu") (pintype "power_in"))'
+    (root / 'p.kicad_pcb').write_text(
+        '(kicad_pcb (footprint "X" (layer "F.Cu") (at 0 0) (property "Reference" "U1") '
+        + pin + ' (pad "3" smd rect (at 0 -20) (size 1 1) (net "/VDD") (layers "F.Cu") '
+        '(pintype "passive")) (pad "2" smd rect (at -5 0) (size 1 1) (net "/OUT") (layers "F.Cu") '
+        '(pintype "output")))' + chip('L1', (60, 0), '/SW', '/VDD') + ''.join(
+            chip(ref, at, net, 'GND').replace(
+                '(property "Reference"', f'(property "Value" "{value}") (property "Reference"')
+            for ref, at, net, value in caps) + ')')
+    with open(root / 'kicad-harness.toml', 'a') as f:
+        f.write(groups)
+    ctx = checks.Context(project.load(root))
+    return checks.loose_capacitors(ctx, ctx.board_pad_map)
+
+
+def test_a_capacitor_that_no_group_names_is_measured_too(tmp_path):
+    # pad 1 of the chip lies 0.8 mm left of its middle, both pads reach 0.4 and 0.5 mm out
+    near, far = ('C1', (2.0, 0), '/VDD', '100nF'), ('C2', (8.0, 0), '/VDD', '0.47µF')
+    found = loose_capacitors(tmp_path, near, far)
+    assert [(s, r) for s, _, r in found] == [('warning', 'C2')]
+    assert found[0][1].startswith('/VDD: C2 (0.47µF) is 6.30 mm from U1 pad 1, more than 2 mm')
+    assert 'intent.groups' in found[0][1]
+    # a pin stacked on the first is passive in KiCad's symbols, and a supply pin all the same
+    assert loose_capacitors(tmp_path, ('C1', (2.0, -20), '/VDD', '100nF')) == []
+    # one finding a rail, the farthest first
+    both = loose_capacitors(tmp_path, far, ('C3', (12.0, 0), '/VDD', '100n'))
+    assert len(both) == 1 and both[0][1].index('C3') < both[0][1].index('C2')
+    # named with its pin, it is the group's: support_distances measures it
+    group = ('[[intent.groups]]\nname = "U1"\nanchor = "U1"\n'
+             'members = [{ref = "C2", near = ["U1.1"], max_distance_mm = 7}]\n')
+    assert loose_capacitors(tmp_path, far, groups=group) == []
+
+
+def test_loose_capacitors_that_need_no_group(tmp_path):
+    # bulk has 10 mm; where the rail is fed it stands well too; a signal's filter is no matter of L2
+    assert loose_capacitors(tmp_path, ('C1', (9.0, 0), '/VDD', '22uF'),
+                            ('C2', (58.0, 4.0), '/VDD', '47µF'),
+                            ('C3', (30.0, 0), '/OUT', '100nF')) == []
+    assert 'more than 10 mm' in loose_capacitors(tmp_path, ('C1', (30, 0), '/VDD', '4u7'))[0][1]
+
+
+@pytest.mark.parametrize('text, farad', [
+    ('100nF', 1e-7), ('0.47µF', 4.7e-7), ('4u7', 4.7e-6), ('10 uF', 1e-5), ('18p', 1.8e-11),
+    ('DNP', None), ('', None), ('100', None)])
+def test_farads(text, farad):
+    assert checks.farads(text) == (farad and pytest.approx(farad))
+
+
 def test_l2_reads_the_groups_of_the_intent(tmp_path):
     from kicad_harness import project
     root = tmp_path / 'p'

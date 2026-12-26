@@ -29,12 +29,14 @@ from .schematic import (
 
 def drc_placement(ctx):
     """L2: DRC courtyard, rule-area, copper-to-edge and hole violations, every part on the
-    board (DRC doesn't flag a footprint lying outside the outline), and each group's
-    support parts at the pins they serve (support_distances)."""
+    board (DRC doesn't flag a footprint lying outside the outline), each group's support
+    parts at the pins they serve (support_distances), and the capacitors no group names
+    (loose_capacitors)."""
     out = summarize(v for v in drc_items(ctx.drc)
                     if not v.get('excluded') and DRC_PLACEMENT.search(v.get('type', '')))
     out += support_parts(ctx, ctx.board_pad_map,
                          [r for r, p in ctx.board_parts.items() if is_crystal(p)])
+    out += loose_capacitors(ctx, ctx.board_pad_map)
     off = parts_off_board(ctx.board_tree)
     if off is None:
         out.append(('warning', 'no closed board outline on Edge.Cuts', ''))
@@ -42,6 +44,69 @@ def drc_placement(ctx):
         refs = sorted(off, key=lambda r: (re.sub(r'\d+', '', r), int(re.sub(r'\D', '', r) or 0)))
         out.append(('error', f'{len(off)} footprints outside the board outline: '
                     + ' '.join(refs), ''))
+    return out
+
+
+def farads(value):
+    """A capacitor's Value in farads ('100nF', '4u7', '0.47 µF'), None when it names none."""
+    m = re.match(r'(\d+)(?:\.(\d+))?\s*([pnuµμm])(\d*)\s*F?(?![\w.])', value.strip())
+    if not m or (m[2] and m[4]):
+        return None
+    scale = {'p': 1e-12, 'n': 1e-9, 'm': 1e-3}.get(m[3], 1e-6)
+    return float(f'{m[1]}.{m[2] or m[4] or 0}') * scale
+
+
+def loose_capacitors(ctx, pads):
+    """L2: a capacitor from a rail to ground that no group measures (support_distances) stands
+    at a supply pin of an IC on that rail, or where a part feeds the rail: the smaller ones
+    within the spec's max_distance, more than SMALL_CAPACITOR within BULK_REACH, copper to
+    copper.  One finding a rail.  Pins count by the type the board's pads hold: a board
+    without pin types has no such finding."""
+    spec = ctx.placement
+    measured = {m.ref for g in spec.groups for m in g.members if m.near or m.ref not in spec.fixed}
+    kinds, values = {}, {}
+    for fp in find_all(ctx.board_tree, 'footprint'):
+        text = {str(p[1]): str(p[2]) for p in find_all(fp, 'property')}
+        ref = text.get('Reference', '?')
+        values[ref] = text.get('Value', '')
+        for p in find_all(fp, 'pad'):
+            kind = find(p, 'pintype')
+            if kind:
+                kinds[ref, str(p[1])] = str(kind[1]).split('+')[0]
+    # KiCad stacks an IC's pins of one rail: the first has the supply type, the others are passive
+    fed = {(ref, net) for ref, ps in pads.items() if IC_REF.match(ref)
+           for num, net, _ in ps if kinds.get((ref, num)) in SUPPLY_PINS}
+    supply, feed = {}, {}                    # net: [(shape, 'U1 pad 3')]
+    for ref, ps in pads.items():
+        for num, net, shape in ps:
+            if (ref, net) in fed and kinds.get((ref, num)) in (*SUPPLY_PINS, 'passive'):
+                supply.setdefault(net, []).append((shape, f'{ref} pad {num}'))
+            elif FEED_REF.match(ref):
+                feed.setdefault(net, []).append((shape, f'{ref} pad {num}'))
+    ground, far = set(ctx.ground_nets), {}
+    for ref, ps in pads.items():
+        if not re.match(r'C\d', ref) or len(ps) != 2 or ref in measured:
+            continue
+        rail = [(net, shape) for _, net, shape in ps if net not in ground]
+        if len(rail) != 1 or rail[0][0] not in supply:
+            continue
+        net, mine = rail[0]
+        size = farads(values[ref])
+        limit = (spec.max_distance if size is not None and size <= SMALL_CAPACITOR
+                 else max(BULK_REACH, spec.max_distance))
+        if any(mine.distance(s) <= limit + 1e-6 for s, _ in supply[net] + feed.get(net, [])):
+            continue
+        d, pin = min((mine.distance(s), what) for s, what in supply[net])
+        far.setdefault(net, []).append((-d, ref, f'{ref} ({values[ref]}) is {d:.2f} mm from '
+                                        f'{pin}, more than {limit:g} mm'))
+    out = []
+    for net in sorted(far, key=natural):
+        rows = sorted(far[net])
+        more = f', and {len(rows) - LISTED} more' if len(rows) > LISTED else ''
+        out.append(('warning', f'{net}: ' + '; '.join(r[2] for r in rows[:LISTED]) + more
+                    + '. No group names the pins they serve: move them there, or name the pins in '
+                    'intent.groups (`near`, with a max_distance_mm from the datasheet)',
+                    ' '.join(sorted((r[1] for r in rows), key=natural))))
     return out
 
 
@@ -71,6 +136,11 @@ TP_PITCH = 1.27           # mm, the closest test points a fixture probes (L8)
 TP_PAD = 1.0              # mm, the smallest test point pad
 LARGE_IC_AREA = 100.0     # mm2 of courtyard: an IC too large for the bottom (L6)
 LARGE_INDUCTOR_AREA = 25.0  # mm2 of courtyard: an inductor too heavy for the bottom (L6)
+SMALL_CAPACITOR = 1e-6    # F: up to here a capacitor decouples a pin, above it is bulk (L2)
+BULK_REACH = 10.0         # mm, a bulk capacitor to a supply pin it serves (L2)
+SUPPLY_PINS = ('power_in', 'power_out')    # pin types a decoupling capacitor serves (L2, R2)
+# a part that feeds a rail: an inductor, ferrite, diode, FET, fuse, connector or battery (L2)
+FEED_REF = re.compile(r'^(L|FB|D|Q|F|J|P|CN|TB|BT|BAT)\d')
 LISTED = 10               # findings of one kind listed one by one, then counted
 
 

@@ -342,7 +342,9 @@ hook, `ctx.draw.rule_area(pts, 'buck', 'F.Cu', footprints=False)`, or later in K
 It reads the board and `[intent]` (`examples/intent.toml`), however the board was made:
 - L2: each group member's closest pad to what it serves (its `near` pins, else the group's
   other parts on the same nets), copper to copper, warned beyond `max_distance_mm` (a member's
-  own, else `intent.placement`'s, 2 mm). Each crystal or oscillator (ref Y,
+  own, else `intent.placement`'s, 2 mm). A capacitor from a rail to ground that no group names
+  is measured to the nearest IC supply pin on its rail (up to 1 µF 2 mm, larger ones 10 mm;
+  one beside the inductor, diode or connector that feeds the rail is fine). Each crystal or oscillator (ref Y,
   or a Crystal / Oscillator footprint) is measured to the IC pins on its non-rail nets:
   an error beyond 5 mm (its member's `max_distance_mm`) or on the other side.
 - L3: parts in no zone or outside their zone's rule area. Switch-node parts (a pad on a net

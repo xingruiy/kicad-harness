@@ -25,6 +25,7 @@ from .placement import (
     LISTED,
     PASS_REF,
     SERIES_REF,
+    SUPPLY_PINS,
     SWITCH_NODE,
     _quiet_net,
     is_crystal,
@@ -42,7 +43,6 @@ FEEDBACK_NET = re.compile(r'^(V?FB\d*|V?FB[_-]\w+|\w+[_-]V?FB\d*)$', re.I)
 CLOCK_TOKENS = ('SCK', 'SCLK', 'MCLK', 'BCLK', 'LRCLK', 'WCLK', 'XIN', 'XOUT')
 DECOUPLING_REACH = 3.0    # mm copper to copper: a capacitor this close to an IC pin on its
 #                           net serves that pin (R2), unless its group names its `near` pads
-SUPPLY_PINS = ('power_in', 'power_out')    # pin types a decoupling capacitor serves (R2)
 PLANE_COVER = 0.9         # of the board under the ground plane on its layer (R1)
 PLANE_ZONE = 0.25         # of the board under a zone that makes its net a plane (R5)
 POUR_CURRENT = 2.0        # A: on two layers a rail above it is a pour, not a track (R3)

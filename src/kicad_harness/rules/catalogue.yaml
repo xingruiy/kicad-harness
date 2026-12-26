@@ -306,7 +306,8 @@
   recipe: >-
     Name each IC's parts in [[intent.groups]], with the pads they serve (`near`).  The check
     measures them copper to copper (intent.placement.max_distance_mm, 2 mm, or a member's
-    own from its datasheet), each crystal to the IC pins on its nets (5 mm, same side), and
+    own from its datasheet), a capacitor that no group names to the nearest supply pin on its
+    rail (bulk above 1 uF: 10 mm), each crystal to the IC pins on its nets (5 mm, same side), and
     runs DRC.
   auto: [drc_placement, crystals]
 
