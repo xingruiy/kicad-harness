@@ -501,7 +501,10 @@ def solve_cases(cu, cases, oz, outline=None, cooling=None):
                 problems.append(str(exc))
         res = CaseResult(case, flows, problems)
         if case.steady and cooling and outline is not None and not problems:
-            res.heat = heat(cu, outline, oz, flows, dict(case.watts), cooling)
+            try:
+                res.heat = heat(cu, outline, oz, flows, dict(case.watts), cooling)
+            except NotJoined as exc:             # a part without copper pads, or off the board
+                problems.append(f'no temperature: {exc}')
         out.append(res)
     return out
 

@@ -666,7 +666,7 @@ def load_cases(ctx):
     for res in solve_cases(cu, view.load_cases, list(_layer_oz(ctx).values()), ctx.outline,
                            view.cooling):
         name = res.case.name
-        out += [('error', f'{name}: {why}: that current has no way', '') for why in res.problems]
+        out += [('error', f'{name}: {why}', '') for why in res.problems]
         for f in (f for f in res.flows if f):
             layer, (level, at) = max(f.peak.items(), key=lambda x: x[1][0])
             busy = f.vias[0] if f.vias else None

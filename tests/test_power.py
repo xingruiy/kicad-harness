@@ -164,6 +164,15 @@ def test_load_cases_temperature(tmp_path):
                    'the board reaches')
 
 
+def test_heat_in_a_part_without_pads_is_told(tmp_path):
+    text = two_layers(25).rstrip()[:-1] + fp('H1', 'P:H', 5, 20) + ')'
+    ctx = context(tmp_path, text, intent=NETS + '[intent.thermal]\ncooling_w_m2k = 15\n'
+                  + CASE.replace('paths', 'watts = {H1 = 1}\npaths'))
+    found = checks.load_cases(ctx)
+    assert ('error', 'full load: no temperature: H1 has no copper pads on the board', '') in found
+    assert has(found, 'full load: VBAT 20 A:')
+
+
 def test_a_case_with_a_part_missing_is_not_solved(tmp_path):
     ctx = context(tmp_path, two_layers(3), intent=NETS + CASE.replace('"U?"', '"U1", "Q*"'))
     assert ctx.placement.load_cases == ()
