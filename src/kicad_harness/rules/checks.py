@@ -47,6 +47,9 @@ from .common import (
     Missing as Missing,
     Skip as Skip,
 )
+from .engineering import (
+    feasibility as feasibility,
+)
 from .footprints import (
     klc as klc,
     models as models,
@@ -60,6 +63,7 @@ from .footprints import (
     wire_pads as wire_pads,
 )
 from .manufacturing import (
+    assembly_variant as assembly_variant,
     drc_final as drc_final,
     fab_outputs as fab_outputs,
     fab_parts as fab_parts,
@@ -113,6 +117,7 @@ from .placement import (
     mounting_holes as mounting_holes,
     never_on_bottom as never_on_bottom,
     noise_separation as noise_separation,
+    probe_access as probe_access,
     silkscreen as silkscreen,
     test_points as test_points,
     thermal as thermal,

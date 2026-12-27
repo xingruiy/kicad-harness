@@ -150,7 +150,12 @@ def _fingerprint(p, paths):
 
 
 def fingerprint(p, stage):
-    return _fingerprint(p, files(p, stage)) + ('-2' if stage == 'placement' else '')
+    paths = files(p, stage)
+    if stage == 'footprints' and _due(p, stage):
+        paths += files(p, 'schematic') + files(p, 'placement')
+    if stage == 'fab' and _due(p, stage):
+        paths += files(p, 'schematic')
+    return _fingerprint(p, paths) + ('-2' if stage == 'placement' else '')
 
 
 def extra_fingerprint(p):
@@ -301,14 +306,21 @@ def _schematic_rows(p):
     return rows
 
 
+def _due(p, stage):
+    intent = getattr(p, 'intent', None)
+    return [r.model_dump() for r in intent.requirements if r.due == stage] if intent else []
+
+
 def _intent_rows(p, stage):
     """The [intent] table's share of a stage, as text rows (comments left out)."""
     data = p.intent.model_dump() if p.intent else {}
     if data and not data['placement']['bottom']:
         del data['placement']['bottom']      # newer than some records: unused, it changes none
     rows = {k: data.get(k) for k in INTENT_KEYS[stage]}
-    if stage == 'routing' and data.get('requirements'):  # preserve older hashes when unused
-        rows['requirements'] = data['requirements']
+    if due := _due(p, stage):  # preserve older hashes when unused
+        rows['requirements'] = due
+    if stage == 'routing' and data.get('corners'):
+        rows['corners'] = data['corners']
     return [json.dumps(rows, sort_keys=True)]
 
 
@@ -329,12 +341,28 @@ def compute(p, stage):
     paths = files(p, stage)
     drawn = _schematic_rows(p) if stage == 'schematic' else None
     rows = drawn or []
+    if stage == 'footprints' and (due := _due(p, stage)):
+        rows += [json.dumps(due, sort_keys=True), compute(p, 'schematic')]
+        if any(r['kind'] == 'rail_budget' for r in due):
+            rows.append(json.dumps(p.intent.loads, sort_keys=True))
+        if any(r['kind'] == 'microstrip' for r in due):
+            rows += [p.config.fab.model_dump_json(), *_pro_rows(pro_file(p), 'routing')]
+            if os.path.isfile(p.board):
+                tree = _board_tree(p.board)
+                rows.append(str(find(find(tree or [], 'setup') or [], 'stackup')))
     if drawn is not None:                      # it says what the sheets and symbols come to
         paths = [f for f in paths if f == pro_file(p)]
     for f in paths:
         rel = os.path.relpath(f, p.root)
         if stage in ('placement', 'routing') and f == p.board:
             rows += [rel] + _board_rows(f, stage)
+            if stage == 'placement' and _due(p, stage):
+                # L9 also depends on pad connectivity and inherited mask margins.
+                tree = _board_tree(f) or []
+                rows.append(str(find(find(tree, 'setup') or [], 'pad_to_mask_clearance')))
+                for fp in find_all(tree, 'footprint'):
+                    rows.append(str(find(fp, 'solder_mask_margin')))
+                    rows.extend(str(find(pad, 'net')) for pad in find_all(fp, 'pad'))
         elif stage in INTENT_KEYS and f == settings_file(p):
             rows += [rel] + _intent_rows(p, stage)
         elif stage == 'process' and f == settings_file(p):
@@ -346,6 +374,8 @@ def compute(p, stage):
             rows.append(fab.model_dump_json(exclude=None if fab.thermal_vias_filled else {
                 'thermal_vias_filled'}))
             rows.append(p.config.bom.rating_field)
+            if due := _due(p, 'fab'):
+                rows.extend([json.dumps(due, sort_keys=True), compute(p, 'schematic')])
         elif f == pro_file(p):
             rows += [rel] + _pro_rows(f, stage)
         else:

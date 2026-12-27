@@ -45,7 +45,7 @@ def test_skill_files():
     assert files['SKILL.md'].startswith('---\nname: kicad-harness\n')
     assert '### F3.' in files['rules.md']
     skill = files['SKILL.md']
-    assert agent.GATES not in skill and '| fab | M1 | M2 |  |' in skill
+    assert agent.GATES not in skill and '| fab | M1 M3 | M2 |  |' in skill
     table = skill[skill.index('|---|---|---|---|'):].split('\n\n')[0].replace('|', ' ')
     for r in rules.catalogue():                 # the table names every rule
         assert f' {r.id} ' in table, r.id

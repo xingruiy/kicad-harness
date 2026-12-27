@@ -538,6 +538,49 @@ def narrow_power_class(root):
         _replace(_toml(root), 'current_a = 0.8', 'current_a = 3.0')
 
 
+def _option(root, fields):
+    _placed(root)
+    with open(_toml(root), 'a', encoding='utf-8') as f:
+        f.write("""
+[[intent.requirements]]
+id = "OPTION"
+source = "Build instructions"
+revision = "1"
+""" + fields + '\n')
+
+
+def unreachable_probe(root):
+    _option(root, """kind = "probe"
+ref = "TP9"
+pad = "1"
+net = "/VIN"
+face = "bottom"
+diameter_mm = 0.5
+keepout_mm = 1""")
+
+
+def wrong_variant(root):
+    _option(root, """kind = "assembly"
+variant = "A"
+omitted = ["U1"]
+""")
+
+
+def wrong_package(root):
+    with open(_toml(root), 'a', encoding='utf-8') as f:
+        f.write("""
+[[intent.requirements]]
+id = "FIT"
+source = "Drawing"
+revision = "1"
+kind = "package"
+ref = "U1"
+allowed = ["P:Other"]
+height_mm = 1
+clearance_mm = 2
+""")
+
+
 def rail_drop_limit(root):
     """The power path drops more than its explicit budget of 1 mV."""
     _routed(root)
@@ -776,6 +819,12 @@ DEFECTS = {
                   'sharper than 45 degrees'),
     'unrouted-net': ('R7', 'routing', 'a capacitor left unjoined to its rail', unrouted_net,
                      'unrouted connections'),
+    'unreachable-probe': ('L9', 'placement', 'a missing required probe location',
+                          unreachable_probe, 'needs one dedicated test pad'),
+    'wrong-variant': ('M3', 'fab', 'a fitted part required absent',
+                      wrong_variant, 'U1 expected omitted'),
+    'wrong-package': ('F4', 'footprints', 'a footprint outside the allowed set',
+                      wrong_package, 'allowed P:Other'),
     'rail-drop-limit': ('R8', 'routing', 'rail drop above the declared budget',
                         rail_drop_limit, 'limit 0.001 V'),
 }

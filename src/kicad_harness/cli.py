@@ -212,6 +212,39 @@ def usage_errors(func):
 
 
 @usage_errors
+def cmd_test_plan(args):
+    from . import validation
+    plan = validation.test_plan(args.project)
+    emit(args, plan, validation.describe_plan(plan))
+    return int(bool(plan['risks']))
+
+
+@usage_errors
+def cmd_validate(args):
+    from . import project, validation
+    with open(args.results, encoding='utf-8') as f:
+        records = json.load(f)
+    previous = None
+    if args.previous:
+        with open(args.previous, encoding='utf-8') as f:
+            previous = json.load(f)
+    report = validation.validate(project.load_project(args.project), records, previous)
+    emit(args, report, validation.describe(report))
+    if any(r['status'] == 'missing_tool' for r in report['results']):
+        return 2
+    return 0 if report['ok'] else 1
+
+
+@usage_errors
+def cmd_trials(args):
+    from . import trials
+    with open(args.candidates, encoding='utf-8') as f:
+        report = trials.compare(args.project, json.load(f))
+    emit(args, report, trials.describe(report))
+    return int(any(not c['accepted'] for c in report['candidates']))
+
+
+@usage_errors
 def cmd_review(args):
     """One fresh cumulative review. No cache reads, state changes or stage advance."""
     from . import harness, rules
@@ -861,6 +894,15 @@ def parser():
     g.add_argument('--all', action='store_true', help='every stage (the default)')
     s.add_argument('--strict', action='store_true', help='warnings fail too')
     proj = dict(nargs='?', default='.', help='project folder (default: here)')
+    s = add(sub, 'test-plan', cmd_test_plan, 'export prototype checks and open design risks')
+    s.add_argument('project', **proj)
+    s = add(sub, 'validate', cmd_validate, 'check external results against this design revision')
+    s.add_argument('project', **proj)
+    s.add_argument('--results', required=True, help='JSON list of measurements or review outcomes')
+    s.add_argument('--previous', help='earlier validate --json report for comparison')
+    s = add(sub, 'trials', cmd_trials, 'compare placement and local repairs on copies')
+    s.add_argument('project', **proj)
+    s.add_argument('--candidates', required=True, help='JSON list of named moves and repair limits')
     s = add(sub, 'review', cmd_review, 'fresh cumulative gate with the recorded evidence and '
             'waivers, without advancing or recording anything')
     s.add_argument('project', **proj)

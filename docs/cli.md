@@ -13,6 +13,7 @@ kh sch bom my-board/my_board.kicad_sch -o my-board/docs/bom.md
 kh fp compare - < fp_compare.yaml        # footprints next to datasheet figures (in my-board)
 kh pcb layout-compare my-board --figures figures.yaml -o my-board/docs/layout
 kh edit my-board --script - --dry-run --json < edit.py     # what a change would do
+kh trials my-board --candidates moves.json --json          # compare moves on saved copies
 kh pcb sync my-board --dry-run --json    # what the board lacks of its schematic
 kh pcb necks my-board/my_board.kicad_pcb          # neck-down rules, after changing net classes
 kh pcb nets my-board/my_board.kicad_pcb           # each net's class, length, vias, widths
@@ -22,7 +23,12 @@ kh pcb render my-board/my_board.kicad_pcb -o my-board/docs/3d/iso.png
 kh pcb fab my-board                      # Gerbers, drill, zip, BOM, placement in my-board/fab
 kh pcb plot my-board/fab/gerbers -o bottom.png --side bottom   # the files, not the board
 kh check my-board --stage fab           # DRC, files current, part numbers
+kh test-plan my-board --json > plan.json           # expected ranges and open risks
+kh validate my-board --results results.json --json > report.json
 ```
+
+See [engineering review](engineering.md) for the trial and test result formats.
+Keep the input and output reports outside the design folder.
 
 `kh schema project|placement|fp-compare|layout-compare` prints the JSON Schema of
 `kicad-harness.toml`, of what `ctx.place()` takes and of what the two comparisons read.

@@ -160,3 +160,26 @@ def fab_parts(ctx):
         out.append(('info', 'not placed by the house: ' + ', '.join(f'{r} ({w})'
                                                                    for r, w in left), ''))
     return out
+
+
+def _population(ctx, req, row):
+    from ..pcb.fab import board_parts, left_out
+    parts = board_parts(ctx.board, ctx.board_tree)
+    issues = []
+    for ref in req.fitted + req.omitted:
+        matches = [p for p in parts if p['ref'] == ref]
+        if len(matches) != 1 or ref not in ctx.comps:
+            issues.append(f'{ref} needs one board and schematic reference')
+            continue
+        why = left_out(matches[0], ctx.cfg.fab.exclude)
+        omit = ref in req.omitted
+        if omit != bool(ctx.comps[ref]['dnp']) or omit != bool(why):
+            issues.append(f"{ref} expected {'omitted' if omit else 'fitted'}, "
+                          f"schematic {'DNP' if ctx.comps[ref]['dnp'] else 'fitted'}, "
+                          f"assembly {why or 'fitted'}")
+    return not issues, f"{req.variant} " + (', '.join(issues) or 'matches declared population')
+
+
+def assembly_variant(ctx):
+    from .engineering import assess
+    return assess(ctx, 'fab', dict(assembly=_population))

@@ -737,3 +737,53 @@ def silkscreen(ctx):
         out.append(('warning', 'no board name and revision on the silkscreen: a text such as '
                     '"<board> rev A 2026-12" (or ${REVISION}) in an open area', ''))
     return out
+
+
+def _probe(ctx, req, row):
+    from shapely.geometry import Point
+
+    from ..pcb.parts import reference
+    name = f'{req.ref}.{req.pad}'
+    pads = [p for p in ctx.copper.pads if (p.ref, p.num) == (req.ref, req.pad)]
+    if len(pads) != 1:
+        return False, f'{name} needs one dedicated test pad'
+    if not is_test_point(ctx.board_parts[req.ref]):
+        raise ValueError(f'{name} needs a dedicated test point or manual access review')
+    pad, = pads
+    face = 'F' if req.face == 'top' else 'B'
+    if pad.net != req.net or f'{face}.Cu' not in pad.layers:
+        return False, f'{name} must reach {req.net} on the {req.face}'
+    if pad.through or pad.drill:
+        raise ValueError(f'{name} needs a separate assessment of hole and probe geometry')
+    owner, node = next((fp, p) for fp in find_all(ctx.board_tree, 'footprint')
+                       if reference(fp) == req.ref for p in find_all(fp, 'pad')
+                       if str(p[1]) == req.pad)
+    layers = find(node, 'layers') or []
+    if f'{face}.Mask' not in layers and '*.Mask' not in layers:
+        return False, f'{name} has no mask opening on the {req.face}'
+    margin = find(node, 'solder_mask_margin') or find(owner, 'solder_mask_margin') or (
+        find(find(ctx.board_tree, 'setup') or [], 'pad_to_mask_clearance'))
+    radius = req.diameter_mm / 2
+    center = Point(pad.at)
+    available = center.distance(pad.shape.boundary) + min(0, float(margin[1]) if margin else 0)
+    row.update(contact_mm=2 * available, page_mm=list(pad.at))
+    if not pad.shape.covers(center) or available + 1e-9 < radius:
+        return False, f'{name} has too little exposed copper for a {req.diameter_mm:g} mm tip'
+    if ctx.outline is None:
+        raise ValueError('need a closed outline for probe access')
+    reach = radius + req.keepout_mm
+    if not ctx.outline.covers(center) or center.distance(ctx.outline.boundary) < reach:
+        return False, f'{name} lacks probe clearance at the board edge'
+    for ref, part in ctx.board_parts.items():
+        if ref == req.ref or part.side != ('top' if face == 'F' else 'bot'):
+            continue
+        if part.courtyard is None:
+            raise ValueError(f'{ref} lacks a courtyard for probe clearance')
+        if center.distance(part.courtyard) < reach:
+            return False, f'{name} probe clearance blocked by {ref}'
+    return True, f'{name} on {req.net} accessible from {req.face} in nominal geometry'
+
+
+def probe_access(ctx):
+    from .engineering import assess
+    return assess(ctx, 'placement', dict(probe=_probe))

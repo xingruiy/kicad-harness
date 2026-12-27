@@ -213,6 +213,10 @@ class Report:
                 lines.extend('    ' + thermal_text(case) for case in row['thermal'])
             if row.get('requirements'):
                 from .routing import requirement_text
+                if row['rule'] != 'R8':
+                    lines.extend(f"  {row['rule']} {req['id']} {req['status']} {req['detail']}"
+                                 for req in row['requirements'])
+                    continue
                 lines.append('  R8 operating limits due at routing')
                 lines.extend('    ' + requirement_text(req) for req in row['requirements'])
         missing = {(c['rule'], c['reason']) for c in self.coverage if c['status'] == 'missing'}

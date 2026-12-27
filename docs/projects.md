@@ -1,5 +1,8 @@
 # Projects
 
+See [engineering review](engineering.md) for pre-placement requirements, operating
+corners, test access, assembly variants and revision-specific verification.
+
 ## What is in a project
 
 The KiCad files and one `kicad-harness.toml` are all there is to a project:
@@ -157,8 +160,9 @@ copper_tolerance = 0.1
 | `rail_drop` | `dc`, `V` | One path's drop ≤ `nominal_v` × explicit `routing.rail_drop_fraction`. |
 | `load_voltage` | `dc`, `V` | Voltage at the load must stay within both ends of `load_v`. |
 
-The kind supplies the defaults for `method` and `unit`. The only supported `due` stage
-is `routing`. Review the results with `kh review --through routing --json`. The
+The kind supplies the defaults for `method` and `unit`. These three kinds are due at
+`routing`. Other [engineering requirements](engineering.md) have their own stages.
+Review the results with `kh review --through routing --json`. The
 `operating_limits` entry in `check.coverage` contains `requirements`. Each entry
 retains its ID, source, revision, inputs, result and signed margin. A failed limit
 produces an error. A required estimate that cannot run blocks as missing evidence.

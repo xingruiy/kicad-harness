@@ -38,6 +38,13 @@ evidence, missing tools or a real defect. Distinguish them in the report.
 | Assembly and test | Check placement side, DNP and variants, rotation convention, polarity, fiducials, access for probes and rework. Define current-limited bring-up, expected rail and reset readings, test points, acceptance limits and any EMC or thermal testing needed. |
 | Release | Run `kh pcb fab --verify` with the actual order settings. Inspect the final plots, drills, BOM, placement and vendor preview, including cutouts and bottom-side rotation. Record the exact upload revision. Keep ordering separate from review. |
 
+Before placement, inspect F4 for the rail load list, fitted height and supplier
+stack-up basis. Reconcile conflicts with the design owner. For R8 report both the
+base and limiting operating corner. Check actual fixture access even when L9 passes.
+Compare M3 with the intended assembly order. Export pending prototype work with
+`kh test-plan --json`. Compare external results with `kh validate` against the same
+revision, including missing tools, test changes and unresolved investigations.
+
 ## Report
 
 Lead with potential injury, equipment damage, nonfunction and failures that prevent

@@ -3,7 +3,7 @@ import json
 import math
 import os
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from ..schematic import (
     natural,
@@ -650,9 +650,9 @@ def power_widths(ctx):
     return out
 
 
-def _thermal_case(ctx, res):
+def _thermal_case(ctx, res, view=None):
     """Report the same unrounded board peak used for the R3 limit comparison."""
-    view = ctx.placement
+    view = view or ctx.placement
     row = dict(case=res.case.name, air_c=view.air, cooling_w_m2k=view.cooling,
                max_board_c=view.max_board, peak_c=None, peak_mm=None, margin_c=None)
     if res.heat is not None:
@@ -786,7 +786,7 @@ def _voltage_budget(req, case, res, row):
     row.update(value=[low, high], margin=min(low - req.load_v[0], req.load_v[1] - high))
 
 
-def _operating_limit(ctx, req, case, res, row):
+def _operating_limit(ctx, req, case, res, row, view=None):
     intent = ctx.p.intent
     if req.kind == 'thermal':
         row['scope'] = 'board'
@@ -807,7 +807,7 @@ def _operating_limit(ctx, req, case, res, row):
             raise ValueError('no routed copper')
         raise ValueError('unresolved nets or parts in the case, see R3 intent')
     if req.kind == 'thermal':
-        estimate = _thermal_case(ctx, res)
+        estimate = _thermal_case(ctx, res, view)
         row['thermal'] = estimate
         if estimate['status'] != 'estimated':
             raise ValueError(estimate['reason'])
@@ -823,6 +823,50 @@ def _operating_limit(ctx, req, case, res, row):
         _voltage_budget(req, case, res, row)
 
 
+def _corner(ctx, res, corner):
+    """Linear DC paths share the base grid. Recompute heat with the changed losses."""
+    from ..pcb.power import NotJoined, heat
+    view = ctx.placement
+    if corner.air_c is not None:
+        view = replace(view, air=corner.air_c)
+    if corner.cooling_w_m2k is not None:
+        view = replace(view, cooling=corner.cooling_w_m2k)
+    paths = tuple(replace(p, amps=p.amps * corner.load_factor) for p in res.case.paths)
+    watts = tuple((ref, w * corner.watts_factor) for ref, w in res.case.watts)
+    flows = [f.scaled(path.amps) if f else None for f, path in zip(res.flows, paths)]
+    trial = replace(res, case=replace(res.case, paths=paths, watts=watts), flows=flows,
+                    heat=None, problems=res.problems.copy())
+    if trial.case.steady and view.cooling and ctx.outline is not None and not trial.problems:
+        try:
+            trial.heat = heat(ctx.copper, ctx.outline, list(_layer_oz(ctx).values()),
+                              flows, dict(watts), view.cooling)
+        except NotJoined as exc:
+            trial.problems.append(str(exc))
+    return trial, view
+
+
+def _compare(ctx, req, case, res, row, cache):
+    for c in ctx.p.intent.corners:
+        if c.case != req.case:
+            continue
+        if c.name not in cache:
+            cache[c.name] = _corner(ctx, res, c)
+        trial, view = cache[c.name]
+        sample = c.model_dump()
+        row.setdefault('corners', []).append(sample)
+        try:
+            _operating_limit(ctx, req, case, trial, sample, view)
+        except ValueError as exc:
+            sample.update(status='missing', reason=str(exc))
+            raise ValueError(f'{c.name}: {exc}') from exc
+        sample.update(margin_lost=row['margin'] - sample['margin'],
+                      status='failed' if sample['margin'] < 0 else 'passed')
+        if 'worst_margin' not in row:
+            row.update(limiting='base', worst_margin=row['margin'])
+        if sample['margin'] < row['worst_margin']:
+            row.update(limiting=c.name, worst_margin=sample['margin'])
+
+
 def requirement_text(row):
     def number(value):
         if isinstance(value, (tuple, list)):
@@ -834,14 +878,19 @@ def requirement_text(row):
     if row['status'] == 'missing':
         return f"{title}: missing evidence, {row['reason']}"
     unit = row['unit']
+    worst = ''
+    if 'limiting' in row:
+        worst = (f", limiting {row['limiting']} margin {row['worst_margin']:.5g} {unit}"
+                 f" (lost {row['margin'] - row['worst_margin']:.5g} {unit} from base)")
     return (f"{title}: {row['status']}, {number(row['value'])} {unit}, "
-            f"limit {number(row['limit'])} {unit}, margin {row['margin']:.5g} {unit}")
+            f"limit {number(row['limit'])} {unit}, margin {row['margin']:.5g} {unit}{worst}")
 
 
 def operating_limits(ctx):
     """R8: required cases block even when R3 alone would skip an optional calculation."""
     intent = ctx.p.intent
-    if not intent or not intent.requirements:
+    limits = [req for req in intent.requirements if req.due == 'routing'] if intent else []
+    if not limits:
         raise Skip('no operating limits declared in [[intent.requirements]]')
     cases = {case.name: case for case in intent.load_cases}
     cu = ctx.copper
@@ -849,16 +898,18 @@ def operating_limits(ctx):
         cu.tracks or cu.vias or cu.fills) else {}
     rows, missing = [], []
     out = Findings(requirements=rows)
-    for req in intent.requirements:
+    cache = {}
+    for req in limits:
         row = dict(req.model_dump(mode='json'), value=None, limit=None, margin=None)
         rows.append(row)
         try:
             _operating_limit(ctx, req, cases.get(req.case), solved.get(req.case), row)
+            _compare(ctx, req, cases[req.case], solved[req.case], row, cache)
         except ValueError as exc:
             row.update(status='missing', reason=str(exc))
             missing.append(requirement_text(row))
             continue
-        row['status'] = 'failed' if row['margin'] < 0 else 'passed'
+        row['status'] = 'failed' if row.get('worst_margin', row['margin']) < 0 else 'passed'
         if row['status'] == 'failed':
             out.append(('error', requirement_text(row), req.id))
     if missing:

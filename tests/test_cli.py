@@ -266,5 +266,30 @@ def test_native_check_requires_a_board_for_placement(tmp_path, capsys):
     code, out = run(capsys, 'check', str(tmp_path), '--stage', 'placement', '--json')
     assert code == 1
     data = json.loads(out)
-    assert data['rules'] and all(r['result'] == 'unavailable' for r in data['rules'])
+    results = {r['rule']: r['result'] for r in data['rules']}
+    assert results.pop('L9') == 'skipped'  # no probe targets
+    assert set(results) >= {'L2', 'L3', 'L4', 'L6', 'L7', 'L8'}
+    assert set(results.values()) == {'unavailable'}
     assert all(len(r['reasons']) == 1 for r in data['rules'])
+
+    (tmp_path / 'kicad-harness.toml').write_text("""
+[project]
+schema_version = 1
+name = "demo"
+[[intent.requirements]]
+id = "P"
+kind = "probe"
+source = "Test drawing"
+revision = "1"
+ref = "TP1"
+pad = "1"
+net = "/V"
+face = "top"
+diameter_mm = 0.5
+keepout_mm = 1
+""")
+    code, out = run(capsys, 'check', str(tmp_path), '--stage', 'placement', '--json')
+    assert code == 1
+    rows = json.loads(out)['coverage']
+    assert any(r['rule'] == 'L9' and r['status'] == 'missing' and r['needs'] == 'board'
+               for r in rows)

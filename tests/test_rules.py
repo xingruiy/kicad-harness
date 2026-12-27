@@ -31,7 +31,7 @@ def test_markdown_lists_every_rule():
     assert f'*With kicad-harness:* {f2.recipe}' in md
     assert 'Rule: ' in f2.text() and 'Rule' not in f2.text(full=False)
     table = rules.gate_table()
-    assert '| process | P1 P3 |  | P2 |' in table and '| footprints | F2 F3 | F1 |  |' in table
+    assert '| process | P1 P3 |  | P2 |' in table and '| footprints | F2 F3 F4 | F1 |  |' in table
 
 
 def test_docs_count_and_list_the_rules():

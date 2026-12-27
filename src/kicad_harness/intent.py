@@ -213,12 +213,84 @@ class RoutingLimits(Strict):
                                            '(R3)')
 
 
-class OperatingLimit(Strict):
-    """A sourced obligation for a named operating case, checked at routing."""
+class Sourced(Strict):
     model_config = ConfigDict(str_strip_whitespace=True)
     id: str = Field(min_length=1, pattern=r'^[A-Za-z0-9][A-Za-z0-9_.-]*$')
     source: str = Field(min_length=1)
     revision: str = Field(min_length=1)
+
+
+class Package(Sourced):
+    kind: Literal['package']
+    due: Literal['footprints'] = 'footprints'
+    ref: str = Field(min_length=1)
+    allowed: list[Annotated[str, Field(min_length=1)]] = Field(min_length=1)
+    height_mm: float = Field(gt=0)
+    clearance_mm: float = Field(gt=0)
+
+
+class RailBudget(Sourced):
+    kind: Literal['rail_budget']
+    due: Literal['footprints'] = 'footprints'
+    net: str = Field(min_length=1)
+    feed: str = Field(min_length=1)
+    loads: list[Annotated[str, Field(min_length=1)]] = Field(min_length=1)
+    capacity_a: float = Field(gt=0)
+    reserve_a: float = Field(0, ge=0)
+
+    @model_validator(mode='after')
+    def distinct(self):
+        if len(set(self.loads + [self.feed])) != len(self.loads) + 1:
+            raise ValueError('use distinct feed and load references')
+        return self
+
+
+class Microstrip(Sourced):
+    kind: Literal['microstrip']
+    due: Literal['footprints'] = 'footprints'
+    net: str = Field(min_length=1)
+    layer: Literal['F.Cu', 'B.Cu']
+    reference: str = Field(min_length=1)
+    target_ohm: float = Field(gt=0)
+    tolerance: float = Field(gt=0, lt=1)
+    basis: Optional[str] = Field(None, min_length=1)
+
+
+class Probe(Sourced):
+    kind: Literal['probe']
+    due: Literal['placement'] = 'placement'
+    ref: str = Field(min_length=1)
+    pad: str = Field(min_length=1)
+    net: str = Field(min_length=1)
+    face: Literal['top', 'bottom']
+    diameter_mm: float = Field(gt=0)
+    keepout_mm: float = Field(ge=0, description='free distance from tip to neighbouring parts')
+
+
+class Assembly(Sourced):
+    kind: Literal['assembly']
+    due: Literal['fab'] = 'fab'
+    variant: str = Field(min_length=1)
+    fitted: list[Annotated[str, Field(min_length=1)]] = Field(default_factory=list)
+    omitted: list[Annotated[str, Field(min_length=1)]] = Field(default_factory=list)
+
+    @model_validator(mode='after')
+    def distinct(self):
+        refs = self.fitted + self.omitted
+        if not refs or len(set(refs)) != len(refs):
+            raise ValueError('specify distinct parts to fit or omit')
+        return self
+
+
+class ValidationTarget(Sourced):
+    """An external obligation, independent of permission to fabricate a prototype."""
+    kind: Literal['validation']
+    due: Literal['validation'] = 'validation'
+    criterion: str = Field(min_length=1)
+
+
+class OperatingLimit(Sourced):
+    """A sourced obligation for a named operating case, checked at routing."""
     case: str = Field(min_length=1)
     due: Literal['routing'] = 'routing'
 
@@ -264,7 +336,58 @@ class LoadVoltage(OperatingLimit):
         return value
 
 
-Requirement = Annotated[Union[BoardTemperature, RailDrop, LoadVoltage], Field(discriminator='kind')]
+Requirement = Annotated[Union[BoardTemperature, RailDrop, LoadVoltage, Package,
+                              RailBudget, Microstrip, Probe, Assembly, ValidationTarget],
+                        Field(discriminator='kind')]
+
+
+class Corner(Strict):
+    """Sensitivity relative to a named DC case. Unspecified inputs keep the base value."""
+    model_config = ConfigDict(str_strip_whitespace=True)
+    name: str = Field(min_length=1)
+    case: str = Field(min_length=1)
+    load_factor: float = Field(1, gt=0)
+    watts_factor: float = Field(1, ge=0)
+    air_c: Optional[float] = None
+    cooling_w_m2k: Optional[float] = Field(None, gt=0)
+
+
+Text = Annotated[str, Field(min_length=1)]
+
+
+class Solver(Strict):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    tool: Text
+    version: Text
+    model: Text
+    revision: Text
+    settings: dict[Text, Union[bool, int, float, Text]] = Field(min_length=1)
+
+
+class Verification(Strict):
+    """A measurement or review to perform separately from release of the board."""
+    model_config = ConfigDict(str_strip_whitespace=True)
+    id: Text
+    requirement: Text
+    method: Literal['bench', 'circuit', 'si', 'pi', 'manufacturing', 'investigation']
+    procedure: Text
+    probe: Optional[Text] = None
+    variant: Optional[Text] = None
+    unit: Optional[Text] = None
+    expected: Optional[tuple[float, float]] = None
+    solver: Optional[Solver] = None
+
+    @model_validator(mode='after')
+    def complete(self):
+        simulated = self.method in ('circuit', 'si', 'pi')
+        if simulated != bool(self.solver):
+            raise ValueError('specify solver only and always for circuit, si and pi')
+        if self.expected is None:
+            if simulated or self.method == 'bench' or self.unit:
+                raise ValueError('measurement needs an expected range')
+        elif not self.unit or self.expected[0] > self.expected[1]:
+            raise ValueError('give the unit and the minimum before the maximum')
+        return self
 
 
 class Intent(Strict):
@@ -292,6 +415,8 @@ class Intent(Strict):
         None, description='full names, unique short names or explicit patterns. Omit to '
         'infer ground nets from the board. An empty list disables inference.')
     routing: RoutingLimits = Field(default_factory=RoutingLimits)
+    tests: list[Verification] = Field(default_factory=list)
+    corners: list[Corner] = Field(default_factory=list)
     requirements: list[Requirement] = Field(default_factory=list)
 
     @model_validator(mode='after')
@@ -300,7 +425,24 @@ class Intent(Strict):
         if len(set(ids)) != len(ids):
             raise ValueError('requirement IDs used twice: ' +
                              ', '.join(sorted({i for i in ids if ids.count(i) > 1})))
-        for what, items in (('group', self.groups), ('zone', self.zones),
+        probes = {r.id for r in self.requirements if r.kind == 'probe'}
+        variants = {r.variant for r in self.requirements if r.kind == 'assembly'}
+        if len({t.id for t in self.tests}) != len(self.tests):
+            raise ValueError('duplicate test ID')
+        for test in self.tests:
+            if test.requirement not in ids:
+                raise ValueError(f'{test.id} needs a declared requirement')
+            if test.probe and test.probe not in probes:
+                raise ValueError(f'{test.id} needs a declared probe')
+            if test.variant and test.variant not in variants:
+                raise ValueError(f'{test.id} needs the active assembly variant')
+        if len(variants) > 1:
+            raise ValueError('specify one active assembly variant per design')
+        for c in self.corners:
+            if c.name == 'base' or not any(r.due == 'routing' and r.case == c.case
+                                           for r in self.requirements):
+                raise ValueError('name each corner distinctly from base and give it an R8 case')
+        for what, items in (('corner', self.corners), ('group', self.groups), ('zone', self.zones),
                             ('load case', self.load_cases)):
             names = [x.name for x in items or []]
             twice = sorted({n for n in names if names.count(n) > 1})

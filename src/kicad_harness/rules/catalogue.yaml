@@ -250,6 +250,16 @@
   recipe: exposed_pad(..., via_drill, via_pad), wire_pad_size(awg), wire_smd_pad_size(awg).
   auto: [thermal_vias, wire_pads]
 
+- id: F4
+  stage: footprints
+  title: Feasibility before placement
+  rule: >-
+    Check specified packages and height budgets, rail sources and loads, and
+    single-ended microstrip targets against the chosen supplier and stack-up.
+    Resolve conflicting limits before placement. Verify impedance with the supplier.
+  why: A package, rail or stack-up change can force a new layout.
+  auto: feasibility
+
 - id: L1
   stage: placement
   title: Mechanics first, each IC placed as its datasheet layout example
@@ -447,6 +457,16 @@
     reads the references, the silk texts, the fiducials and the test points on the rails
     (the power symbols' nets).
   auto: [test_points, fiducials, silkscreen]
+
+- id: L9
+  stage: placement
+  title: Required probe access
+  rule: >-
+    Reserve an exposed, dedicated test pad on each specified net and face.
+    Allow room for the probe tip, nearby components and the board edge.
+    Confirm the assembled fixture and mask tolerances separately.
+  why: A net on the schematic may be unreachable during bring-up.
+  auto: probe_access
 
 - id: R0
   stage: routing
@@ -656,7 +676,8 @@
     tolerances and losses outside the board copper. Review transient behavior separately.
   why: A nominal supply can fall outside the load's range at the limits of operation.
   recipe: >-
-    Link each [[intent.requirements]] entry to its source, revision and load case.
+    Link each operating limit to its source, revision and load case. Compare the
+    base margin and the worst declared corner in [[intent.corners]].
     Inspect the estimates, margins and missing assumptions in kh review --through routing.
   auto: operating_limits
 
@@ -683,3 +704,12 @@
   recipe: '`kh pcb fab` writes <board>-top.png and -bottom.png; `kh pcb plot` shows more.'
   auto: null
   confirm: true
+
+- id: M3
+  stage: fab
+  title: Assembly variant
+  rule: >-
+    Check the required fitted and omitted references for the selected variant against
+    the schematic and the board population sent to assembly.
+  why: An electrically sound layout can be built with the wrong options.
+  auto: assembly_variant

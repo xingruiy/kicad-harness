@@ -37,7 +37,7 @@ from kicad_harness.harness import gates
 from kicad_harness.pcb import ipc
 from kicad_harness.project import load_project
 from kicad_harness.rules import checks
-from kicad_harness.sexpr import find, find_all, footprint_at
+from kicad_harness.sexpr import find, find_all, footprint_at, parse
 
 pytestmark = pytest.mark.kicad
 
@@ -318,3 +318,32 @@ def test_the_saved_board_in_kicad(tmp_path, kh, case):
     if case == 'neighbour':
         assert done['neighbors'] == ['/N'] and ids['nn'] in now
     clean(root)
+
+
+def test_disposable_trials(root, capsys):
+    from boards import edit_board
+
+    from kicad_harness import harness
+    from kicad_harness.harness import state
+
+    with edit_board(root / 'demo.kicad_pcb') as board_:
+        part(board_, 'U1').append(parse('(locked yes)'))
+    p = load_project(root)
+    harness.confirm(p, 'R2', 'Fixture confirmation for original routing')
+    folder = Path(state.folder(p))
+    original, records = files(root), files(folder)
+    plan = root.parent / 'moves.json'
+    plan.write_text(json.dumps([
+        dict(name='up', moves=[dict(ref='J1', dy_mm=-5)]),
+        dict(name='local', moves=[dict(ref='J1', dy_mm=-5)], repair={'max_neighbor_nets': 0}),
+        dict(name='locked', moves=[dict(ref='U1', dx_mm=1)]),
+        dict(name='disconnect', moves=[dict(ref='J1', dy_mm=-5)], repair=False)]))
+    code = main(['trials', str(root), '--candidates', str(plan), '--json'])
+    result = json.loads(capsys.readouterr().out)
+    up, local, locked, broken = result['candidates']
+    assert code == 1 and up['accepted'] and local['accepted'], [
+        (r['status'], r['blockers']) for r in result['candidates']]
+    assert up['metrics']['length_mm'] > 0 and 'vias' in result['base']
+    assert not locked['accepted'] and 'locked' in str(locked['blockers'])
+    assert not broken['accepted'] and broken['blockers']
+    assert files(root) == original and files(folder) == records

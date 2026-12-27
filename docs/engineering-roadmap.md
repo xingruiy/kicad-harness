@@ -1,7 +1,6 @@
 # Engineering review roadmap
 
-The first release should let a reviewer pick a design requirement and
-answer four questions. What limit applies? Which operating cases were checked? How much
+A reviewer can pick a design requirement and answer four questions. What limit applies? Which operating cases were checked? How much
 margin remains? What still needs a calculation, a measurement or an engineer's decision?
 
 Keep the six existing stages. Introduce reporting first, then enforce a requirement only
@@ -50,8 +49,9 @@ and via estimate from the optional distributed DC solver. A project can set its 
 
 ## Subsequent milestones
 
-After the first release, work on the following in dependency order. Each row can be
-split into smaller changes using the same test and review process.
+The [engineering review guide](engineering.md) describes the commands, input tables
+and remaining engineering decisions. The tests below exercise the six follow-on
+milestones using synthetic data and KiCad copies.
 
 | Priority | Work and dependency | Acceptance test |
 |---|---|---|
@@ -61,6 +61,38 @@ split into smaller changes using the same test and review process.
 | P1 | Map test access, assembly review and prototype checks to requirements. Export a test plan with expected ranges and unresolved risks. | Detect an inaccessible required test and a wrong assembly variant. A fabricated design can still have outstanding validation. |
 | P2 | Import external circuit, signal-integrity and power-integrity results with model versions, settings and input fingerprints. | Reject stale or mismatched results. Report missing tools separately from electrical failures. |
 | P2 | Compare bench measurements, manufacturing feedback and failure investigations across revisions. | Tie a failed measurement to its revision and requirement. A subsequent design change requires new evidence. |
+
+- [Feasibility, corners, probe access and variant tests](../tests/test_feasibility.py)
+  cover the F4, R8, L9 and M3 checks and their input dependencies.
+- [Disposable trials](../tests/test_repair_kicad.py) exercise locked parts, broken
+  connectivity, local routing and preservation of the original project and records.
+- [Evidence tests](../tests/test_validation.py) cover test plans, external analyses,
+  manufacturing feedback, measurements and investigations across revisions.
+
+## Automated review results
+
+Both runs used fresh cumulative reviews through each assigned stage on KiCad 11.
+A hit requires the expected rule and diagnostic fragment. The three unseeded controls
+cover schematic, placement and routing. Times include concurrent test activity.
+
+| Checkpoint | Seeds found in each run | Controls with automated errors | Different classifications | Median seconds per case, first / repeat |
+|---|---:|---:|---:|---:|
+| Original baseline | 50/50 | 0/3 | 0/53 | 8.08 / 9.61 |
+| First release | 51/51 | 0/3 | 0/54 | 10.13 / 13.92 |
+| Expanded checks | 54/54 | 0/3 | 0/57 | 12.88 / 12.12 |
+
+No seeded diagnostic was missed. The same two process cases passed the default
+gate with warnings at each checkpoint. A missing datasheet field (P1) and a
+stale rendered sheet (P3) both blocked under `--strict` in the expanded run.
+No gate passed over an automated error. Reviews recorded no approvals.
+Six separate temporary example copies each passed a loose synthetic rail-drop
+threshold and blocked on a tighter one. These thresholds exercise R8 behavior
+and do not establish the intended operating conditions of any board.
+
+The corpus has no independent severity or precision adjudication. Control errors
+and gate outcomes are reproducible counts. Actual false alarms, unsupported
+engineering approvals and missed critical defects on independent boards still
+require the [blind review protocol](../BENCHMARK.md).
 
 ## How to verify progress
 

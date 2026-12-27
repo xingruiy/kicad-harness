@@ -515,7 +515,7 @@ cooling_w_m2k = 40                       # each side: some 10 in still air, 30 t
 max_board_c = 90
 ```
 
-For a mandatory calculation, add a `[[intent.requirements]]` table with a unique `id`,
+For a mandatory DC or thermal calculation, add a `[[intent.requirements]]` table with a unique `id`,
 the `source` and `revision` of its limit, the load case name in `case`, and a `kind`.
 R8 checks it at routing. Use `kh schema project` for the types.
 
@@ -526,6 +526,28 @@ R8 checks it at routing. Use `kh schema project` for the types.
   the same source and load at the same current. Give voltage bounds [min, max] for
   `source_v`, `load_v` and `other_drop_v` (all losses outside the copper), and a
   fractional `copper_tolerance`. Unknown losses or uncertainty leave the gate open.
+
+Use `[[intent.corners]]` to vary an R8 case. Give each corner a distinct `name` and
+the base `case`. Optional `load_factor` scales path currents, `watts_factor` scales
+component losses, and `air_c` and `cooling_w_m2k` override the thermal assumptions.
+R8 enforces the worst margin. The model remains steady state.
+
+Other `[[intent.requirements]]` share the same ID and source fields.
+F4 checks `package`, `rail_budget` and `microstrip` before placement. L9 checks
+a dedicated `probe` against nominal board geometry. M3 checks `assembly` against
+both population lists. Use `validation` for an external criterion with no design gate.
+Give each `[[intent.tests]]` a unique ID, requirement ID, method and procedure.
+Specify the unit and expected range for measurements. Include model and tool versions
+and settings for simulation. Keep reports outside the project.
+
+- `kh trials PROJECT --candidates FILE --json` compares a JSON array of named candidates
+  with `moves` (reference `ref`, `dx_mm`, `dy_mm`) and optional local `repair` settings.
+  It runs on saved copies. Inspect blockers before proposing an edit.
+- `kh test-plan PROJECT --json` lists test identities, expected results and open risks.
+- `kh validate PROJECT --results FILE [--previous REPORT] --json` compares a JSON array
+  of results with this design. Each record copies a test's `input` and adds an `evidence`
+  reference and `value`, review `outcome` and `note`, or `missing_tool` reason.
+  Require a fresh result after any change. Keep hardware evidence distinct from approvals.
 
 R3 solves each net as a network of resistors on a 0.2 mm grid, copper at 60 C. It is an error when
 no copper joins the two ends or the board gets warmer than `max_board_c`, and a warning when a via
