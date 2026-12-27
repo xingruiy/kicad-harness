@@ -12,6 +12,8 @@ from importlib import resources
 
 import yaml
 
+from .common import Findings
+
 STAGES = ('process', 'schematic', 'footprints', 'placement', 'routing', 'fab')
 SEVERITIES = ('error', 'warning', 'info')
 
@@ -204,8 +206,20 @@ class Report:
             where = f' ({f.where})' if f.where else ''
             kind = 'WAIVED' if f.waived else f.severity.upper()
             lines.append(f'  {kind:7s} {f.rule}: {f.message}{where}')
+        for row in self.coverage:
+            if row.get('thermal'):
+                from .routing import thermal_text
+                lines.append('  R3 steady-state board temperature estimates')
+                lines.extend('    ' + thermal_text(case) for case in row['thermal'])
+            if row.get('requirements'):
+                from .routing import requirement_text
+                lines.append('  R8 operating limits due at routing')
+                lines.extend('    ' + requirement_text(req) for req in row['requirements'])
+        missing = {(c['rule'], c['reason']) for c in self.coverage if c['status'] == 'missing'}
         for r, why in self.skipped:
-            lines.append(f'  SKIPPED {r}: {why}')
+            kind = 'MISSING' if (r, why) in missing or (
+                not self.coverage and r in self.missing) else 'SKIPPED'
+            lines.append(f'  {kind} {r}: {why}')
         partial = [r['rule'] for r in self.results() if r['result'] == 'unavailable']
         if partial:
             lines.append(f'  Not checked in full: {" ".join(partial)}')
@@ -249,6 +263,8 @@ def check(project='.', stage=None, stages=None, ctx=None):
                 if isinstance(e, checks.Missing):
                     result.update(status='missing', needs=e.needs)
                 continue
+            if isinstance(found, Findings):
+                result.update(found.measurements)
             # (severity, message, where), or with a fourth item True: unfinished work
             report.findings += [Finding(r.id, *f[:3], unfinished=bool(f[3:] and f[3]))
                                 for f in found]

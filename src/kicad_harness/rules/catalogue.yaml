@@ -647,6 +647,19 @@
     routing.md in the skill walks through the steps.
   auto: drc_gate
 
+- id: R8
+  stage: routing
+  title: Meet declared operating limits
+  rule: >-
+    Check each declared thermal, rail drop and loaded voltage requirement against its
+    named load case. Include both supply and return for loaded voltage. Account for
+    tolerances and losses outside the board copper. Review transient behavior separately.
+  why: A nominal supply can fall outside the load's range at the limits of operation.
+  recipe: >-
+    Link each [[intent.requirements]] entry to its source, revision and load case.
+    Inspect the estimates, margins and missing assumptions in kh review --through routing.
+  auto: operating_limits
+
 - id: M1
   stage: fab
   title: Manufacturing files from a clean board, made by kicad-harness

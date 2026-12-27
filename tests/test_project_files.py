@@ -215,6 +215,7 @@ def test_the_cache_goes_where_the_user_says_but_not_in_the_project(root, tmp_pat
 
 def test_a_cache_that_cannot_be_written(root, tmp_path, kh, monkeypatch):
     """The checks do without it; a confirmation that isn't kept is an error, never silence."""
+    monkeypatch.delenv('CODEX_THREAD_ID', raising=False)  # non-Codex recovery message
     (tmp_path / 'file').write_text('')
     monkeypatch.setenv(state.ENV, str(tmp_path / 'file' / 'cache'))
     counting(monkeypatch)

@@ -11,6 +11,7 @@ from test_harness import confirm_all, fake_check
 
 from kicad_harness import harness, project, rules
 from kicad_harness.harness import hooks, work
+from kicad_harness.rules import check as real_check
 
 INTENT = {'L2': ('no [[intent.groups]]: the parts that serve U1 are not named', 'intent')}
 
@@ -126,6 +127,29 @@ def test_unrouted_nets_at_the_routing_stage_are_no_gate_yet(repo, tmp_path, monk
     monkeypatch.setattr(rules, 'check', fake_check([('R7', 'error', '3 unrouted', True)]))
     out = call('stop')
     assert 'decision' not in out and '3 unrouted' in out['systemMessage']
+
+
+@pytest.mark.parametrize('complete, message', [(False, 'other_drop_v'), (True, 'failed')])
+def test_required_operating_case_at_stop(repo, tmp_path, monkeypatch, complete, message):
+    from test_requirements import CASE, VOLTAGE, bars
+    from test_routing_checks import context, seg
+
+    # Exercise the real checker and gate. Isolate R8 from unrelated design checks.
+    cfg = CASE + (VOLTAGE if complete else VOLTAGE.replace('other_drop_v = [0.01, 0.05]', ''))
+    copper = bars().rstrip()[:-1] + seg((2, 10), (32, 10), 'VIN') + ')'
+    ctx = context(tmp_path, copper, intent=cfg)
+    card = tmp_path / 'p'
+    ran(f'kh init {card}')
+    harness.set_stage(card, 'routing', reason='exercise the routing gate')
+    monkeypatch.setattr(hooks, 'standing', lambda st, since: st.stage)
+    r8 = rules.get('R8')
+    monkeypatch.setattr(rules, 'catalogue', lambda stage=None: [r8])
+    monkeypatch.setattr(rules, 'check', real_check)
+    with open(ctx.p.board, 'a') as stream:
+        stream.write('\n')
+    out = call('stop')
+    assert out['decision'] == 'block'
+    assert 'R8' in out['reason'] and 'SUPPLY' in out['reason'] and message in out['reason']
 
 
 def test_a_board_beside_the_session_is_not_its_work(repo):
@@ -258,6 +282,7 @@ def test_kh_says_when_nothing_holds_the_session(repo, monkeypatch, capsys):
 
 
 def test_a_sandbox_is_no_reason_for_other_records(repo, monkeypatch):
+    monkeypatch.delenv('CODEX_THREAD_ID', raising=False)
     def refuse(*a):
         raise PermissionError(1, 'Operation not permitted')
     monkeypatch.setattr(harness.state, 'write_json', refuse)

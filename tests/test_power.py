@@ -8,7 +8,8 @@ import pytest
 from shapely.geometry import box
 from test_routing_checks import FOUR, X0, Y0, board, context, fp, has, pad, track, via, zone
 
-from kicad_harness import cli
+from kicad_harness import cli, rules
+from kicad_harness.harness import gates
 from kicad_harness.pcb import power
 from kicad_harness.pcb.current import OZ_MM, via_resistance
 from kicad_harness.pcb.power import NetGrid, NotJoined, heat, joined_parts
@@ -137,6 +138,9 @@ def test_load_cases_rule(tmp_path):
     ctx = context(tmp_path / 'none', two_layers(3), intent=NETS)
     with pytest.raises(checks.Skip):
         checks.load_cases(ctx)
+    row = next(c for c in rules.check(ctx=ctx, stage='routing').coverage
+               if c['checker'] == 'load_cases')
+    assert row['status'] == 'skipped' and 'thermal' not in row
     assert [f[0] for f in checks.power_widths(ctx) if 'nothing measures the pours' in f[1]] == [
         'warning']
     few = context(tmp_path / 'few', two_layers(3), intent=NETS + CASE)
@@ -162,6 +166,81 @@ def test_load_cases_temperature(tmp_path):
     burst = text.replace('name = "full load"', 'name = "full load"\nsteady = false')
     assert not has(checks.load_cases(context(tmp_path / 'burst', two_layers(25), intent=burst)),
                    'the board reaches')
+
+
+def thermal_rows(report):
+    return next(c for c in report['coverage'] if c['checker'] == 'load_cases')['thermal']
+
+
+@pytest.mark.parametrize('peak, limit, expected, note', [
+    (72, 80, 8, '8 °C remaining'),
+    (80, 80, 0, '0 °C remaining'),
+    (80.1, 80, -0.1, '0.1 °C over'),
+    (72, None, None, 'no board temperature limit'),
+])
+def test_thermal_margin(tmp_path, monkeypatch, peak, limit, expected, note):
+    config = NETS + '[intent.thermal]\nair_c = 30\ncooling_w_m2k = 15\n'
+    if limit is not None:
+        config += f'max_board_c = {limit}\n'
+    ctx = context(tmp_path, two_layers(25), intent=config + CASE)
+    calls = []
+
+    def temperature(*args):
+        calls.append(1)
+        return power.Heat(np.array([[peak - 30]]), X0 + 2, Y0 + 3, 1, 2)
+
+    monkeypatch.setattr(power, 'heat', temperature)
+    report = rules.check(ctx=ctx, stage='routing')
+    row, = thermal_rows(report.as_dict())
+    assert row['case'] == 'full load' and row['status'] == 'estimated'
+    assert (row['air_c'], row['cooling_w_m2k']) == (30, 15)
+    assert row['peak_c'] == peak and row['peak_mm'] == [2, 3]
+    assert row['max_board_c'] == limit
+    assert row['margin_c'] == (None if expected is None else pytest.approx(expected))
+    assert note in report.text()
+    errors = [f for f in report.findings if f.rule == 'R3' and f.severity == 'error'
+              and 'the board reaches' in f.message]
+    assert len(errors) == int(expected is not None and expected < 0)
+    gates.record(ctx.p, report)
+    cached = gates.cached(ctx.p, ['routing'])
+    assert thermal_rows(cached.as_dict()) == [row] and note in cached.text()
+    assert calls == [1]
+
+
+def test_thermal_unavailable(tmp_path):
+    cooling = '[intent.thermal]\ncooling_w_m2k = 15\nmax_board_c = 80\n'
+    for folder, vias, reason in [('cut', 0, 'no copper joins'), ('cooling', 25, 'cooling_w_m2k'),
+                                 ('outline', 25, 'no closed board outline')]:
+        config = NETS + ('' if folder == 'cooling' else cooling) + CASE
+        ctx = context(tmp_path / folder, two_layers(vias), intent=config)
+        if folder == 'outline':
+            ctx.outline = None
+        report = rules.check(ctx=ctx, stage='routing')
+        row, = thermal_rows(report.as_dict())
+        assert row['status'] == 'unavailable' and reason in row['reason']
+        assert row['margin_c'] is None and row['peak_c'] is None and reason in report.text()
+
+
+def test_review_thermal_cases(tmp_path, capsys, monkeypatch):
+    # A synthetic board with no schematic. Keep the CLI test independent of KiCad.
+    monkeypatch.setattr(checks.Context, 'drc', {})
+    burst = CASE.replace('full load', 'pulse') + 'steady = false\n'
+    missing = CASE.replace('full load', 'unresolved').replace('U?', 'U99')
+    config = NETS + '[intent.thermal]\ncooling_w_m2k = 15\nmax_board_c = 150\n'
+    ctx = context(tmp_path, two_layers(25), intent=config + CASE + burst + missing)
+    args = ['review', ctx.p.root, '--through', 'routing']
+    assert cli.main([*args, '--json']) == 1
+    data = json.loads(capsys.readouterr().out)
+    full, pulse = thermal_rows(data['check'])
+    assert full['margin_c'] == 150 - full['peak_c']
+    assert pulse['case'] == 'pulse' and pulse['status'] == 'inapplicable'
+    assert pulse['margin_c'] is None and 'burst' in pulse['reason']
+    assert any(c['status'] == 'missing' and 'unresolved' in c['reason']
+               for c in data['check']['coverage'] if c['rule'] == 'R3')
+    assert any('pulse: VBAT' in f['message'] for f in data['check']['findings'])
+    assert cli.main(args) == 1
+    text = capsys.readouterr().out
+    assert 'steady-state board' in text and '150 °C' in text and pulse['reason'] in text
 
 
 def test_heat_in_a_part_without_pads_is_told(tmp_path):

@@ -17,6 +17,7 @@ from .board import (
 from .common import (
     DRC_PLACEMENT,
     DRC_SILK,
+    Findings,
     Skip,
 )
 from .placement import (
@@ -649,23 +650,63 @@ def power_widths(ctx):
     return out
 
 
+def _thermal_case(ctx, res):
+    """Report the same unrounded board peak used for the R3 limit comparison."""
+    view = ctx.placement
+    row = dict(case=res.case.name, air_c=view.air, cooling_w_m2k=view.cooling,
+               max_board_c=view.max_board, peak_c=None, peak_mm=None, margin_c=None)
+    if res.heat is not None:
+        peak = res.heat.most + view.air
+        at = [v - origin for v, origin in zip(res.heat.where, ctx.board_origin)]
+        row.update(status='estimated', peak_c=peak, peak_mm=at)
+        if view.max_board is not None:
+            row['margin_c'] = view.max_board - peak
+    elif not res.case.steady:
+        row.update(status='inapplicable', reason='burst case, no steady temperature')
+    elif res.problems:
+        row.update(status='unavailable', reason='; '.join(res.problems))
+    elif view.cooling is None:
+        row.update(status='unavailable', reason='no intent.thermal.cooling_w_m2k')
+    else:
+        row.update(status='unavailable', reason='no closed board outline')
+    return row
+
+
+def thermal_text(row):
+    """Render the case separately from findings, whose text can match a waiver."""
+    name = row['case']
+    if row['status'] != 'estimated':
+        return f"{name}: {row['status']} ({row['reason']})"
+    u, v = row['peak_mm']
+    margin = row['margin_c']
+    if margin is None:
+        result = 'no board temperature limit'
+    else:
+        direction = 'over' if margin < 0 else 'remaining'
+        result = f"{abs(margin):.4g} °C {direction} (limit {row['max_board_c']:g} °C)"
+    return (f"{name}: {row['peak_c']:g} °C at ({u:.2f}, {v:.2f}) mm, {result}, "
+            f"air {row['air_c']:g} °C, cooling {row['cooling_w_m2k']:g} W/(m² K) per side")
+
+
 def load_cases(ctx):
     """R3: each load case of [intent] solved through the copper as it is (pcb.power): what
     joins its ends, the drop, the loss, the vias that carry more than they should and, for a
     steady case with a cooling given, the board's temperature against
     intent.thermal.max_board_c."""
     from ..pcb.current import rail_voltage, via_capacity
-    from ..pcb.power import footprint_area, solve_cases
+    from ..pcb.power import footprint_area
     view, opts = ctx.placement, _routing(ctx)
     if not view.load_cases:
         raise Skip('no [[intent.load_cases]] to solve the copper for')
     cu = ctx.copper
     if not (cu.tracks or cu.vias or cu.fills):
         raise Skip('nothing routed yet')
-    out, crowded = [], {}
-    for res in solve_cases(cu, view.load_cases, list(_layer_oz(ctx).values()), ctx.outline,
-                           view.cooling):
+    thermal = []
+    out, crowded = Findings(thermal=thermal), {}
+    for res in ctx.solved_cases:
         name = res.case.name
+        estimate = _thermal_case(ctx, res)
+        thermal.append(estimate)
         out += [('error', f'{name}: {why}', '') for why in res.problems]
         for f in (f for f in res.flows if f):
             layer, (level, at) = max(f.peak.items(), key=lambda x: x[1][0])
@@ -687,11 +728,12 @@ def load_cases(ctx):
         h, air = res.heat, view.air
         parts = sorted(((h.at(footprint_area(cu, r)) + air, r) for r, _ in res.case.watts),
                        reverse=True)[:3]
-        said = (f'{name}: {h.watts:.1f} W: the board reaches {h.most + air:.0f} C at '
-                f'{_uv(ctx, h.where)} in air of {air:g} C, cooled by {view.cooling:g} W/(m2 K)'
+        u, v = estimate['peak_mm']
+        said = (f"{name}: {h.watts:.1f} W: the board reaches {estimate['peak_c']:.0f} C at "
+                f'({u:.2f}, {v:.2f}) in air of {air:g} C, cooled by {view.cooling:g} W/(m2 K)'
                 + (' (under ' + ', '.join(f'{r} {t:.0f} C' for t, r in parts) + ')' if parts
                    else ''))
-        over = view.max_board is not None and h.most + air > view.max_board
+        over = estimate['margin_c'] is not None and estimate['margin_c'] < 0
         out.append(('error' if over else 'info', said + (
             f', more than {view.max_board:g} C: less loss, more copper or more air' if over
             else ''), ''))
@@ -702,6 +744,125 @@ def load_cases(ctx):
                     f'above the {most:.1f} A that one is good for in {name!r}, {amps:.1f} A at '
                     f'{_uv(ctx, full[0].at)} the most: add vias there, or spread the ones that are',
                     net))
+    return out
+
+
+def _required_path(case, res, net):
+    """Match the path spelling in the declaration, then check the resolved net is unique."""
+    indices = [i for i, path in enumerate(case.paths) if path.net == net]
+    if len(indices) != 1:
+        raise ValueError(f'need one path for {net!r} in this case')
+    i, = indices
+    path = res.case.paths[i]
+    if sum(p.net == path.net for p in res.case.paths) != 1:
+        raise ValueError(f'multiple paths on {path.net}, currents may overlap')
+    if res.flows[i] is None:
+        raise ValueError('; '.join(res.problems))
+    if set(path.sources) & set(path.sinks):
+        raise ValueError(f'{net!r} uses the same terminal as source and load')
+    return path, res.flows[i].drop
+
+
+def _voltage_budget(req, case, res, row):
+    """Bounds for a single DC loop at the declared current. No implicit zero losses."""
+    supply, forward = _required_path(case, res, req.supply)
+    back, reverse = _required_path(case, res, req.return_net)
+    row.update(supply_drop_v=forward, return_drop_v=reverse, current_a=supply.amps)
+    if supply.net == back.net or supply.amps != back.amps:
+        raise ValueError('need distinct supply and return nets with equal current')
+    ends = (supply.sources, supply.sinks, back.sources, back.sinks)
+    if any(len(end) != 1 for end in ends):
+        raise ValueError('need a single source and load on each path')
+    source, load, start, stop = (end[0].partition('.')[0] for end in ends)
+    if source == load or (start, stop) != (load, source):
+        raise ValueError('return path must run from the load back to the source')
+    row.update(source_ref=source, load_ref=load)
+    unknown = [k for k in ('other_drop_v', 'copper_tolerance') if getattr(req, k) is None]
+    if unknown:
+        raise ValueError('unknown ' + ', '.join(unknown))
+    drop = forward + reverse
+    low = req.source_v[0] - drop * (1 + req.copper_tolerance) - req.other_drop_v[1]
+    high = req.source_v[1] - drop * (1 - req.copper_tolerance) - req.other_drop_v[0]
+    row.update(value=[low, high], margin=min(low - req.load_v[0], req.load_v[1] - high))
+
+
+def _operating_limit(ctx, req, case, res, row):
+    intent = ctx.p.intent
+    if req.kind == 'thermal':
+        row['scope'] = 'board'
+        row['limit'] = intent.thermal.max_board_c
+    elif req.kind == 'rail_drop':
+        row['scope'] = req.net
+        fraction = intent.routing.rail_drop_fraction
+        row['rail_drop_fraction'] = fraction
+        if fraction is not None:
+            row['limit'] = req.nominal_v * fraction
+    else:
+        row['scope'] = f'{req.supply} and {req.return_net}'
+        row['limit'] = list(req.load_v)
+    if case is None:
+        raise ValueError(f'unknown load case {req.case!r}')
+    if res is None:
+        if not (ctx.copper.tracks or ctx.copper.vias or ctx.copper.fills):
+            raise ValueError('no routed copper')
+        raise ValueError('unresolved nets or parts in the case, see R3 intent')
+    if req.kind == 'thermal':
+        estimate = _thermal_case(ctx, res)
+        row['thermal'] = estimate
+        if estimate['status'] != 'estimated':
+            raise ValueError(estimate['reason'])
+        if row['limit'] is None:
+            raise ValueError('no intent.thermal.max_board_c')
+        row.update(value=estimate['peak_c'], margin=estimate['margin_c'])
+    elif req.kind == 'rail_drop':
+        path, drop = _required_path(case, res, req.net)
+        if row['limit'] is None:
+            raise ValueError('no explicit intent.routing.rail_drop_fraction')
+        row.update(value=drop, margin=row['limit'] - drop, current_a=path.amps)
+    else:
+        _voltage_budget(req, case, res, row)
+
+
+def requirement_text(row):
+    def number(value):
+        if isinstance(value, (tuple, list)):
+            return ' to '.join(f'{x:.6g}' for x in value)
+        return f'{value:.6g}'
+
+    title = (f"{row['id']} ({row['kind']}, {row['scope']}, {row['case']}, {row['method']}, "
+             f"{row['source']} rev {row['revision']})")
+    if row['status'] == 'missing':
+        return f"{title}: missing evidence, {row['reason']}"
+    unit = row['unit']
+    return (f"{title}: {row['status']}, {number(row['value'])} {unit}, "
+            f"limit {number(row['limit'])} {unit}, margin {row['margin']:.5g} {unit}")
+
+
+def operating_limits(ctx):
+    """R8: required cases block even when R3 alone would skip an optional calculation."""
+    intent = ctx.p.intent
+    if not intent or not intent.requirements:
+        raise Skip('no operating limits declared in [[intent.requirements]]')
+    cases = {case.name: case for case in intent.load_cases}
+    cu = ctx.copper
+    solved = {res.case.name: res for res in ctx.solved_cases} if (
+        cu.tracks or cu.vias or cu.fills) else {}
+    rows, missing = [], []
+    out = Findings(requirements=rows)
+    for req in intent.requirements:
+        row = dict(req.model_dump(mode='json'), value=None, limit=None, margin=None)
+        rows.append(row)
+        try:
+            _operating_limit(ctx, req, cases.get(req.case), solved.get(req.case), row)
+        except ValueError as exc:
+            row.update(status='missing', reason=str(exc))
+            missing.append(requirement_text(row))
+            continue
+        row['status'] = 'failed' if row['margin'] < 0 else 'passed'
+        if row['status'] == 'failed':
+            out.append(('error', requirement_text(row), req.id))
+    if missing:
+        out.measurements.update(status='missing', needs='intent', reason='; '.join(missing))
     return out
 
 

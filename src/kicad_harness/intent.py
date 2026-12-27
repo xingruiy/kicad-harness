@@ -213,6 +213,60 @@ class RoutingLimits(Strict):
                                            '(R3)')
 
 
+class OperatingLimit(Strict):
+    """A sourced obligation for a named operating case, checked at routing."""
+    model_config = ConfigDict(str_strip_whitespace=True)
+    id: str = Field(min_length=1, pattern=r'^[A-Za-z0-9][A-Za-z0-9_.-]*$')
+    source: str = Field(min_length=1)
+    revision: str = Field(min_length=1)
+    case: str = Field(min_length=1)
+    due: Literal['routing'] = 'routing'
+
+
+class BoardTemperature(OperatingLimit):
+    """Steady peak against intent.thermal.max_board_c."""
+    kind: Literal['thermal']
+    unit: Literal['degC'] = 'degC'
+    method: Literal['steady_state'] = 'steady_state'
+
+
+class RailDrop(OperatingLimit):
+    """One path against nominal_v times intent.routing.rail_drop_fraction."""
+    kind: Literal['rail_drop']
+    unit: Literal['V'] = 'V'
+    method: Literal['dc'] = 'dc'
+    net: str = Field(min_length=1)
+    nominal_v: float = Field(gt=0)
+
+
+Volts = Annotated[float, Field(ge=0)]
+
+
+class LoadVoltage(OperatingLimit):
+    """Loaded DC range for a single source and load. Voltage pairs are [min, max]."""
+    kind: Literal['load_voltage']
+    unit: Literal['V'] = 'V'
+    method: Literal['dc'] = 'dc'
+    supply: str = Field(min_length=1)
+    return_net: str = Field(min_length=1)
+    source_v: tuple[Volts, Volts]
+    load_v: tuple[Volts, Volts]
+    other_drop_v: Optional[tuple[Volts, Volts]] = Field(
+        None, description='bounds on losses outside the copper model, including contacts')
+    copper_tolerance: Optional[float] = Field(
+        None, ge=0, le=1, description='fractional uncertainty in the modeled DC drop')
+
+    @field_validator('source_v', 'load_v', 'other_drop_v')
+    @classmethod
+    def ordered(cls, value):
+        if value is not None and value[0] > value[1]:
+            raise ValueError('give the minimum voltage before the maximum')
+        return value
+
+
+Requirement = Annotated[Union[BoardTemperature, RailDrop, LoadVoltage], Field(discriminator='kind')]
+
+
 class Intent(Strict):
     """[intent]: requirements only.  `groups`, `zones` and `thermal.hot` left out are not
     declared, and the rules that need them are reported as incomplete; an empty list
@@ -238,9 +292,14 @@ class Intent(Strict):
         None, description='full names, unique short names or explicit patterns. Omit to '
         'infer ground nets from the board. An empty list disables inference.')
     routing: RoutingLimits = Field(default_factory=RoutingLimits)
+    requirements: list[Requirement] = Field(default_factory=list)
 
     @model_validator(mode='after')
     def names_agree(self):
+        ids = [r.id for r in self.requirements]
+        if len(set(ids)) != len(ids):
+            raise ValueError('requirement IDs used twice: ' +
+                             ', '.join(sorted({i for i in ids if ids.count(i) > 1})))
         for what, items in (('group', self.groups), ('zone', self.zones),
                             ('load case', self.load_cases)):
             names = [x.name for x in items or []]

@@ -306,7 +306,10 @@ def _intent_rows(p, stage):
     data = p.intent.model_dump() if p.intent else {}
     if data and not data['placement']['bottom']:
         del data['placement']['bottom']      # newer than some records: unused, it changes none
-    return [json.dumps({k: data.get(k) for k in INTENT_KEYS[stage]}, sort_keys=True)]
+    rows = {k: data.get(k) for k in INTENT_KEYS[stage]}
+    if stage == 'routing' and data.get('requirements'):  # preserve older hashes when unused
+        rows['requirements'] = data['requirements']
+    return [json.dumps(rows, sort_keys=True)]
 
 
 def _pro_rows(path, stage):

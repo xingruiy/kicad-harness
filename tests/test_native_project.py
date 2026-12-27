@@ -96,6 +96,40 @@ def test_required_intent_controls_exit_status(clean, capsys):
     assert check(clean, 'routing', capsys)[0] == 0
 
 
+def test_operating_limits_on_routed_copper(clean, capsys):
+    """One loop from the connector to the load and back through the filled ground."""
+    limits = INTENT + """
+[[intent.load_cases]]
+name = "continuous"
+paths = [
+    {net = "/VIN", amps = 0.8, from = ["J1"], to = ["U1"]},
+    {net = "/GND", amps = 0.8, from = ["U1"], to = ["J1"]},
+]
+[[intent.requirements]]
+id = "DC"
+source = "Input budget"
+revision = "A"
+kind = "load_voltage"
+case = "continuous"
+supply = "/VIN"
+return_net = "/GND"
+source_v = [4.9, 5.1]
+load_v = [4.7, 5.2]
+other_drop_v = [0.01, 0.05]
+copper_tolerance = 0.1
+"""
+    for cfg, expected, result in [
+        (limits, 0, 'passed'),
+        (limits.replace('4.7', '4.89'), 1, 'failed'),
+        (limits.replace('copper_tolerance = 0.1', ''), 1, 'missing'),
+    ]:
+        configure(clean, cfg)
+        code, data = check(clean, 'routing', capsys)
+        row, = next(c['requirements'] for c in data['coverage'] if c['rule'] == 'R8')
+        assert row['supply_drop_v'] > 0 and row['return_drop_v'] > 0
+        assert (code, row['status']) == (expected, result), data['findings']
+
+
 def test_renamed_part_is_followed_by_its_identity(clean):
     """C1 becomes C7 in the schematic, the board not updated yet."""
     configure(clean)

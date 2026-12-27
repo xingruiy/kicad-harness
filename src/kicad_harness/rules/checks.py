@@ -199,6 +199,7 @@ from .routing import (
     load_cases as load_cases,
     net_classes as net_classes,
     net_uses as net_uses,
+    operating_limits as operating_limits,
     pair_findings as pair_findings,
     power_paths as power_paths,
     power_widths as power_widths,
@@ -418,6 +419,14 @@ class Context:
         """The board's copper as the file holds it (pcb.routes.Copper)."""
         from ..pcb.routes import Copper
         return Copper(self.board_tree)
+
+    @cached_property
+    def solved_cases(self):
+        """R3 and R8 use the same flows and temperature map for each load case."""
+        from ..pcb.power import solve_cases
+        view = self.placement
+        return solve_cases(self.copper, view.load_cases, list(_layer_oz(self).values()),
+                           self.outline, view.cooling)
 
     @cached_property
     def ground_nets(self):

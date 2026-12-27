@@ -538,6 +538,27 @@ def narrow_power_class(root):
         _replace(_toml(root), 'current_a = 0.8', 'current_a = 3.0')
 
 
+def rail_drop_limit(root):
+    """The power path drops more than its explicit budget of 1 mV."""
+    _routed(root)
+    with open(_toml(root), 'a', encoding='utf-8') as f:
+        f.write("""
+[intent.routing]
+rail_drop_fraction = 0.0002
+[[intent.load_cases]]
+name = "running"
+paths = [{net = "/VIN", amps = 0.8, from = ["J1"], to = ["U1"]}]
+[[intent.requirements]]
+id = "INPUT"
+source = "Operating limits"
+revision = "A"
+kind = "rail_drop"
+case = "running"
+net = "/VIN"
+nominal_v = 5
+""")
+
+
 def no_ground_plane(root):
     """No ground pour on the bottom of the two-layer board."""
     _routed(root, skip=('bottom-plane',))
@@ -755,6 +776,8 @@ DEFECTS = {
                   'sharper than 45 degrees'),
     'unrouted-net': ('R7', 'routing', 'a capacitor left unjoined to its rail', unrouted_net,
                      'unrouted connections'),
+    'rail-drop-limit': ('R8', 'routing', 'rail drop above the declared budget',
+                        rail_drop_limit, 'limit 0.001 V'),
 }
 
 

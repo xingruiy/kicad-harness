@@ -68,3 +68,12 @@ paths = [{net = "/+12V", amps = 2.0, from = ["J1"], to = ["U1"]}]
 
 [intent.routing]
 rail_drop_fraction = 0.02         # R3
+
+# [[intent.requirements]]        # optional, mandatory at routing once declared (R8)
+# id = "DROP"
+# source = "Supply budget section 2"
+# revision = "A"
+# case = "full load"
+# kind = "rail_drop"
+# net = "/+12V"
+# nominal_v = 12

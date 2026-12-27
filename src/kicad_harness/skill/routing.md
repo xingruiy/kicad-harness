@@ -202,7 +202,14 @@ Exit check: no R5 finding.
 
 Exit check: no R6 finding, and DRC clean with the zones filled.
 
-## 7. The gate (R7)
+## 7. The gate (R7, R8)
+
+For each `[[intent.requirements]]` entry, check the source and revision, case and limits.
+R8 checks steady board temperature, rail drop and voltage at a single load. Trace supply
+and return together. Establish the source range, other losses and copper uncertainty
+before accepting a voltage budget. Never fill unknowns with zeros. Review transients,
+faults and tolerances outside the model under S4 and R2. Inspect missing evidence and
+failed requirements separately, including any waivers.
 
 The board leaves routing only when every item passes. A failed item sends you back to
 the step that owns it:

@@ -4,6 +4,14 @@ import re
 PASSIVE = re.compile(r'(R|C|L|FB)\d+')     # references of resistors, capacitors, inductors
 
 
+class Findings(list):
+    """A checker's usual tuples plus measurements to keep with its coverage record."""
+
+    def __init__(self, **measurements):
+        super().__init__()
+        self.measurements = measurements
+
+
 class Skip(Exception):
     """The check can't run on this project yet; the message says why."""
 

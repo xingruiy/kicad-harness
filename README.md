@@ -42,7 +42,7 @@ manufacturing files. `kh` checks each stage and only opens the next one when the
 have accepted what they found. Some rules can't be checked automatically, such as whether a footprint
 matches its datasheet. For those, the agent has to write down what it looked at.
 
-The [rulebook](docs/rulebook.md) holds 30 design rules, and `kh check` tests 24 of them.
+The [rulebook](docs/rulebook.md) holds 31 design rules, and `kh check` tests 25 of them.
 
 ## Installation
 
@@ -88,11 +88,12 @@ kicad-harness has been tested with Claude Opus 5.6 and `gpt6.3-astra`, and not w
 - [Projects](docs/projects.md): The files in a project, and adding kicad-harness to an existing one
 - [New project](docs/build.md): Making a KiCad project from a Python program with `kh build`
 - [Changing a project](docs/edit.md): `kh edit` and `kh pcb sync`
-- [The rulebook](docs/rulebook.md): The 30 rules by stage, with pictures
+- [The rulebook](docs/rulebook.md): The 31 rules by stage, with pictures
 - [Using it by hand](docs/cli.md): The commands and the library
 - [Boards made with it](docs/boards.md): The six examples, in pictures
 - [Contributing](CONTRIBUTING.md): Fixing kicad-harness itself, and what to keep out
 - [Development](docs/development.md): Tests, CI and releases
+- [Engineering review roadmap](docs/engineering-roadmap.md) covers planned improvements and how to test them.
 
 See also the [changelog](CHANGELOG.md) and the [review benchmark](BENCHMARK.md).
 

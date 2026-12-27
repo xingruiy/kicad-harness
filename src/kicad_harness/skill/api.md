@@ -74,7 +74,8 @@ in KiCad, or locally with `kh edit`.
 - `kh check` measures the copper as the board file holds it (`kicad_harness.pcb.routes`):
   net classes and their currents (R0), the ground plane (R1), decoupling, switch nodes,
   crystals, clocks and pairs (R2), power widths, vias and drop (R3), corners, vias and
-  jumpers (R4), return paths (R5), stitching and cleanup (R6), DRC (R7). Unrouted nets
+  jumpers (R4), return paths (R5), stitching and cleanup (R6), DRC (R7) and declared
+  operating limits (R8). Unrouted nets
   block `kh stage next` but don't send you back at the end of a turn while you route.
 - `kh pcb nets my_board.kicad_pcb [--net 'USB*']`: each net's class, layers, length, vias
   and widths, the rows of the routing report.
@@ -513,6 +514,18 @@ air_c = 35
 cooling_w_m2k = 40                       # each side: some 10 in still air, 30 to 60 in a stream
 max_board_c = 90
 ```
+
+For a mandatory calculation, add a `[[intent.requirements]]` table with a unique `id`,
+the `source` and `revision` of its limit, the load case name in `case`, and a `kind`.
+R8 checks it at routing. Use `kh schema project` for the types.
+
+- `thermal` uses `thermal.max_board_c` and needs a steady case with cooling.
+- `rail_drop` needs the path's `net`, a positive `nominal_v` and an explicit
+  `routing.rail_drop_fraction`.
+- `load_voltage` needs `supply` and `return_net` matching two opposite paths between
+  the same source and load at the same current. Give voltage bounds [min, max] for
+  `source_v`, `load_v` and `other_drop_v` (all losses outside the copper), and a
+  fractional `copper_tolerance`. Unknown losses or uncertainty leave the gate open.
 
 R3 solves each net as a network of resistors on a 0.2 mm grid, copper at 60 C. It is an error when
 no copper joins the two ends or the board gets warmer than `max_board_c`, and a warning when a via
