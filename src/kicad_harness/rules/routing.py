@@ -1,4 +1,5 @@
 """Design checks and helpers for routing."""
+import fnmatch
 import json
 import math
 import os
@@ -1079,19 +1080,113 @@ def _angle(a, b):
     return math.degrees(math.acos(max(-1.0, min(1.0, a[0] * b[0] + a[1] * b[1]))))
 
 
+def _tuned(tree):
+    """UUIDs of the tracks in KiCad's length-tuning patterns: their bends are the purpose."""
+    return {str(u) for g in find_all(tree, 'generated') for u in (find(g, 'members') or [])[1:]}
+
+
+def track_room(ctx):
+    """Where the tracks of the board may run (pcb.straight.Room), or None without a project file,
+    which has the clearances."""
+    from ..pcb.joints import copper, rule_areas
+    from ..pcb.repair import Limits
+    from ..pcb.straight import Room
+    base = os.path.splitext(ctx.board)[0]
+    if not os.path.exists(base + '.kicad_pro'):
+        return None
+    rules = ''
+    if os.path.exists(base + '.kicad_dru'):
+        with open(base + '.kicad_dru', encoding='utf-8') as f:
+            rules = f.read()
+    cu = copper(ctx.board_tree)
+    return Room(cu, Limits(base + '.kicad_pro'), ctx.outline, rule_areas(ctx.board_tree, cu),
+                ctx.ground_nets, rules, _critical_nets(ctx), _plane_nets(ctx))
+
+
+def spare_bends(ctx, room=None):
+    """Each (pcb.straight.Line, points of a straighter way that fits) of the board's tracks, looked
+    for one after the other in `room` (straight.Room; the board's own by default): lines with
+    bends to spare, and those at odd angles.  Not asked: the nets of `any_angle`, length-tuning
+    patterns, and bends to spare of pairs, whose lines bend together."""
+    from ..pcb.straight import lines
+    cu, uses, tuned, free = _routed(ctx), ctx.net_uses, _tuned(ctx.board_tree), _any_angle(ctx)
+    room = room or track_room(ctx)
+    for line in lines(cu) if room is not None else ():
+        if line.net in free or any(t.uuid in tuned for t in line.tracks):
+            continue
+        new = line.straighter(room, line.net in uses and uses[line.net].kind == 'pair')
+        if new is not None:
+            yield line, new
+
+
+def _any_angle(ctx):
+    """The nets whose tracks may run and bend as they like (intent.routing.any_angle)."""
+    return {n for n in ctx.copper.nets for p in _routing(ctx).any_angle
+            if fnmatch.fnmatchcase(n, p) or fnmatch.fnmatchcase(_short(n), p)}
+
+
+def _turned_pads(cu):
+    """{(net, layer): [Pad]} of the pads that stand at an odd angle."""
+    out = {}
+    for q in cu.pads:
+        if min(q.rot % 45, -q.rot % 45) > 0.5:
+            for L in q.layers:
+                out.setdefault((q.net, L), []).append(q)
+    return out
+
+
 def track_shapes(ctx):
-    """R4: a track bends by 45 degrees (or in an arc), never by 90 or more: the corners
-    where two tracks of a net meet on a layer, away from pads and vias."""
-    cu = _routed(ctx)
-    sharp = [(net, layer, p) for net, layer, p, dirs in _corners(cu)
-             if len(dirs) == 2 and _angle(*dirs) < 91.0]
-    if not sharp:
-        return []
-    net, layer, p = sharp[0]
-    nets = {n for n, _, _ in sharp}
-    return [('warning', f'{len(sharp)} track corner' + ('s' if len(sharp) > 1 else '')
-             + f' of 90 degrees or sharper ({_nets(nets)}), e.g. {_short(net)} on {layer} at '
-             f'{_uv(ctx, p)}: bend by 45 degrees (two 45-degree corners, or an arc)', '')]
+    """R4: a track runs horizontally, vertically or at 45 degrees and turns by 45 or 90 degrees,
+    an arc too, and no line of tracks has bends that a straighter way on its layer would save.
+    A track that leaves the pad of a turned part along it may have the part's angle.  To lay the
+    tracks straight is work of the stage: it keeps the gate shut, and no edit from being made."""
+    from shapely.geometry import Point
+
+    from ..pcb.straight import heads, turn
+    cu, free = _routed(ctx), _any_angle(ctx)
+    odd, sharp, turned = [], [], _turned_pads(cu)
+    for t in cu.tracks:
+        if t.net in free or t.length < 1e-6:
+            continue
+        a, b = heads(t)
+        if a is None or b is None:
+            angle = math.degrees(math.atan2(t.a[1] - t.b[1], t.b[0] - t.a[0])) % 180
+            if t.mid is None and any(
+                    min((angle - q.rot) % 45, (q.rot - angle) % 45) < 1.0
+                    and any(q.shape.intersects(Point(p)) for p in (t.a, t.b))
+                    for q in turned.get((t.net, t.layer), ())):
+                continue
+            odd.append((t.net, t.layer, t.a, f' ({angle:.1f} degrees)' if t.mid is None else
+                        ' (an arc)'))
+        elif turn(a, b) > 2:
+            sharp.append((t.net, t.layer, t.mid))
+    # tracks that lie on each other (0 degrees) look like one, and make no bend
+    sharp += [(net, layer, p) for net, layer, p, dirs in _corners(cu)
+              if net not in free and len(dirs) == 2 and OVERLAP < _angle(*dirs) < 89.0]
+    out = []
+    if odd:
+        net, layer, p, angle = odd[0]
+        out.append(('error', f'{len(odd)} track' + ('s' if len(odd) > 1 else '') + ' at an odd '
+                    f'angle ({_nets({x[0] for x in odd})}), e.g. {_short(net)} on {layer} at '
+                    f'{_uv(ctx, p)}{angle}: tracks run horizontally, vertically or at 45 degrees '
+                    '(kh pcb straighten)', '', True))
+    if sharp:
+        net, layer, p = sharp[0]
+        out.append(('error', f'{len(sharp)} bend' + ('s' if len(sharp) > 1 else '') + ' sharper '
+                    f'than 90 degrees ({_nets({x[0] for x in sharp})}), e.g. {_short(net)} on '
+                    f'{layer} at {_uv(ctx, p)}: tracks turn by 45 or 90 degrees '
+                    '(kh pcb straighten)', '', True))
+    spare = [x for x in spare_bends(ctx) if x[0].square]
+    if spare:
+        line, new = max(spare, key=lambda x: x[0].bends - len(x[1]) + 2)
+        way = ' by ' + ', '.join(_uv(ctx, p) for p in new[1:-1]) if len(new) > 2 else ''
+        fewer = f'{len(new) - 2} would do,{way}' if way else 'a straight track fits'
+        out.append(('error', f'{len(spare)} line' + ('s' if len(spare) > 1 else '') + ' of tracks '
+                    f'with bends to spare ({_nets({x[0].net for x in spare})}), e.g. '
+                    f'{_short(line.net)} on {line.layer} from {_uv(ctx, line.points[0])} to '
+                    f'{_uv(ctx, line.points[-1])}: {line.bends} bends where {fewer} '
+                    '(kh pcb straighten)', '', True))
+    return out
 
 
 def signal_routing(ctx):
@@ -1151,6 +1246,29 @@ def signal_routing(ctx):
     return out
 
 
+def _critical_nets(ctx):
+    """The nets whose tracks stay over unbroken plane (R5): by their kind, and crystals'."""
+    from ..pcb.spec import CRITICAL_KINDS
+    crit = {n for n, u in ctx.net_uses.items() if u.kind in CRITICAL_KINDS}
+    for x in ctx.board_parts.values():
+        if is_crystal(x):
+            crit |= {p.net for p in ctx.copper.pads_of(x.ref) if p.net
+                     and not _quiet_net(ctx, p.net, ctx.ground_nets)}
+    return crit
+
+
+def _plane_nets(ctx):
+    """The nets whose pours are a reference plane (R5): ground, power, and one that covers much
+    of the board."""
+    from ..pcb.spec import CRITICAL_KINDS
+    uses, outline = ctx.net_uses, ctx.outline
+    big = {z.net for z in ctx.copper.copper_zones() if outline is not None
+           and z.outline.intersection(outline).area >= PLANE_ZONE * outline.area}
+    planes = set(ctx.ground_nets) | big | {n for n, u in uses.items() if u.kind == 'power'}
+    # A wide signal pour, or the trace's own pour, is not evidence of a return path.
+    return planes - {n for n, u in uses.items() if u.kind in CRITICAL_KINDS}
+
+
 def reference_planes(ctx):
     """R5: every critical track (switch nodes, clocks, high-speed nets, pairs, analog
     nets, crystal nets) over unbroken plane on the layer next to it; the ground plane
@@ -1179,17 +1297,8 @@ def reference_planes(ctx):
         return out
     gnds = ctx.ground_nets
     outline = ctx.outline
-    big = {z.net for z in zones if outline is not None
-           and z.outline.intersection(outline).area >= PLANE_ZONE * outline.area}
-    planes = gnds | big | {n for n, u in uses.items() if u.kind == 'power'}
-    # A wide signal pour, or the trace's own pour, is not evidence of a return path.
-    planes -= {n for n, u in uses.items() if u.kind in CRITICAL_KINDS}
+    planes, crit = _plane_nets(ctx), _critical_nets(ctx)
     plane_on = {L: cu.fill_of(planes, L) for L in cu.layers}
-    crit = {n for n, u in uses.items() if u.kind in CRITICAL_KINDS}
-    for x in ctx.board_parts.values():
-        if is_crystal(x):
-            crit |= {p.net for p in cu.pads_of(x.ref) if p.net
-                     and not _quiet_net(ctx, p.net, gnds)}
     gaps, cover = {}, {}
     for t in cu.tracks:
         if t.net not in crit:

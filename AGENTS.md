@@ -81,8 +81,8 @@ stage by stage, with the hooks of `kh agent hooks codex`.
   where)]` and raises `Skip` when there's nothing to check, or `Missing(msg, needs)` when
   it can't run for want of a tool or of a stage's design file (`needs`: tool, schematic,
   board): the stage gates block on `Missing`, not on `Skip`. An error with a fourth item
-  `True` is the stage's unfinished work (unrouted nets): it blocks the gate, not the end
-  of a turn in that stage. `confirm: true` only for what no checker can judge and is
+  `True` is the stage's unfinished work (unrouted nets, tracks not laid straight): it blocks
+  the gate, neither an edit nor the end of a turn in that stage. `confirm: true` only for what no checker can judge and is
   worth the agent's time; a rule with neither is guidance. Board checks read the file
   (`pcb.routes.Copper` for the copper), without starting KiCad.
   Merging or renumbering rules makes the records that name them wrong: bump `state.VERSION`,

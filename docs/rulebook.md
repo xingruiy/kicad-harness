@@ -100,7 +100,7 @@ Power is followed from its source to each load (R3). On a six-layer board, the r
 a chip's 1.1 V supply lost 45 to 80 mV in thin tracks. The agent asked, the user agreed to a
 pour, and the estimate fell to about 4 mV.
 
-Then the general signals, short and with few vias (R4), and the pours, stitching and cleanup (R6).
+Then the general signals, short, straight and with few vias (R4), and the pours, stitching and cleanup (R6).
 R7 checks DRC, completion and schematic parity. R8 checks the declared
 [operating limits](projects.md#operating-limits) against the solved load cases.
 
@@ -124,5 +124,5 @@ turned by 90 degrees passes every other check.
 | schematic | S1 stock symbols first · S2 readable sheets · S3 ERC clean, rated, footprinted, nets named · S4 rated for the worst case · S5 one drawing style on every sheet · S6 notes say what the drawing can't |
 | footprints | F1 stock or manufacturer land pattern, compared with its figure · F2 KLC and 3D models · F3 pads sized for manufacture · F4 feasibility before placement |
 | placement | L1 mechanics first, ICs as their layout example · L2 support parts at their pins, smallest loop first · L3 zones along the signal flow, noise kept apart · L4 room to make it (edge, holes, spacing, rotation) · L5 neat groups, open channels · L6 top side first · L7 heat spread out · L8 test access, fiducials and silkscreen · L9 required probe access |
-| routing | R0 rules before routing · R1 return paths by domain · R2 critical nets first, each as its datasheet says · R3 power from its source out, sized for its current · R4 direct routes and controlled transitions · R5 return paths unbroken · R6 pours, stitching and cleanup · R7 routed, clean and reported · R8 meet declared operating limits |
+| routing | R0 rules before routing · R1 return paths by domain · R2 critical nets first, each as its datasheet says · R3 power from its source out, sized for its current · R4 direct, straight routes and controlled transitions · R5 return paths unbroken · R6 pours, stitching and cleanup · R7 routed, clean and reported · R8 meet declared operating limits |
 | fab | M1 manufacturing files from a clean board, by kicad-harness · M2 look at the files the house receives · M3 assembly variant |

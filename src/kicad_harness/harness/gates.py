@@ -255,8 +255,10 @@ def regressions(before, after, nets=(), item_nets=None):
     """[Blocker] of an edited project against its baseline, both (Evidence, Report): the
     violations it didn't have, by type, items and place (as many as before proves nothing);
     connections still open on the `nets` the edit touches (item_nets: {uuid: net}); the
-    rules' new errors; every check that is missing now; and each requirement of [intent] that
-    finds its part or net no more, also where the rule was not covered in full before."""
+    rules' new errors, but for work that a stage has yet to do (a part that moved may leave a
+    track beside it with bends to spare); every check that is missing now; and each
+    requirement of [intent] that finds its part or net no more, also where the rule was not
+    covered in full before."""
     (old, was), (new, now) = before, after
     out = _lost(old, old.required, ' before the edit')
     out += _lost(new, dict.fromkeys([*old.required, *new.required]))
@@ -268,7 +270,7 @@ def regressions(before, after, nets=(), item_nets=None):
     out += _problems(left, 'connection', 'connect the nets that the edit touches')
     known = Counter((f.rule, f.message, f.where) for f in was.findings if f.severity == 'error')
     for f in now.findings:
-        if f.severity != 'error' or _restates(f, new.violations):
+        if f.severity != 'error' or f.unfinished or _restates(f, new.violations):
             continue
         key = f.rule, f.message, f.where
         known[key] -= 1

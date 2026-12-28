@@ -22,6 +22,10 @@ First release, for KiCad 11.
 - **Load cases.** `[[intent.load_cases]]` names currents and the parts they run between. R3 and
   `kh pcb power` solve the pours, tracks and vias for them: drop, loss, the busiest vias, the
   crowded places and an estimate of the board's temperature, with pictures.
+- **Straight tracks.** R4 holds tracks to horizontal, vertical and 45-degree lines that bend by 45 or
+  90 degrees, with no bend that a straighter way would save. The routers draw like that, and
+  `kh pcb straighten` lays the tracks of an existing board anew. `any_angle` in `[intent.routing]`
+  exempts nets.
 - **Commands** for schematics (netlist, ERC, BOM, pin maps, renders), footprints and layouts next to
   their datasheet figures, boards (nets, neck-downs, 3D renders, plots), manufacturing files
   (Gerbers, drill, BOM, placement, `--verify`) and 3D models with FreeCAD. Each has `--json`.

@@ -340,6 +340,8 @@ class RoutingOptions(Strict):
     signal_vias: int = Field(2, ge=0, description='vias on a general signal net (R4)')
     jumper: float = Field(10.0, gt=0, description='mm, the longest bottom-layer jumper of a '
                           'signal on a two-layer board (R4)')
+    any_angle: list[str] = Field(default_factory=list, description='nets whose tracks may run '
+                                 'at any angle and bend as they like (R4)')
     return_via: float = Field(1.0, gt=0, description='mm, a fast signal\'s via to the '
                               'nearest ground via, copper to copper (R5)')
     plane_neck: float = Field(2.0, gt=0, description='mm, the narrowest neck of the '

@@ -146,8 +146,13 @@ ground plane whole.
      as one straight jumper of 10 mm at most.
    - Four layers: route on layers 1 and 4, one mostly across and the other mostly along,
      so that they cross easily.
-4. **Shape.** Prefer 45-degree bends or arcs. Prefer
-   straight lines that don't wander. The Router cuts its corners to 45 degrees.
+4. **Shape.** Tracks run horizontally, vertically or at 45 degrees and bend by 45 or 90
+   degrees, nothing else. They run as straight as the board lets them: no bend that a
+   straighter way on the same layer would save. The Router routes like that. On a board
+   routed in KiCad, `kh pcb straighten DIR --dry-run` shows what it would lay straighter, and
+   without `--dry-run` it does. What it leaves needs another place for a via or a neighbour.
+   Only an RF line, a flex or the like may bend otherwise: ask the user, then name its nets in
+   `any_angle`.
 5. **Vias.** Two per signal net at most without a reason in the report. No via in an SMD
    pad unless the house fills and caps it.
 6. **Spacing.** The default clearance between signals, and 3W between fast edges and
@@ -264,6 +269,8 @@ constraints are the board's own (Board Setup).
 | Current per 0.3 mm via | 1 A screening assumption; a spare beside a lone via above half of it | Harness gate; the spare SHOULD | `via_current_a`, R3 |
 | Decoupling capacitor to pin | 1 mm of track at most, as wide as the pad allows | SHOULD | `decoupling_track_mm`, R2 |
 | Decoupling capacitor's ground via | at its pad | SHOULD | `ground_via_mm` (1 mm), R2 |
+| Track directions and bends | 0, 45 and 90 degrees; bends of 45 or 90 | MUST | `any_angle` for the nets the user exempts, R4 |
+| Bends that a straighter way would save | none | MUST | R4, `kh pcb straighten` |
 | Vias per general signal net | 2 at most | SHOULD | `signal_vias`, R4 |
 | Differential pair impedance | USB 2.0 90 ohm; Ethernet, LVDS 100 ohm; 10 % | MUST | class, confirm R2 |
 | Skew within a pair | 0.15 mm unless the interface allows more | SHOULD | `max_skew_mm` in `[intent.nets]`, R2 |

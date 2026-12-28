@@ -649,10 +649,15 @@ def single_power_via(root):
     _routed(root, skip=('vin',), extra=extra)
 
 
-def right_angle_bend(root):
-    """VIN bends twice by 90 degrees."""
+def odd_angle_track(root):
+    """VIN runs straight from pad to pad, whatever the angle."""
+    _routed(root, skip=('vin',), extra=lambda d, net: d.track(['J1.1', 'U1.3'], '/VIN', POWER))
+
+
+def spare_bends(root):
+    """VIN goes down in two steps where one fits."""
     _routed(root, skip=('vin',), extra=lambda d, net: d.track(
-        ['J1.1', (7.5, 10), (7.5, 14.3), 'U1.3'], '/VIN', POWER))
+        ['J1.1', (5, 10), (7, 12), (7, 12.8), (8.5, 14.3), 'U1.3'], '/VIN', POWER))
 
 
 def long_jumper(root):
@@ -805,8 +810,10 @@ DEFECTS = {
                          thin_power_track, 'e.g. 0.15 mm on F.Cu'),
     'single-power-via': ('R3', 'routing', 'a rail through one via', single_power_via,
                          'VIN: one via at (5.00, 10.00) carries all of its 0.8 A'),
-    'right-angle-bend': ('R4', 'routing', 'a track bent by 90 degrees', right_angle_bend,
-                         'of 90 degrees or sharper (VIN)'),
+    'odd-angle-track': ('R4', 'routing', 'a track at an odd angle', odd_angle_track,
+                        '1 track at an odd angle (VIN)'),
+    'spare-bends': ('R4', 'routing', 'a track with two bends more than it needs', spare_bends,
+                    '1 line of tracks with bends to spare (VIN)'),
     'long-jumper': ('R4', 'routing', 'an 11 mm bottom jumper', long_jumper,
                     'DIV: 11.1 mm on B.Cu'),
     'signal-over-gap': ('R5', 'routing', 'an analog track over a slot in the plane',

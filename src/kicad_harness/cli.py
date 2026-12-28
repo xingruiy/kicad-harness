@@ -603,6 +603,9 @@ def cmd_pcb(args):
     if args.sub == 'sync':
         from .pcb.sync import PROGRAM
         return run_edit(args, lambda: None, lambda: PROGRAM.format(args.remove))
+    if args.sub == 'straighten':
+        from .pcb.sync import STRAIGHTEN
+        return run_edit(args, lambda: None, lambda: STRAIGHTEN.format(args.net or ['*']))
     if args.sub in ('necks', 'fanout'):
         from .project import refuse_unsupported_file
         refuse_unsupported_file(args.pcb)
@@ -1049,6 +1052,16 @@ def parser():
                    'UUID; repeatable): none is taken off without it')
     s.add_argument('--dry-run', action='store_true', help='report the differences and what they '
                    'need, and write nothing')
+    s = add(ps, 'straighten', cmd_pcb, 'rule R4: lay each line of tracks that is at an odd '
+            'angle or has bends to spare the straighter way that fits, as an edit (kh edit): '
+            'between the same pads, vias and branches, on the same layer, and written only when '
+            'KiCad finds nothing worse')
+    s.add_argument('project', nargs='?', default='.',
+                   help='project folder, .kicad_pro, .kicad_pcb or .kicad_sch')
+    s.add_argument('--net', action='append', help='only nets matching this KiCad wildcard, '
+                   "by full or last name ('*SW*', 'USB_D?'); repeatable")
+    s.add_argument('--dry-run', action='store_true', help='report what would change, and write '
+                   'nothing')
     s = add(ps, 'necks', cmd_pcb, "rule R0: write the neck-downs a placed board's "
             'pads need under its project file\'s net classes into its custom rules '
             '(<board>.kicad_dru); nothing else changes')

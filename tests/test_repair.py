@@ -19,6 +19,7 @@ from kicad_harness.cli import main
 from kicad_harness.pcb import ipc, joints, repair, sync
 from kicad_harness.pcb.netlist import PinNets
 from kicad_harness.pcb.routes import Copper
+from kicad_harness.pcb.straight import way
 from kicad_harness.project import Repair
 from kicad_harness.rules.board import board_outline
 from kicad_harness.settings import SettingsError
@@ -704,6 +705,75 @@ def kh(tmp_path, monkeypatch, capsys):
 
 
 MOVE = "def edit(ctx):\n    ctx.pcb.move('J1', {}, {})\n"
+
+
+# ------------------------------------------------------------------ straight tracks (R4)
+JOG = [(10, 13.5), (14, 13.5), (15, 12.5), (17, 12.5), (18, 13.5), (24, 13.5)]
+
+
+def jogged(net='/A', dy=0.0, more='', name='a'):
+    pts = [(x, y + dy) for x, y in JOG]
+    return [seg(f'{name}{k}', net, a, b, more=more) for k, (a, b) in enumerate(zip(pts, pts[1:]))]
+
+
+def bends(tree, net):
+    from kicad_harness.pcb.straight import lines
+    return sum(line.bends for line in lines(Copper(tree)) if line.net == net)
+
+
+def test_straighten_lays_spare_bends_anew(rig):
+    r = rig(J1, *REST[:2], *jogged(), *jogged('/B', 3.0, name='b'))
+    done = r.pcb.straighten('/A')
+    assert [(x.net, x.layer, len(x.was) - 2, x.now) for x in done] == [
+        ('/A', 'F.Cu', 4, [[10.0, 13.5], [24.0, 13.5]])]
+    assert set(r.changed) == {f'a{k}' for k in range(5)} | {t.uuid for t in r.new()}
+    assert [t.width for t in r.new()] == [0.25] and bends(r.tree, '/B') == 4
+    assert [x.net for x in r.pcb.straighten()] == ['/B'] and r.pcb.straighten() == []
+    assert r.whole('/A', '/B') and r.clear() and not bends(r.tree, '/A') + bends(r.tree, '/B')
+    text = r.pcb.report(r.tree).repair.text()
+    assert text.split('\n')[0] == '/A on F.Cu from (10, 13.5) to (24, 13.5): 4 bends, now 0'
+
+
+def test_straighten_leaves_what_is_needed_or_locked(rig):
+    locked = rig(J1, *REST[:2], *jogged(more='(locked yes)'))
+    assert locked.pcb.straighten() == [] and locked.changed == {}
+
+
+@pytest.mark.parametrize('wall', [seg('w', '/B', (16, 13.5), (16, 14.5)),
+                                  area('w', rect(15.5, 13.2, 16.5, 14), bans=('tracks',))])
+def test_straighten_goes_round_what_stands_there(rig, wall):
+    r = rig(J1, *REST[:2], *jogged(), wall)
+    assert r.pcb.straighten('/A') == [] and r.changed == {}
+
+
+def test_straighten_keeps_a_branch(rig):
+    """A track that a branch joins on its way is cut there: the line beyond is laid anew."""
+    r = rig(J1, *REST[:2], *jogged(), seg('t', '/A', (12, 13.5), (12, 11)))
+    done = r.pcb.straighten()
+    assert [x.now for x in done] == [[[12.0, 13.5], [24.0, 13.5]]] and r.whole('/A')
+    assert sorted((t.a, t.b) for t in r.new()) == [((10, 13.5), (12, 13.5)),
+                                                   ((12, 13.5), (24, 13.5))]
+    assert 't' not in r.changed
+
+
+def test_straighten_squares_odd_angles_within_the_pads(rig):
+    """A track that misses its pad's centre by a little, and one at any angle."""
+    r = rig(J1, *REST[:2], seg('a1', '/A', (10, 13.5), (17, 13.4)),
+            seg('a2', '/A', (17, 13.4), (24, 13.4)), seg('b1', '/B', (10, 16.5), (15, 18)),
+            seg('b2', '/B', (15, 18), (24, 16.5)))
+    done = {x.net: x.now for x in r.pcb.straighten()}
+    assert done['/A'] == [[10.0, 13.4], [24.0, 13.4]]
+    ways = [way(t.a, t.b) for t in r.new()]
+    assert None not in ways and r.whole('/A', '/B') and r.clear() and r.pcb.straighten() == []
+
+
+def test_two_lines_do_not_take_the_same_way(rig):
+    """What one line leaves free the next may take, but not what it took."""
+    other = [(10, 16.5), (13, 16.5), (13.4, 16.1), (18.6, 16.1), (19, 16.5), (24, 16.5)]
+    r = rig(J1, *REST[:2], *jogged(), *(seg(f'b{k}', '/B', a, b) for k, (a, b) in enumerate(
+        zip(other, other[1:]))))
+    assert {x.net for x in r.pcb.straighten()} == {'/A', '/B'}
+    assert r.whole('/A', '/B') and r.clear()
 
 
 def test_a_move_is_not_written_before_its_copper_follows(kh):

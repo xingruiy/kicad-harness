@@ -198,6 +198,9 @@ class RoutingLimits(Strict):
     signal_vias: Optional[int] = Field(None, ge=0, description='vias on a general signal (R4)')
     jumper_mm: Optional[float] = Field(None, gt=0, description='longest bottom jumper on two '
                                        'layers (R4)')
+    any_angle: list[str] = Field(default_factory=list, description='nets (patterns) that the '
+                                 'user agreed to have at any angle and with bends of any kind, '
+                                 'an RF line or a flex for example (R4: ask first)')
     return_via_mm: Optional[float] = Field(None, gt=0, description="a fast signal's via to "
                                            'the nearest ground via (R5)')
     plane_neck_mm: Optional[float] = Field(None, gt=0, description='narrowest neck of the '

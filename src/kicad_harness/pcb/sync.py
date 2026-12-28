@@ -19,6 +19,7 @@ import math
 import os
 import tempfile
 from collections import Counter
+from fnmatch import fnmatchcase
 from functools import cached_property
 from pathlib import Path
 from shutil import copyfile
@@ -928,6 +929,7 @@ class BoardEdit:
         self._parked, self._gone = {}, []
         self._netlists, self._loaded = {}, {}
         self._moves, self._repairs = {}, []             # {UUID: repair.Moved}, [repair.Repaired]
+        self._straightened = []                         # [repair.Straightened]
 
     def delta(self, remove=()):
         """The Delta of the board and the schematic, unresolved matters included."""
@@ -983,6 +985,39 @@ class BoardEdit:
                                     self._parked, list(self._moves), limits))
         return self._repairs[-1]
 
+    def straighten(self, nets=('*',)):
+        """Lay each line of tracks that is at an odd angle or has bends to spare (rule R4) the
+        straighter way that fits: between the same pads, vias and branches, on its layer, as wide
+        as before.  nets: patterns of those to look at.  Locked tracks stay, and so does what the
+        rule leaves alone.  Returns [repair.Straightened]; a second call finds nothing to do."""
+        from ..rules.routing import spare_bends, track_room
+        from .joints import locked
+        from .repair import Straightened, seen
+        from .straight import merged, redraw
+        tree, done = self._board(), []
+        fixed, view = locked(tree), seen(self._ctx.project, tree)
+        room = track_room(view)
+        patterns = [nets] if isinstance(nets, str) else nets
+        wanted = lambda n: any(fnmatchcase(x, p) for x in (n, n.rsplit('/', 1)[-1])
+                               for p in patterns)
+        for _ in range(20):                                 # a line laid anew may make room for one
+            had, laid = len(done), set()
+            for line, new in spare_bends(view, room):
+                mine = {t.uuid for t in line.tracks}
+                # a track that two lines share is cut now: the other line waits for the next round
+                if not wanted(line.net) or mine & (fixed | laid):
+                    continue
+                room.redraw(line, redraw(tree, line, new))
+                laid |= mine
+                done.append(Straightened(net=line.net, layer=line.layer,
+                                         was=[list(p) for p in merged(line.points)],
+                                         now=[list(p) for p in new]))
+            if len(done) == had:
+                break
+            view = seen(self._ctx.project, tree)
+        self._straightened += done
+        return done
+
     def handoff(self, tree=None):
         """The Handoff as the board of the edit, or `tree`, is now: for zones, by the fills that
         it has."""
@@ -995,16 +1030,17 @@ class BoardEdit:
         """What the edit did to the board through ctx.pcb: `delta` of all its sync() calls (None
         without one), `repair` (repair.Report) of its moves and repairs, and `handoff`, what
         `tree` still needs.  None when it used neither."""
-        if self._before is None and not self._repairs:
+        if self._before is None and not self._repairs and not self._straightened:
             return None
         delta = made = None
         if self._last is not None:
             there = {uuid_of(fp) for fp in find_all(self._before, 'footprint')}
             delta = Plan(self._before, *self._last, self._library,
                          [u for u in self._gone if u in there]).delta
-        if self._moves or self._repairs:
+        if self._moves or self._repairs or self._straightened:
             from .repair import Report
-            made = Report(moves=list(self._moves.values()), repairs=self._repairs)
+            made = Report(moves=list(self._moves.values()), repairs=self._repairs,
+                          straightened=self._straightened)
         return SimpleNamespace(delta=delta, repair=made, handoff=self.handoff(tree))
 
     def _board(self):
@@ -1067,3 +1103,4 @@ class BoardEdit:
 
 
 PROGRAM = 'def edit(ctx):\n    ctx.pcb.sync(remove={!r})\n'       # `kh pcb sync`
+STRAIGHTEN = 'def edit(ctx):\n    ctx.pcb.straighten({!r})\n'     # `kh pcb straighten`

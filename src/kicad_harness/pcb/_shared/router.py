@@ -35,6 +35,7 @@ from ..grid import (
     shifted as shifted,
 )
 from ..router import PairResult, _polys, chamfer, class_extra, simplify
+from ..straight import onto, straighten
 
 
 def poly_set(ps, origin, scale=1e-6):
@@ -560,14 +561,18 @@ class Router:
         for k, (L, pts) in enumerate(runs):
             uv = [(i * p, j * p) for i, j in pts]
             if k == 0 and first in stubs:
-                uv.insert(0, stubs[first][0])
+                uv = onto(uv, stubs[first][0], p)
             if k == len(runs) - 1 and last in stubs:
-                uv.append(stubs[last][0])
+                uv = onto(uv[::-1], stubs[last][0], p)[::-1]
             name = g.layers[L]
+
+            def fits(a, b, L=L):
+                w, cl = self.widths_at(LineString([a, b]))
+                return g.clear(nc, L, LineString([a, b]).buffer(w / 2), cl)
+            # no bend that a straighter way saves (R4); a via is left in any direction
+            uv = straighten(uv, fits, (lambda way: True) if k else None,
+                            (lambda way: True) if k + 1 < len(runs) else None, tidy=True)
             if self.chamfer:
-                def fits(a, b, L=L):
-                    w, cl = self.widths_at(LineString([a, b]))
-                    return g.clear(nc, L, LineString([a, b]).buffer(w / 2), cl)
                 uv = chamfer(uv, self.chamfer * self.width, fits)
             for t in self.draw_tracks(uv, net, name):
                 self.add_item(t, pre=True)

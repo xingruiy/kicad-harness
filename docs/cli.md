@@ -15,6 +15,7 @@ kh pcb layout-compare my-board --figures figures.yaml -o my-board/docs/layout
 kh edit my-board --script - --dry-run --json < edit.py     # what a change would do
 kh trials my-board --candidates moves.json --json          # compare moves on saved copies
 kh pcb sync my-board --dry-run --json    # what the board lacks of its schematic
+kh pcb straighten my-board --dry-run     # tracks with bends to spare, and the straighter way
 kh pcb necks my-board/my_board.kicad_pcb          # neck-down rules, after changing net classes
 kh pcb nets my-board/my_board.kicad_pcb           # each net's class, length, vias, widths
 kh pcb power my-board -o maps                     # load cases: drop, loss, busy vias, heat

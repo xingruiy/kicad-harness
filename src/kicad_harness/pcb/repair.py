@@ -45,8 +45,10 @@ from .parts import reference, replace
 from .placer import Placer
 from .router import chamfer, simplify
 from .setup import net_class, project_settings
+from .straight import straighten
 
 VIA_MM = 1.5             # mm of track that a via counts as
+TURN_MM = 0.15           # a turn by 45 degrees: less copper changed comes before fewer bends
 OLD_MM = 0.9             # a mm of old track taken off, against one laid: a tie goes to less copper
 OTHER_LAYER = 1.5        # a mm on a layer that the net does not use there
 PLANE_LAYER = 20.0       # the same on a layer that is there for planes: only a via lands on it
@@ -138,10 +140,24 @@ class Repaired(Strict):
     skew: list[Skew] = Field(default_factory=list)
 
 
+class Straightened(Strict):
+    """A line of tracks that ctx.pcb.straighten() laid anew between the same ends."""
+    net: str
+    layer: str
+    was: list[list[float]] = Field(description='its ends and bends before, page mm')
+    now: list[list[float]]
+
+    def text(self):
+        ends = ' to '.join(f'({p[0]:g}, {p[1]:g})' for p in (self.now[0], self.now[-1]))
+        return (f'{self.net} on {self.layer} from {ends}: {len(self.was) - 2} bends, now '
+                f'{len(self.now) - 2}')
+
+
 class Report(Strict):
     """`repair` in the JSON of `kh edit`."""
     moves: list[Moved]
     repairs: list[Repaired]
+    straightened: list[Straightened] = Field(default_factory=list)
 
     @property
     def blockers(self):
@@ -158,7 +174,7 @@ class Report(Strict):
                 else f'repair of {", ".join(r.nets) or "no net"}: {r.changed_mm:g} mm of track '
                 f'changed, {r.vias} vias added, {tries}' + (
                     f', {", ".join(r.neighbors)} laid anew in part' if r.neighbors else ''))
-        return '\n'.join(rows)
+        return '\n'.join(rows + [x.text() for x in self.straightened])
 
 
 class Blocked(Exception):
@@ -357,9 +373,9 @@ class Local(Router):
         pass
 
     # ------------------------------------------------------------ one net
-    def fits(self, net, layer, a, b):
-        return self.grid.clear(net, layer, LineString([a, b]).buffer(self.width / 2, 8),
-                               self.clearance)
+    def fits(self, net, layer, a, b, grid=None):
+        return (grid or self.grid).clear(net, layer, LineString([a, b]).buffer(self.width / 2, 8),
+                                         self.clearance)
 
     def cells(self, net, ends, free):
         """({cell: cost}, {cell: (End, the exact place there or None)}) of the ends of a route."""
@@ -441,7 +457,7 @@ class Local(Router):
         landing = {e.layers[0] for e in goals + starts if e.area is not None}
         cost = {self.grid.li(n): 1.0 if n in home else OTHER_LAYER if n in usable else PLANE_LAYER
                 for n in {*usable, *landing}}
-        path = self.grid.search(net, s, t, list(cost), cost, VIA_MM, region=self.region,
+        path = self.grid.search(net, s, t, list(cost), cost, VIA_MM, TURN_MM, region=self.region,
                                 blocked=None, dear=self.soft.blocked(net))
         (first, head), (last, end) = at_s[path[0]], at_t[path[-1]]
         lines, vias, runs = [], [], simplify(path)
@@ -450,6 +466,10 @@ class Local(Router):
             fits = lambda a, b, name=name: self.fits(net, name, a, b)
             pts = _snapped([(i * self.grid.pitch, j * self.grid.pitch) for i, j in cells],
                            head if k == 0 else None, end if k == len(runs) - 1 else None, fits)
+            # straighter, but across no neighbour that the path went round
+            pts = straighten(pts, lambda a, b: fits(a, b) and self.fits(net, name, a, b, self.soft),
+                             (lambda way: True) if k else None,
+                             (lambda way: True) if k + 1 < len(runs) else None, tidy=True)
             pts = _long(_bends(chamfer(pts, self.chamfer * self.width, fits)), self.width, fits)
             lines.append((name, [self.page(p) for p in pts]))
             if k + 1 < len(runs):

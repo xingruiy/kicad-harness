@@ -1,6 +1,7 @@
 """The routing checks (rules R0 - R6) and the copper model they read (pcb.routes), on
 small board files written here: no KiCad needed."""
 import json
+import math
 
 import pytest
 from boards import net_intent
@@ -568,18 +569,157 @@ def test_power_paths_leave_light_parts(tmp_path):
 
 
 # ------------------------------------------------------------------ R4
-def test_track_shapes(tmp_path):
+def shapes(tmp_path, *items, intent='', **kw):
+    return checks.track_shapes(context(tmp_path, board(*items), intent=intent, **kw))
+
+
+def test_tracks_run_on_eight_directions(tmp_path):
+    found = shapes(tmp_path / 'a', track([(5, 5), (10, 6), (14, 6)], 'SIG'),
+                   seg((5, 10), (9, 14), 'OK'))
+    assert found == [('error', '1 track at an odd angle (SIG), e.g. SIG on F.Cu at (5.00, 5.00) '
+                      '(168.7 degrees): tracks run horizontally, vertically or at 45 degrees '
+                      '(kh pcb straighten)', '', True)]
+    # what rounding leaves is no angle
+    assert shapes(tmp_path / 'b', seg((5, 5), (25, 5.004), 'SIG')) == []
+    # the pads of a turned part are left along them
+    turned = fp('U1', 'P:U', 20, 10, pad('1', 'SIG', 0, 0)).replace(
+        '(at 0 0)', '(at 0 0 20)').replace(') 0)', ') 20)', 1)
+    a = math.radians(20)
+    out = (20 + 2 * math.cos(a), 10 - 2 * math.sin(a))
+    assert shapes(tmp_path / 'c', turned, seg((20, 10), out, 'SIG')) == []
+
+
+def test_tracks_turn_by_45_or_90_degrees(tmp_path):
     parts = fp('R1', 'P:R', 5, 5, pad('1', 'SIG', 0, 0))
-    found = checks.track_shapes(context(tmp_path / 'a', board(
-        parts, track([(5, 5), (10, 5), (10, 10), (13, 7)], 'SIG'))))
-    assert messages(found) == ['2 track corners of 90 degrees or sharper (SIG), e.g. SIG on '
-                               'F.Cu at (10.00, 5.00): bend by 45 degrees (two 45-degree '
-                               'corners, or an arc)']
-    assert checks.track_shapes(context(tmp_path / 'b', board(
-        parts, track([(5, 5), (9, 5), (10, 6), (10, 10)], 'SIG')))) == []
-    # a corner inside a pad is no bend
-    assert checks.track_shapes(context(tmp_path / 'c', board(
-        parts, track([(1, 5), (5, 5), (5, 9)], 'SIG')))) == []
+    bent = lambda *pts: (parts, track(pts, 'SIG'))
+    assert shapes(tmp_path / 'a', *bent((5, 5), (10, 5), (10, 10), (14, 14))) == []
+    found = shapes(tmp_path / 'b', *bent((5, 5), (10, 5), (7, 8), (7, 14)))
+    assert messages(found) == ['1 bend sharper than 90 degrees (SIG), e.g. SIG on F.Cu at '
+                               '(10.00, 5.00): tracks turn by 45 or 90 degrees (kh pcb '
+                               'straighten)']
+    # a bend inside a pad is none, nor are tracks that lie on each other
+    assert shapes(tmp_path / 'c', *bent((9, 9), (5, 5), (9, 5))) == []
+    assert shapes(tmp_path / 'd', *bent((9, 5), (14, 5), (9, 5))) == []
+
+
+def arc(a, mid, b, net):
+    return (f'\t(arc (start {xy(*a)}) (mid {xy(*mid)}) (end {xy(*b)}) (width 0.25) '
+            f'(layer "F.Cu") (net "{net}"))\n')
+
+
+def test_arcs_round_a_bend(tmp_path):
+    r = 2 - 2 * math.sqrt(0.5)
+    good = (seg((5, 5), (10, 5), 'SIG'), arc((10, 5), (12 - r, 5 + r), (12, 7), 'SIG'),
+            seg((12, 7), (12, 12), 'SIG'))
+    assert shapes(tmp_path / 'a', *good) == []
+    a = math.radians(30)                                    # a third of a quarter turn
+    end, mid = ((10 + 4 * math.sin(x), 5 + 4 - 4 * math.cos(x)) for x in (a, a / 2))
+    found = shapes(tmp_path / 'b', good[0], arc((10, 5), mid, end, 'SIG'))
+    assert messages(found) == ['1 track at an odd angle (SIG), e.g. SIG on F.Cu at (10.00, 5.00) '
+                               '(an arc): tracks run horizontally, vertically or at 45 degrees '
+                               '(kh pcb straighten)']
+
+
+JOG = [(3, 5), (8, 5), (9, 6), (12, 6), (13, 5), (20, 5)]
+
+
+def test_bends_to_spare(tmp_path):
+    found = shapes(tmp_path / 'a', track(JOG, 'SIG'))
+    assert messages(found) == ['1 line of tracks with bends to spare (SIG), e.g. SIG on F.Cu from '
+                               '(3.00, 5.00) to (20.00, 5.00): 4 bends where a straight track '
+                               'fits (kh pcb straighten)']
+    assert found[0][0] == 'error'
+    # a wide step needs its two bends, a corner cut in two is as good as a square one
+    assert shapes(tmp_path / 'b', track([(3, 5), (8, 5), (12, 9), (20, 9)], 'SIG')) == []
+    assert shapes(tmp_path / 'c', track([(3, 5), (8, 5), (9, 6), (9, 12)], 'SIG')) == []
+    # stairs become one
+    found = shapes(tmp_path / 'd', track([(3, 5), (8, 5), (9, 6), (10, 6), (11, 7), (20, 7)],
+                                         'SIG'))
+    assert 'from (3.00, 5.00) to (20.00, 7.00): 4 bends where 2 would do, by (' in found[0][1]
+
+
+@pytest.mark.parametrize('what, there', [
+    ('a pad', fp('C1', 'P:C', 10.5, 5, pad('1', 'GND', 0, 0))),
+    ('a track below its clearance', seg((10.5, 4.5), (10.5, 4.66), 'X')),
+    ('a via of a third net', via((10.5, 5), 'X')),
+    ('a hole without copper', fp('H1', 'P:H', 10.5, 5, '(pad "" np_thru_hole circle (at 0 0) '
+                                 '(size 0.6 0.6) (drill 0.6) (layers "*.Cu" "*.Mask"))')),
+    ('a pour', zone('VBUS', 'F.Cu', box(10, 4, 11, 5.4))),
+    ('a rule area', '\t(zone (net "") (layer "F.Cu") (name "x") (keepout (tracks not_allowed) '
+     '(vias allowed) (pads allowed) (copperpour allowed) (footprints allowed)) (polygon (pts '
+     f'(xy {xy(10, 4)}) (xy {xy(11, 4)}) (xy {xy(11, 5.2)}) (xy {xy(10, 5.2)}))))\n'),
+])
+def test_a_bend_round_something_is_needed(tmp_path, what, there):
+    assert shapes(tmp_path, track(JOG, 'SIG'), there) == [], what
+
+
+def test_a_straighter_way_may_cross_ground_and_its_own_net(tmp_path):
+    ground = zone('GND', 'F.Cu', box(0, 0, 40, 25), [box(10, 4, 11, 5.4)])
+    below = seg((10.5, 5), (10.5, 9), 'X', layer='B.Cu')
+    assert has(shapes(tmp_path, track(JOG, 'SIG'), ground, below), '4 bends where a straight')
+
+
+def test_bends_kept_by_what_the_file_says(tmp_path):
+    """The board's edge, a wider clearance of a net class or of a custom rule."""
+    low = [(u, v - 4.4) for u, v in JOG]                    # 0.6 mm from the edge, then 1.6
+    assert shapes(tmp_path / 'a', track(low, 'SIG')) == []
+    near = seg((10.5, 3), (10.5, 4), 'HV')                  # 0.75 mm from the straight way
+    assert shapes(tmp_path / 'b', track(JOG, 'SIG'), near) != []
+    assert shapes(tmp_path / 'c', track(JOG, 'SIG'), near, netclasses=[
+        {'name': 'HV', 'clearance': 1.0, 'track_width': 0.25, 'nets': ['HV']}]) == []
+    ctx = context(tmp_path / 'd', board(track(JOG, 'SIG'), near))
+    (tmp_path / 'd' / 'p' / 'p.kicad_dru').write_text(
+        '(version 1)\n(rule hv\n\t(condition "A.NetName == \'HV\'")\n'
+        '\t(constraint clearance (min 1mm)))\n')
+    assert checks.track_shapes(ctx) == []
+
+
+def test_a_branch_a_pad_and_a_via_end_a_line(tmp_path):
+    """What joins a line on its way stays joined: it is straightened up to there only."""
+    for k, there in enumerate((seg((10.5, 6), (10.5, 9), 'SIG'),
+                               fp('R1', 'P:R', 10.5, 6, pad('1', 'SIG', 0, 0)))):
+        assert shapes(tmp_path / str(k), track(JOG, 'SIG'), there) == []
+    # a via may be left in any direction, so that each half needs one bend of its two
+    found = shapes(tmp_path / 'v', track(JOG, 'SIG'), via((10.5, 6), 'SIG'))
+    assert messages(found) == ['2 lines of tracks with bends to spare (SIG), e.g. SIG on F.Cu from '
+                               '(3.00, 5.00) to (10.50, 6.00): 2 bends where 1 would do, by '
+                               '(9.50, 5.00) (kh pcb straighten)']
+    # a via whose centre lies in the track, if beside its centre line, joins it too
+    beside = shapes(tmp_path / 'w', track(JOG, 'SIG'), via((10.5, 6.1), 'SIG'))
+    assert has(beside, '2 lines of tracks') and not has(beside, 'a straight track')
+    assert has(shapes(tmp_path / 'x', track(JOG, 'SIG'), via((10.5, 6.2), 'SIG')), 'a straight')
+
+
+def test_a_straighter_way_leaves_return_paths_whole(tmp_path):
+    """On two layers a bottom track cuts the ground plane: none is asked to go under a clock, and
+    a clock is not asked to leave its plane."""
+    ground = zone('GND', 'B.Cu', box(0, 0, 40, 25))
+    clock = seg((10.5, 3), (10.5, 5.2), 'CLK')              # the straight way passes under it
+    low = track(JOG, 'SIG', layer='B.Cu')
+    assert shapes(tmp_path / 'a', low, ground, clock) == []
+    assert has(shapes(tmp_path / 'b', low, ground, clock.replace('CLK', 'LED')), 'a straight track')
+    plane = zone('GND', 'B.Cu', box(0, 0, 40, 25), [box(0, 0, 40, 25) - box(10, 4, 11, 5.3)])
+    top = track(JOG, 'CLK')
+    assert shapes(tmp_path / 'c', top, plane) == []
+    assert has(shapes(tmp_path / 'd', top, ground), 'a straight track')
+
+
+def test_a_pour_keeps_the_track_that_feeds_it(tmp_path):
+    fed = zone('SIG', 'F.Cu', box(10, 5.6, 11, 9))
+    assert shapes(tmp_path, track(JOG, 'SIG'), fed) == []
+
+
+def test_nets_that_may_bend(tmp_path):
+    odd = track([(3, 12), (9, 14), (15, 12)], 'RF_IN')
+    assert len(shapes(tmp_path / 'a', odd, track(JOG, 'SIG'))) == 2
+    assert shapes(tmp_path / 'b', odd, track(JOG, 'SIG'),
+                  intent='[intent.routing]\nany_angle = ["RF_*", "SIG"]\n') == []
+    # the two lines of a pair bend together, and a length-tuning pattern on purpose
+    pair = track(JOG, 'D_P') + track([(u, v + 0.5) for u, v in JOG], 'D_N')
+    assert shapes(tmp_path / 'c', pair) == []
+    tuned = track(JOG, 'CK').replace('(net "CK")', '(net "CK") (uuid "u-1")')
+    group = '\t(generated (uuid "g") (type tuning_pattern) (name "") (members "u-1"))\n'
+    assert shapes(tmp_path / 'd', tuned) != [] and shapes(tmp_path / 'e', tuned, group) == []
 
 
 def test_signal_routing(tmp_path):

@@ -110,3 +110,26 @@ def edit(ctx):
   nothing is written.
 - **Its limits.** It repairs around a change and does not route boards. It won't move other parts,
   give way on power, ground or locked copper, or redraw zones. What it refuses, route in KiCad.
+
+## Straight tracks: `kh pcb straighten`
+
+Rule R4 holds tracks to horizontal, vertical and 45-degree lines that bend by 45 or 90 degrees, and
+to as few bends as fit. `kh pcb straighten` lays the lines anew that are at an odd angle or have bends
+to spare, also inside an edit (`ctx.pcb.straighten()`):
+
+```sh
+kh pcb straighten . --dry-run        # each line, its bends before and after
+kh pcb straighten . --net 'I2C*'     # only these nets
+```
+
+- A line runs from one pad, via or branch to the next. It keeps its layer and width and gets no longer.
+  Its ends stay where they are, but for one in a pad, which may move aside within the pad's middle.
+- Vias, locked tracks, pairs, length-tuning patterns and the nets in `any_angle` of
+  `[intent.routing]` stay as they are.
+- A new way keeps every net class's clearance, the strictest one of a custom rule, the board's
+  constraints and rule areas. It crosses no other net's pour but ground, cuts no plane next to a
+  critical track (R5), and takes no critical track off its plane.
+- As with any edit, the zones are filled again and nothing is written if KiCad finds the board worse.
+- A move can leave tracks beside it with bends that nothing asks for any more. That keeps no edit from
+  being written, but the routing gate shut: straighten them in the same edit, or later.
+- It can't move a via or a neighbour that is in the way: do that in KiCad.

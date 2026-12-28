@@ -269,6 +269,10 @@ def test_rule_errors_and_lost_coverage():
     assert gates.regressions(old, report(('error', 'clearance: 0.1 mm', ''))) == []   # DRC's
     assert gates.regressions(old, report(('warning', 'C2: 3 mm', 'C2'))) == []
     assert [b.kind for b in gates.regressions(old, report(('error', 'C2: 3 mm', 'C2')))] == ['rule']
+    # a stage's work yet to do is for its gate and for a new board, not for an edit
+    todo = report(('error', '2 lines of tracks with bends to spare', '', False, True))
+    assert gates.regressions(old, todo) == []
+    assert 'rule' in [b.kind for b in gates.shortfalls(*todo)]
     assert [b.kind for b in gates.regressions(old, report(status='missing'))] == ['evidence']
     assert gates.regressions(report(status='missing'), report(status='missing')) == []
 

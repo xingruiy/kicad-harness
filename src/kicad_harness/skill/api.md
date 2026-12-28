@@ -202,6 +202,11 @@ Moving parts of a routed board, and automatic repair (native projects; never a w
   `ctx.pcb.repair({'max_margin_mm': 10, 'max_neighbor_nets': 0})`. `grid_mm = 0.05` for fine pitch.
 - Place a new part well by naming it in `[[intent.groups]]` with `near` before the edit; else it goes
   by the pins that `ctx.sch.connect()` joined it to.
+- `ctx.pcb.straighten()`, or `kh pcb straighten DIR [--net 'I2C*'] --dry-run`, lays each line of tracks
+  that is at an odd angle or has bends to spare the straighter way that fits (R4): between the same
+  pads, vias and branches, on its layer, as wide as before. It moves no via and no locked track. A
+  line that R4 still names has no such way: move what is in its way. Call it last in an edit that
+  moved something: bends that the move made needless keep the routing gate shut, not the edit out.
 
 What to do about a `status` that is not `applied`:
 - `needs_close`: ask the user to save and close the files in `blockers[].paths`, then run the program
@@ -581,6 +586,7 @@ the rulebook's defaults unless a datasheet, the house or a standard asks for oth
 `decoupling_track_mm` (1), `ground_via_mm` (1), `signal_vias` (2), `jumper_mm` (10),
 `return_via_mm` (1), `plane_neck_mm` (2), `stitch_mm` (10), `stitch_edge_mm` (5),
 `rail_drop_fraction` (0.02), `temp_rise_c` (10), `via_current_a` (1 per 0.3 mm via).
+`any_angle` (none) names the nets, by pattern, that the user lets run at any angle (R4).
 
 ## Copper (`ctx.route(hook)` of `kh build`)
 
@@ -657,10 +663,11 @@ Router per pair width (its `width` only sizes the corridor; the lines take the p
 width).  `kh check --stage routing` (R2) measures every pair on the board: classes, via
 counts, layers and skew.  `return_via='GND'` puts a ground via beside the pair's vias (R5).
 
-`connect()` and `net()` cut each corner of 90 degrees or more to two 45-degree bends (R4):
-`chamfer` track widths back along each leg (Router's, default 2; 0 keeps the grid's
-corners), less where the cut would come too close to other copper.  The rest of the
-routing steps have helpers too:
+`connect()` and `net()` route straight (R4): on the eight directions, with no bend that a
+straighter way beside the copper there is would save.  They cut a square corner to two
+45-degree bends, `chamfer` track widths back along each leg (Router's, default 2; 0 keeps it),
+less where the cut would come too close to other copper.  Tracks drawn with `d.track()` are as
+straight as their points.  The rest of the routing steps have helpers too:
 
 ```python
 r.return_vias('/Clk/MCLK', ground='GND')  # a GND via within 1 mm of each via of the net (R5)

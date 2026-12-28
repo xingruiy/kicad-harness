@@ -104,8 +104,9 @@ class Finding:
     message: str
     where: str = ''
     waived: bool = False          # accepted on purpose (`kh waive`): doesn't fail the check
-    # work the stage has yet to do (nets still unrouted): an error that blocks the gate,
-    # but not the end of a turn while the project is in that stage (harness.hooks)
+    # work the stage has yet to do (nets still unrouted, tracks not laid straight): an error
+    # that blocks the gate, but neither an edit (harness.gates.regressions) nor the end of a
+    # turn while the project is in that stage (harness.hooks)
     unfinished: bool = False
 
 

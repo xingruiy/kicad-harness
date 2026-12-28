@@ -575,20 +575,27 @@
 
 - id: R4
   stage: routing
-  title: Direct signal routes with controlled transitions
+  title: Direct, straight signal routes with controlled transitions
   rule: >-
-    Escape dense parts first. Prefer short, direct traces with few vias and 45-degree
-    bends or arcs. Follow the timing and coupling budget for each bus. Keep reference
+    Escape dense parts first. Route short, direct and straight, with few vias: every track
+    runs horizontally, vertically or at 45 degrees and bends by 45 or 90 degrees only
+    (an arc turns as far), without a bend that a straighter way on its layer would save.
+    An RF line or a flex may ask for other bends: agree on its nets with the user.
+    Follow the timing and coupling budget for each bus. Keep reference
     paths intact when changing layers. Check via-in-pad fill and cap requirements
     with the assembler. Respect actual profiling and scoring tolerances.
   why: >-
-    Avoidable detours consume routing space. Bend angle alone cannot predict a respin.
+    Avoidable bends and detours consume routing space, and straight tracks can be reviewed
+    at a glance. Bend angle alone cannot predict a respin.
   recipe: >-
-    `Router.net` and `Router.connect` route with 45-degree corners; `Router.fanout` and `kh
-    pcb fanout` escape dense parts.  The checks find corners of 90 degrees or sharper,
-    signal nets with more than intent.routing.signal_vias vias, vias in SMD pads, and on two
-    layers bottom jumpers longer than intent.routing.jumper_mm or bent; DRC (R7) reports what
-    is unrouted or too near the edge.
+    `Router.net` and `Router.connect` route straight; `Router.fanout` and `kh pcb fanout`
+    escape dense parts. `kh pcb straighten` lays the lines of a routed board anew that
+    break this rule and have a straighter way. The checks find tracks at odd angles, bends
+    sharper than 90 degrees and bends to spare (not of pairs, of KiCad's length-tuning
+    patterns and of the nets in intent.routing.any_angle), signal nets with more than
+    intent.routing.signal_vias vias, vias in SMD pads, and on two layers bottom jumpers
+    longer than intent.routing.jumper_mm or bent; DRC (R7) reports what is unrouted or too
+    near the edge.
   auto: [track_shapes, signal_routing]
 
 - id: R5

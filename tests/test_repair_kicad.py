@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from uuid import uuid4
 
 import pytest
 from boards import field, library_drc, part, read_board
@@ -37,7 +38,7 @@ from kicad_harness.harness import gates
 from kicad_harness.pcb import ipc
 from kicad_harness.project import load_project
 from kicad_harness.rules import checks
-from kicad_harness.sexpr import find, find_all, footprint_at, parse
+from kicad_harness.sexpr import exact, find, find_all, footprint_at, parse
 
 pytestmark = pytest.mark.kicad
 
@@ -182,6 +183,11 @@ def test_the_life_of_a_project(root, tmp_path, kh, capsys, monkeypatch):
     assert files(home) == before and before.keys() == names
     assert os.listdir(home.parent) == ['demo'] and there(home)
 
+    # the bends that the move left are work of the routing stage; without them the board is as
+    # good as a new one
+    applied(main(['pcb', 'straighten', str(home), '--json']), json.loads(capsys.readouterr().out))
+    now, third = read_board(pcb), copper(home)
+
     # opened and saved again by KiCad, it is the same board, and the checks find the same
     pcb.write_text(ipc.native_text(pcb, tools.kicad_command()))
     again = read_board(pcb)
@@ -213,6 +219,7 @@ def test_what_a_released_project_holds(root, tmp_path, cache, kh, capsys, monkey
         return {f: data for f, data in files(folder).items()
                 if not any(Path(f).match(p) for p in KICADS)}
     applied(*kh(root, MOVE))
+    applied(*run('pcb', 'straighten', str(root)))
     published = ours(root)
     assert run('confirm', 'S4', str(root), '--how', 'worst case: p.4')[0] == 0
     code, here = run('check', str(root), '--through', 'routing')
@@ -347,3 +354,33 @@ def test_disposable_trials(root, capsys):
     assert not locked['accepted'] and 'locked' in str(locked['blockers'])
     assert not broken['accepted'] and broken['blockers']
     assert files(root) == original and files(folder) == records
+
+
+def test_straighten_to_the_end(root, capsys):
+    """`kh pcb straighten` of a routed project whose track got a bump: previewed, written, checked
+    by KiCad with the zones filled again, and nothing left to do."""
+    pcb = next(root.glob('*.kicad_pcb'))
+    tree = parse(pcb.read_text())
+    track = max((x for x in find_all(tree, 'segment') if find(x, 'layer')[1] == 'F.Cu'
+                 and find(x, 'start')[2] == find(x, 'end')[2]),
+                key=lambda x: abs(find(x, 'end')[1] - find(x, 'start')[1]))
+    (x0, y), x1 = find(track, 'start')[1:3], find(track, 'end')[1]
+    net, width, way = find(track, 'net')[1], find(track, 'width')[1], 1 if x1 > x0 else -1
+    mid, d = (x0 + x1) / 2, 0.25
+    points = [(x0, y), (mid - 2 * d * way, y), (mid - d * way, y - d), (mid + d * way, y - d),
+              (mid + 2 * d * way, y), (x1, y)]
+    tree.remove(track)
+    tree += [parse(seg(str(uuid4()), net, a, b, width=width)) for a, b in zip(points, points[1:])]
+    pcb.write_text(exact(tree))
+    pcb.write_text(ipc.native_text(pcb, tools.kicad_command()))
+    bumped = pcb.read_text()
+    code = main(['pcb', 'straighten', str(root), '--dry-run', '--json'])
+    seen = json.loads(capsys.readouterr().out)
+    assert (code, seen['status']) == (0, 'preview'), seen['blockers']
+    assert pcb.read_text() == bumped
+    assert [(x['net'], len(x['was']), len(x['now'])) for x in seen['repair']['straightened']] == [
+        (net, 6, 2)]
+    applied(main(['pcb', 'straighten', str(root), '--json']), json.loads(capsys.readouterr().out))
+    assert checks.track_shapes(checks.Context(load_project(root))) == []
+    assert main(['pcb', 'straighten', str(root), '--json']) == 0
+    assert json.loads(capsys.readouterr().out)['status'] == 'unchanged'

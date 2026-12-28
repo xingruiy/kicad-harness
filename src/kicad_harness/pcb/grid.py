@@ -10,6 +10,7 @@ NONET = -1                       # copper that belongs to no net, the board edge
 SQUARE_PAD = 1.5                 # mm, a pad this narrow is left square from its middle (R6)
 SQUARE_COST = 3.0                # mm of path per mm a start cell lies off a centre line
 NECK_COST = 4.0                  # a step inside a neck region costs this many times more
+TURN_COST = 0.5                  # mm of path that a turn by 45 degrees costs: straight first (R4)
 KEEPOUT = -2                     # a rule area that allows no tracks (or no vias)
 DIRS = [(1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1)]
 
@@ -131,7 +132,7 @@ class Grid:
 
     # ----------------------------------------------------------- rasters
     def li(self, layer):
-        return layer if isinstance(layer, int) else self.layers.index(layer)
+        return self.layers.index(layer) if isinstance(layer, str) else int(layer)
 
     def set_neck(self, region, width, clearance, cost=1.0):
         """Inside `region` (shapely, u v) a track is `width` wide and keeps `clearance`:
@@ -274,7 +275,7 @@ class Grid:
                 min(self.ny - 1, max(0, int(round(v / self.pitch)))))
 
     def search(self, net, starts, goals, layers=None, cost=None, via_cost=1.5,
-               turn_cost=0.15, region=None, limit=1_500_000, blocked=None, pair_vias=None,
+               turn_cost=TURN_COST, region=None, limit=1_500_000, blocked=None, pair_vias=None,
                max_turn=None, goal_dirs=None, straight=1, goal_dir=None, grow=0.0,
                dear=None, dear_cost=6.0):
         """A* from `starts` to `goals`, each {(L, i, j): extra cost}; a start's value may
@@ -284,10 +285,11 @@ class Grid:
         own; pair_vias ([bool (ny, nx)] per direction, Grid.pair_via_ok): a layer change
         only where the two vias fit, with `straight` cells of straight path before and
         after it (the lines keep clear of each other's via); max_turn
-        (in 45-degree steps) per corner; goal_dirs: the directions a goal may be entered,
-        goal_dir the one while still going straight on after vias (pairs change layer on
-        no goal cell).  grow: mm more clearance than the grid's from other nets' copper,
-        outside the neck region (a net whose class asks more than the router's).
+        (in 45-degree steps) per corner, never more than 90 degrees (R4); goal_dirs: the
+        directions a goal may be entered, goal_dir the one while still going straight on
+        after vias (pairs change layer on no goal cell).  grow: mm more clearance than the
+        grid's from other nets' copper, outside the neck region (a net whose class asks more
+        than the router's).
         dear (bool (layers, ny, nx)): cells where a step costs `dear_cost` times more, so
         that a path enters them only for want of another way.
         Returns [(L, i, j), ...] from a start to a goal."""
@@ -318,6 +320,7 @@ class Grid:
         slow = (bytes(self.neck_mask.ravel().astype(np.uint8))
                 if self.neck_mask is not None and self.neck_cost > 1.0 else None)
         slow_k = self.neck_cost
+        sharpest = 2 if max_turn is None else min(2, max_turn)
         avoid = None if dear is None else [bytes(m.ravel().astype(np.uint8)) for m in dear]
         vfree = [bytes(m.ravel().astype(np.uint8)) for m in okv]
         N = nx * ny
@@ -406,7 +409,7 @@ class Grid:
                     step *= dear_cost
                 if dc >= 0 and d != dc:
                     turn = (d - dc) % 8
-                    if max_turn is not None and min(turn, 8 - turn) > max_turn:
+                    if min(turn, 8 - turn) > sharpest:
                         continue
                     step += turn_cost * (1 if turn in (1, 7) else 2)
                 k2 = L * N + r2
