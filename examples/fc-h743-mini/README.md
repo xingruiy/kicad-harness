@@ -11,7 +11,7 @@ to object to. A fault in a flight controller drops an aircraft on somebody. Have
 before you order it, and test it without propellers.
 
 ## State
-`kh review --through fab`: all six stages pass with no errors and nothing waived. 36 warnings are left;
+`kh review --through fab`: all six stages pass with no errors and nothing waived. 37 warnings are left;
 the reasons are below. Without the PDFs in `datasheets/`, `kh check` warns that they are missing (P1).
 
 `fab/` has the Gerbers, BOM and placement file, with LCSC part numbers. **`U1` is left out**: no listing
@@ -81,10 +81,11 @@ For USB DFU bridge the two pads marked BOOT while the board gets power.
 - **L6, twice**: 43 parts on the bottom, one of them 1206. It costs a second assembly pass.
 - **L8, twice**: no room for 77 reference names; they are on the fabrication layer. One pin-1 mark
   is clipped by a pad.
-- **R2, twice**: `C10` is 2.4 mm from `U3`. Slow signals pass the crystal behind a ground plane.
+- **R2, three times**: `C10` is 2.4 mm from `U3`. Slow signals pass the crystal behind a ground plane.
+  IMU_SCK runs beside IMU_MISO of the same bus for 1.2 mm.
 - **R4**: six slow signals have three vias.
 - **R5, twice**: narrow necks in the ground fill of In2, between signals. The planes are In1 and In4.
-- **R6, four times**: 33 pieces of ground fill hang on one via or none, 24 tracks leave a pad at a
+- **R6, four times**: 32 pieces of ground fill hang on one via or none, 24 tracks leave a pad at a
   corner, and `C10`'s two tracks differ in width.
 - **R7**: a 0.4 mm stub of 3.3 V beside `C13`.
 
