@@ -129,14 +129,16 @@ class Drawer(CommonDrawer):
             self.board.reload_zones()
         return count
 
-    def model_only(self, ref, u, v, path, z=0.0, rot=(0, 0, 0)):
+    def model_only(self, ref, u, v, path, z=0.0, rot=(0, 0, 0), in_position_files=False):
         f = FootprintInstance()
         f.reference_field.text.value = ref
         f.value_field.text.value = Path(path).name
         f.reference_field.visible = f.value_field.visible = False
         f.attributes.not_in_schematic = True
         f.attributes.exclude_from_bill_of_materials = True
-        f.attributes.exclude_from_position_files = True
+        f.attributes.exclude_from_position_files = not in_position_files
+        # KiCad's 3D viewer can be set to hide parts of no type, and kicad-cli renders as it is set
+        f.attributes.mounting_style = bt.FMS_SMD
         f.layer = BoardLayer.BL_F_Cu
         f.position = self.pt(u, v)
         model = Footprint3DModel()

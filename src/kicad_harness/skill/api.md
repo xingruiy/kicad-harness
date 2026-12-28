@@ -54,7 +54,8 @@ in `[intent]`: groups, zones, hot parts, limits. Then:
   support part's and crystal's distance to its pin (L2), zones and noise separation (L3),
   edge, holes, spacing, rotation and large MLCCs (L4), the bottom side (L6), heat (L7),
   test points, fiducials and silkscreen (L8)
-- `kh pcb render my_board.kicad_pcb -o docs/3d/iso.png`: heights and overhangs
+- `kh pcb render my_board.kicad_pcb -o docs/3d/iso.png`: heights and overhangs. The parts that
+  KiCad's 3D viewer is set to hide (by default the DNP ones) are missing
 
 **Before routing**: DRC shows only unrouted nets, plus R0 (routing.md step 0).
 Write it as a checklist in the project and go through it with the user: the house's

@@ -183,7 +183,8 @@ class Backend:
                 b.api.update_items(changed)
             d = Drawer(b, origin)
             for item in models:
-                d.model_only(*item)
+                # this copy is only looked at, and the viewer can hide what is in no position file
+                d.model_only(*item, in_position_files=True)
             save(b.api, out)
             return out
 

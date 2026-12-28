@@ -107,6 +107,41 @@ def test_server_reaps_unresponsive_child(tmp_path, monkeypatch):
     assert child.wait.call_count == 2
 
 
+CUBE = """#VRML V2.0 utf8
+Shape {
+  appearance Appearance { material Material { diffuseColor 1 0 0 } }
+  geometry IndexedFaceSet {
+    coord Coordinate { point [
+      -1 -1 0, 1 -1 0, 1 1 0, -1 1 0, -1 -1 2, 1 -1 2, 1 1 2, -1 1 2 ] }
+    coordIndex [ 0 3 2 1 -1 4 5 6 7 -1 0 1 5 4 -1 1 2 6 5 -1 2 3 7 6 -1 3 0 4 7 -1 ]
+  }
+}
+"""
+
+
+@pytest.mark.kicad
+def test_an_extra_model_is_in_the_picture(tmp_path, monkeypatch, capsys):
+    """`kh pcb render --model`, also where KiCad's 3D viewer is set to hide the parts of no type
+    and those left out of position files: kicad-cli renders as the viewer is set."""
+    import numpy as np
+    from PIL import Image
+    settings = tmp_path / 'kicad' / '{}.{}'.format(*tools.kicad_version()) / '3d_viewer.json'
+    settings.parent.mkdir(parents=True)
+    settings.write_text(json.dumps({'render': {
+        'show_footprints_virtual': False, 'show_footprints_not_in_posfile': False}}))
+    monkeypatch.setenv('KICAD_CONFIG_HOME', str(settings.parents[1]))
+    board, cube = write_board(tmp_path / 'b.kicad_pcb', (30, 20)), tmp_path / 'cube.wrl'
+    cube.write_text(CUBE)
+    red = {}
+    for name, extra in dict(plain=[], cube=['--model', f'M1={cube}@15,10,0']).items():
+        png = tmp_path / f'{name}.png'
+        assert cli.main(['pcb', 'render', board, '-o', str(png), '--view', 'top',
+                         '--width', '300', '--height', '200', *extra]) == 0
+        r, g, b = np.moveaxis(np.asarray(Image.open(png).convert('RGB')).astype(int), 2, 0)
+        red[name] = np.count_nonzero(r - np.maximum(g, b) > 60)
+    assert red['plain'] == 0 and red['cube'] > 200, red
+
+
 @pytest.mark.kicad
 def test_ipc_workflows(demo, tmp_path, capsys):
     from kicad_harness.compare import layout
