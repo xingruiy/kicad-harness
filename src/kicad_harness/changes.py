@@ -29,6 +29,7 @@ from .sexpr import (
     find_all,
     footprint_at,
     footprint_node,
+    laid_out,
     parse,
     parse_nodes,
 )
@@ -403,7 +404,8 @@ def apply(text, changes):
             at = holder.spans[-1][1] if holder is not None else max(
                 (x.end for k, x in items.items() if k.startswith(DEFINITION) == entry),
                 default=root.spans[-1][1])
-            cuts.append((at, at, ('\n\t' if holder is None else '\n\t\t') + c.new))
+            depth = 1 if holder is None else 2
+            cuts.append((at, at, '\n' + '\t' * depth + laid_out(node, depth)))
             continue
         if item is None or kind_of(c.uuid, item) != c.type:
             raise Stale(f'{c.document}: {c.type} {c.name or c.uuid} is not there any more')
@@ -412,11 +414,11 @@ def apply(text, changes):
             cuts.append((_line_start(text, item.start), item.end, ''))
         for e in c.edits:
             cuts += _cuts(text, item, c, e)
-    out, end = [], 0
+    out, end, eol = [], 0, '\r\n' if '\r\n' in text else '\n'
     for start, stop, new in sorted(cuts, key=lambda x: x[:2]):
         if start < end:
             raise ValueError('the change set changes one place twice')
-        out += [text[end:start], new]
+        out += [text[end:start], new.replace('\n', eol)]
         end = stop
     out = ''.join([*out, text[end:]])
     made = [(c.op, c.uuid, _paths(c)) for c in compare(root, parse(out), '')] if changes else []
@@ -448,6 +450,12 @@ def _line_start(text, at):
     return at
 
 
+def _depth(text, at):
+    """How far in the line of `at` is indented, in KiCad's tabs."""
+    line = text[text.rfind('\n', 0, at) + 1:at]
+    return len(line) - len(line.lstrip('\t'))
+
+
 def _cuts(text, item, change, edit):
     if edit.path == ATOMS:
         old, new = (_parsed(f'({x or ""})', change) for x in (edit.old, edit.new))
@@ -457,22 +465,22 @@ def _cuts(text, item, change, edit):
     node = parts(item).get(edit.path)
     _expect(change, node, None if edit.old is None else _parsed(edit.old, change))
     if edit.old is None:
-        end = item.spans[-1][1]
-        return [(end, end, '\n\t\t' + edit.new)]
+        end, depth = item.spans[-1][1], _depth(text, item.start) + 1
+        return [(end, end, '\n' + '\t' * depth + laid_out(_parsed(edit.new, change), depth))]
     if edit.new is None:
         return [(_line_start(text, node.start), node.end, '')]
-    return _rewrite(node, _parsed(edit.new, change))
+    return _rewrite(text, node, _parsed(edit.new, change))
 
 
-def _rewrite(node, new):
+def _rewrite(text, node, new):
     """The cuts that turn a node into `new`: its differing atoms where the shape is the same."""
     if len(node) != len(new) or any(isinstance(a, list) != isinstance(b, list)
                                     for a, b in zip(node, new)):
-        return [(node.start, node.end, exact(new))]
+        return [(node.start, node.end, laid_out(new, _depth(text, node.start)))]
     out = []
     for a, b, span in zip(node, new, node.spans):
         if isinstance(a, list):
-            out += _rewrite(a, b)
+            out += _rewrite(text, a, b)
         elif a != b or isinstance(a, Sym) != isinstance(b, Sym):
             out.append((*span, exact(b)))
     return out

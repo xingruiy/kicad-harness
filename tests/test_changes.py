@@ -3,7 +3,7 @@ every other byte."""
 import pytest
 
 from kicad_harness import changes as C
-from kicad_harness.sexpr import S, exact, find, parse, parse_nodes
+from kicad_harness.sexpr import S, exact, find, laid_out, parse, parse_nodes
 
 BOARD = '''(kicad_pcb
 \t(version 20261031)  (generator "pcbnew")
@@ -86,12 +86,30 @@ def test_add_and_remove():
                                                        ('add', 'v1', ['/B'])]
     text = C.apply(BOARD, found)
     assert C.split(parse(text))[1].keys() == {'f1', 's1', 't1', 'v1'}
-    assert text.replace('\n\t' + exact(new), '') == BOARD.replace(
+    assert text.replace('\n\t' + laid_out(new, 1), '') == BOARD.replace(
         BOARD[BOARD.index('\n\t(segment (start 3 4)'):BOARD.index('\n\t(gr_text')], '')
     with pytest.raises(C.Stale, match='not there any more'):
         C.apply(text, found[:1])
     with pytest.raises(C.Stale, match='there already'):
         C.apply(text, found[1:])
+
+
+def test_an_edit_writes_as_kicad_lays_it_out():
+    """Children on lines of their own, points side by side up to KiCad's width, every digit."""
+    ring = [S('xy', 100 + i * 1.234567, 50.000001) for i in range(9)]
+    zone = S('zone', S('net', '/B'), S('uuid', 'z1'), S('polygon', S('pts', *ring)))
+    found = diff(BOARD, lambda t: t.append(zone))
+    text = C.apply(BOARD, found)
+    lines = text[text.index('\n\t(zone'):].split('\n')
+    assert lines[1:3] == ['\t(zone', '\t\t(net "/B")'] and '\t\t(polygon' in lines
+    points = [x for x in lines if '(xy' in x]
+    assert 1 < len(points) < len(ring) and max(map(len, points)) < 130
+    assert all(x.startswith('\t\t\t\t(xy') for x in points)
+    assert '(xy 101.234567 50.000001)' in text and C.split(parse(text))[1]['z1'] == zone
+    again = C.apply(text, diff(text, lambda t: find(item(t, 'z1'), 'polygon').append(ring[0])))
+    assert '\n\t\t(polygon\n\t\t\t(pts\n' in again
+    crlf = C.apply(BOARD.replace('\n', '\r\n'), found)
+    assert crlf == text.replace('\n', '\r\n')
 
 
 def test_a_moved_footprint_has_all_its_nets_and_a_pad_its_own():

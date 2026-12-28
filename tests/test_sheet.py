@@ -4,7 +4,7 @@ import pytest
 from conftest import context, files, sym, sym_file
 
 from kicad_harness import changes as C, session
-from kicad_harness.sexpr import dump, find, find_all, parse
+from kicad_harness.sexpr import dump, find, find_all, laid_out, parse
 from kicad_harness.sheet import Schematic, field_spots, flips_justify, turn
 
 
@@ -1182,7 +1182,8 @@ def test_only_the_changed_sheet_is_written_and_only_where_it_changed(kit, ctx):
     assert {f for f in after if after[f] != before.get(f)} == {'demo.kicad_sch'}
     rest = after['demo.kicad_sch'].decode()
     for c in made:
-        rest = rest.replace(('\n\t\t' if c.uuid.startswith('def') else '\n\t') + c.new, '')
+        depth = 2 if c.uuid.startswith('def') else 1
+        rest = rest.replace('\n' + '\t' * depth + laid_out(parse(c.new), depth), '')
     assert rest == texts['demo.kicad_sch']                # every byte that was there still is
     # the sheet that somebody laid out by hand keeps his layout where he left it alone
     ctx = context(kit)

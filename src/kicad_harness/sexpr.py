@@ -112,6 +112,12 @@ def exact(node):
     return f'{Decimal(repr(node)):f}' if isinstance(node, float) else atom(node)
 
 
+def laid_out(node, indent):
+    """A node's text as KiCad lays it out at that depth in a file, its numbers with all their
+    digits: what an edit puts into a file that KiCad saves again without touching it."""
+    return dump(node, indent, exact)
+
+
 def num(v):
     if isinstance(v, float):
         s = f'{v:.4f}'.rstrip('0').rstrip('.')
@@ -134,29 +140,30 @@ def atom(v):
 XY_COLUMNS = 99     # KiCad's formatter: an (xy ...) joins its line while it is shorter
 
 
-def dump(node, indent=0):
+def dump(node, indent=0, text=None):
     """Pretty-print as KiCad does: short lists of atoms stay on one line, and a run of
     (xy ...) points shares a line until it reaches XY_COLUMNS characters (tab = 1), so a
-    file KiCad saved comes back unchanged."""
+    file KiCad saved comes back unchanged.  `text`: how an atom is written (default: atom())."""
+    write = text or atom
     if not isinstance(node, list):
-        return atom(node)
+        return write(node)
     if all(not isinstance(x, list) for x in node):
-        return '(' + ' '.join(atom(x) for x in node) + ')'
+        return '(' + ' '.join(write(x) for x in node) + ')'
     pad = '\t' * (indent + 1)
-    head = [atom(x) for x in node if not isinstance(x, list)]
+    head = [write(x) for x in node if not isinstance(x, list)]
     # keep leading atoms on the first line, then one child per line
     out = '(' + ' '.join(head)
     line, xy = 0, False
     for x in node:
         if isinstance(x, list):
-            text = dump(x, indent + 1)
-            was, xy = xy, x[:1] == ['xy'] and '\n' not in text
+            part = dump(x, indent + 1, text)
+            was, xy = xy, x[:1] == ['xy'] and '\n' not in part
             if was and xy and line < XY_COLUMNS:
-                out += ' ' + text
-                line += 1 + len(text)
+                out += ' ' + part
+                line += 1 + len(part)
             else:
-                out += '\n' + pad + text
-                line = len(pad) + len(text)
+                out += '\n' + pad + part
+                line = len(pad) + len(part)
     return out + '\n' + '\t' * indent + ')'
 
 

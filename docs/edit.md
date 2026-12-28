@@ -16,7 +16,7 @@ kh edit . --changes edit.json              # that change set, without running th
   new rule error, a check that did not run, or anything KiCad changes besides stops it. Zones are
   filled again when copper moves. `checks.result` is `pass`, `partial` (`checks.coverage` says what
   could not be checked, or is turned off in the project) or `fail`.
-- Only the text that changes is rewritten. The `status` says what happened: `applied` (all of it is
+- Only the text that changes is rewritten, in KiCad's own layout. The `status` says what happened: `applied` (all of it is
   in the project, KiCad read it back, and no other source file changed meanwhile), `preview`,
   `unchanged`, `needs_close`, `stale_input`, `validation_failed`, `needs_repair`, `rejected`,
   `failed` or `recovery_required`.

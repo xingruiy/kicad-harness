@@ -152,6 +152,21 @@ def test_a_track_is_widened_and_the_zones_filled_again(root, capsys, monkeypatch
     assert not drc['violations'] and not drc['unconnected_items']
 
 
+def test_kicad_saves_what_an_edit_wrote_as_it_is(root, capsys, monkeypatch):
+    """The filled zones too: the next save in KiCad shows nothing but the user's own changes."""
+    pcb = root / 'demo.kicad_pcb'
+
+    def saved():
+        subprocess.run([*tools.kicad_command(), 'pcb', 'upgrade', '--force', str(pcb)],
+                       check=True, capture_output=True)
+        return pcb.read_text(encoding='utf-8').split('\n')
+    saved()
+    r = kh_edit(capsys, monkeypatch, root, WIDER)
+    assert r['status'] == 'applied' and r['checks']['refilled'], r['blockers']
+    written = pcb.read_text(encoding='utf-8').split('\n')
+    assert sorted(written) == sorted(saved())                 # KiCad may order the items anew
+
+
 def test_an_open_connection_stops_the_edit(root, capsys, monkeypatch):
     before = tree(root)
     r = kh_edit(capsys, monkeypatch, root, '''
