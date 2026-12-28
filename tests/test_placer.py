@@ -169,7 +169,8 @@ def test_a_parts_own_keepout_goes_with_it(tmp_path, session, rot, side, want):
         part.place(*spot, rot, side)
         shift = spot[0] - 10, spot[1] - 10, spot[0] - 10, spot[1] - 10
         area = [a + d for a, d in zip(want, shift)]
-        assert part.copper_rule_areas() == [pytest.approx(area)]
+        assert dict(part.copper_rule_areas()) == dict.fromkeys(('top', 'bot'),
+                                                               pytest.approx(area))
         commit(b, {'U1': part}, {'U1'})
         zone, = b.fps[0].Zones()
         assert poly_set(zone.Outline(), ORIGIN).bounds == pytest.approx(area)
@@ -182,6 +183,70 @@ def test_a_parts_own_keepout_goes_with_it(tmp_path, session, rot, side, want):
         pour = poly_set(zone.GetFilledPolysList(lid), ORIGIN)
         assert pour.area > 100 and pour.intersection(box(*want)).area < 0.05
         assert pour.intersection(box(*want).buffer(0.5)).area > 1       # and goes up to it
+
+
+@pytest.mark.kicad
+def test_a_keepout_blocks_the_sides_it_is_on(tmp_path, session):
+    """The keep-out of a part's own footprint, 2 to 6 mm right of it and so past its courtyard.
+    Another part may lie over it on a side whose copper it isn't on, by hand or by the placer,
+    but no pin may come up through it."""
+    from boards import ORIGIN, pad_part, page, write_board
+    from shapely.geometry import box
+
+    from kicad_harness.pcb import spec
+    from kicad_harness.pcb._ipc.placement import Part, Placed
+    from kicad_harness.pcb._shared.build import arrange
+    from kicad_harness.pcb.build import PlacementError
+    from kicad_harness.sexpr import S, Sym
+    layers = dict(U1=['F.Cu'], U2=['B.Cu', 'In1.Cu'], U3=['F.Cu', 'B.Cu'], U4=['In1.Cu'])
+    blocks = dict(U1={'top'}, U2={'bot'}, U3={'top', 'bot'}, U4=set())     # with the part on top
+    made = [pad_part(ref, page(5 + 8 * i, 5), [('1', (0, 0), 1.0, 'rect', ('F.Cu',), None)])
+            for i, ref in enumerate([*layers, 'R1'])]
+    made.append(pad_part('J1', page(5, 25), []))
+    made[-1].append(S('pad', '1', Sym('thru_hole'), Sym('circle'), S('at', 0, 0),
+                      S('size', 1.5, 1.5), S('drill', 0.8), S('layers', '*.Cu', '*.Mask')))
+    for fp in made:
+        fp.append(S('fp_rect', S('start', -1, -1), S('end', 1, 1), S('fill', Sym('no')),
+                    S('stroke', S('width', 0.05), S('type', Sym('solid'))), S('layer', 'F.CrtYd')))
+    for i, (fp, on) in enumerate(zip(made, layers.values())):
+        x, y = page(5 + 8 * i, 5)
+        fp.append(S('zone', S('net', 0), S('net_name', ''), S('layers', *on),
+                    S('uuid', f'5f0c2f4e-0000-4000-8000-00000000000{i}'),
+                    S('hatch', Sym('edge'), 0.5),
+                    S('keepout', *(S(k, Sym('not_allowed')) for k in ('tracks', 'vias', 'pads')),
+                      *(S(k, Sym('allowed')) for k in ('copperpour', 'footprints'))),
+                    S('polygon', S('pts', *(S('xy', x + u, y + v) for u, v in (
+                        (2, -2), (6, -2), (6, 2), (2, 2)))))))
+    board = session.LoadBoard(write_board(tmp_path / 'b.kicad_pcb', (40, 30), made, layers=4))
+    board.fps = [Placed(board, f.raw) for f in board.fps]
+    parts = {f.GetReference(): Part(f, ORIGIN) for f in board.fps}
+
+    def arranged(**fixed):
+        data = spec.from_data(dict(project='.', layers=4, outline=dict(size=[40, 30]),
+                                   fixed=fixed), str(tmp_path))
+        return arrange(data, {r: parts[r] for r in fixed}, {}, box(0, 0, 40, 30), [], {}, [], [])
+
+    def refused(**fixed):
+        try:
+            arranged(**fixed)
+        except PlacementError as e:
+            assert 'keepout' in str(e)
+            return True
+        return False
+    flip = {'top': 'bot', 'bot': 'top'}
+    for ref, own in blocks.items():
+        for side in ('top', 'bot'):              # on the bottom its F.Cu is the board's B.Cu
+            chip_at = dict(at=[10, 15], side=side)
+            taken = own if side == 'top' else {flip[s] for s in own}
+            for other in ('top', 'bot'):
+                over = dict(at=[14, 15], side=other)
+                case = f'{ref} {side}, over its keep-out on the {other}'
+                assert refused(**{ref: chip_at, 'R1': over}) == (other in taken), case
+                assert refused(**{ref: chip_at, 'J1': over}) == bool(taken), case
+                placer, spot = arranged(**{ref: chip_at}), (14, 15, 0, other)
+                assert placer.free(parts['R1'], spot) == (other not in taken), case
+                assert (placer.free(parts['J1'], spot) and placer.why_far(parts['J1'], spot)
+                        == 'free') == (not taken), case
 
 
 @pytest.mark.parametrize('rot', [90, 180, 270])

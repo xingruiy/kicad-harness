@@ -30,6 +30,7 @@ from ..parts import (
     uid,
     ungroup,
 )
+from ..placer import other
 from ..routes import Copper
 from . import save
 from .drawing import Drawer
@@ -130,12 +131,17 @@ class Part(BasePart):
         return self.through(grow=grow)
 
     def copper_rule_areas(self):
+        """[(side, box)] of the footprint's own rule areas, for each side of the board whose
+        copper they are on with the part in its place: a flip swaps F.Cu and B.Cu."""
         u, v, rot, side = self.pos
+        near, far = (L.BL_B_Cu, L.BL_F_Cu) if self.fp.IsFlipped() else (L.BL_F_Cu, L.BL_B_Cu)
         return [
-            (x / 1e6 + u, y / 1e6 + v, a / 1e6 + u, b / 1e6 + v)
+            (s, (x / 1e6 + u, y / 1e6 + v, a / 1e6 + u, b / 1e6 + v))
             for z in self.fp.Zones()
             if z.GetIsRuleArea()
             for x, y, a, b in [self.local(z.Outline().geometry, side, rot).bounds]
+            for s, lid in ((side, near), (other(side), far))
+            if z.IsOnLayer(lid)
         ]
 
 

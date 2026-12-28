@@ -103,6 +103,7 @@ def arrange(spec, parts, pinnet, poly, holes, others, locked, kept):
         if f.lock:
             parts[ref].fp.SetLocked(True)
     owned = []                       # (ref, side, box)
+    areas = []                       # the same for copper: no pin comes through either
     for ref, p in others.items():    # mounting holes, logos: their courtyard on both sides
         owned.append((ref, other(p.pos[3]), p.box()))
     for ref, f in spec.fixed.items():
@@ -114,11 +115,11 @@ def arrange(spec, parts, pinnet, poly, holes, others, locked, kept):
             owned.append((ref, far, p.box()))
         elif f.far_side == 'auto':
             owned += [(ref, far, b) for b in p.through_keepouts()]
-        for b in p.copper_rule_areas():
-            owned += [(ref, 'top', b), (ref, 'bot', b)]
+        areas += [(ref, s, b) for s, b in p.copper_rule_areas()]
         for k in f.keepouts:
             owned += [(ref, s, k.rect) for s in (('top', 'bot') if k.side == 'both'
                                                   else (k.side,))]
+    owned += areas
     for ref in spec.via_ics:
         if ref not in spec.fixed:
             raise PlacementError(f'{ref}: via ICs must be fixed (placed by hand)')
@@ -130,10 +131,16 @@ def arrange(spec, parts, pinnet, poly, holes, others, locked, kept):
         for o_ref, s, k in owned:
             if o_ref != ref and s == p.pos[3] and overlap(p.box(), k, 0):
                 why = f'courtyard {fmt(p.box())} in {o_ref} keepout {fmt(k)}'
+        for t in p.through_keepouts(0):
+            for o_ref, s, k in areas:
+                if o_ref != ref and s != p.pos[3] and overlap(t, k, 0):
+                    why = f'far-side pad {fmt(t)} in {o_ref} keepout {fmt(k)}'
         if why != 'free':
             raise PlacementError(f'{ref} (fixed): {why}')
     for _, s, k in owned:
         placer.keepout[s].append(tuple(k))
+    for _, s, k in areas:
+        placer.no_pads[s].append(tuple(k))
 
     # everything else, group by group, in list order
     for g in spec.groups:

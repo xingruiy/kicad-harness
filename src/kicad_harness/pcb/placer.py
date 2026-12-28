@@ -56,6 +56,7 @@ class Placer:
         self.near_mode, self.ground_nets = near_mode, set(ground_nets)
         self.step, self.reach, self.rotate_max_pads = step, reach, rotate_max_pads
         self.keepout = {'top': [], 'bot': []}
+        self.no_pads = {'top': [], 'bot': []}    # copper keepouts: no pin comes through either
         self.through = []            # parts auto() placed with pads on the far side
 
     def add_keepout(self, side, rect):
@@ -99,7 +100,8 @@ class Placer:
     def why_far(self, part, at):
         """'free', or why an automatically placed part can't be at `at` because of the far
         side: its pads that reach the far side (through-hole, or SMD on the far copper)
-        under a part there, or its courtyard on such pads of a part placed before it.
+        under a part or in a copper keepout there, or its courtyard on such pads of a part
+        placed before it.
         (Fixed parts bring their far-side keepouts through `add_keepout`, by their own
         `far_side` setting.)"""
         b, far = part.box(at), other(at[3])
@@ -109,6 +111,9 @@ class Placer:
                 if q is not part and overlap(t, q.box(), 0):
                     return (f'far-side pad {fmt(t)} under {q.ref} {fmt(q.box())} '
                             f'on the {far}')
+            for k in self.no_pads[far]:
+                if overlap(t, k, 0):
+                    return f'far-side pad {fmt(t)} in a keepout {fmt(k)} on the {far}'
         for q in self.through:
             if q is not part and q.pos and q.pos[3] == far:
                 for t in q.through():

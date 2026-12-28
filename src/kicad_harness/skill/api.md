@@ -332,8 +332,10 @@ with no free spot for it (move that reference in KiCad).
 With `zones`, a member is placed only inside its zone, and the placer keeps `gap`
 between courtyards (`ic_gap` around an IC) and each hole's `keep` (the screw's washer,
 ISO 7089, when not given). Each fixed part's courtyard keeps `edge` from the board edge
-unless it has `overhang`. Parts with `lock` are locked in KiCad. `fiducials` become board-only
-footprints FID1, FID2 ... (`fiducial_footprint`, default `Fiducial:Fiducial_1mm_Mask2mm`).
+unless it has `overhang`. A keep-out in its footprint (a rule area) stays clear of other parts
+on the sides whose copper it is on, and of pins that come through from the other side. Parts
+with `lock` are locked in KiCad. `fiducials` become board-only footprints FID1, FID2 ...
+(`fiducial_footprint`, default `Fiducial:Fiducial_1mm_Mask2mm`).
 
 The checks take a zone's region from the board's rule area of the same name. Draw it in the
 hook, `ctx.draw.rule_area(pts, 'buck', 'F.Cu', footprints=False)`, or later in KiCad.
