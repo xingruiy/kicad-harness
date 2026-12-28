@@ -85,6 +85,8 @@ def merged(pts):
                 break
             out.pop()
         out.append(p)
+    if len(out) > 1:
+        out[-1] = pts[-1]                       # the end itself, not a place beside it
     return out
 
 
@@ -208,7 +210,7 @@ def squared(pts, fits, pads=(None, None)):
     return pts if shape(pts) is not None else None
 
 
-def straighten(pts, fits, leaves=None, arrives=None, tidy=False, pads=(None, None)):
+def straighten(pts, fits, leaves=None, arrives=None, tidy=False, pads=(None, None), good=None):
     """The line `pts` [(x, y)] with fewer bends, where a straighter way fits: one with fewer
     bends that also turns less in all and is no longer, so that neither a corner cut in two
     45-degree bends nor a square one counts as a bend to save.
@@ -217,7 +219,8 @@ def straighten(pts, fits, leaves=None, arrives=None, tidy=False, pads=(None, Non
     whether the line may leave its first point, or come into its last one, in that direction
     (0 to 7); by default a new way keeps to the old one's.  pads: where each end may move, or
     None for one that stays.  tidy, for a router: any way that is better by its bends, a square
-    one worth SQUARE of 45 degrees, or as good and shorter.
+    one worth SQUARE of 45 degrees, or as good and shorter.  good(points): whether a whole line
+    will do, when its pieces fit.
 
     A line that is not on the eight directions all along comes back as it was."""
     pts = merged(pts)
@@ -248,7 +251,8 @@ def straighten(pts, fits, leaves=None, arrives=None, tidy=False, pads=(None, Non
                 found.append((*gain, len(found), i, j, part))
         for *_, i, j, part in sorted(found, key=lambda f: f[:3]):
             new = merged(pts[:i] + part + pts[j + 1:])
-            if shape(new) and all(fits(a, b) for a, b in zip(part, part[1:])):
+            if shape(new) and all(fits(a, b) for a, b in zip(part, part[1:])) and (
+                    good is None or good(new)):
                 pts = new
                 break
         else:
@@ -306,21 +310,35 @@ class Line:
         old, me = LineString(self.points), (self.net, self.layer)
         had = room.cuts(*me, self.width, old)
         fits = lambda a, b: room.fits(*me, self.width, a, b, had)
+        was = room.faults(*me, self.width, self.points)
+
+        def sound(pts):
+            """Whether a pour of its own net that hangs on the line is reached by the new way too,
+            and no return path is worse than it was."""
+            line, cuts = LineString(pts), room.cuts(*me, self.width, LineString(pts))
+            return not (any(g.intersects(old) and not g.intersects(line)
+                            for g in room.pours.get(me, ()))
+                        or any(mm > had[j] + 0.05 for j, mm in cuts.items())
+                        or self.net in room.critical
+                        and room.bare(*me, line) > room.bare(*me, old) + 0.05)
+
+        def good(pts):
+            return len(pts) > 1 and sound(pts) and all(
+                much <= was.get(what, 0.0) + 0.05
+                for what, much in room.faults(*me, self.width, pts).items())
         pts = self.points if self.square else squared(self.points, fits, self.pads)
-        if pts is None:
-            return None
-        new = pts if squared_only else straighten(
-            pts, fits, *((lambda k: True) if f else None for f in self.free), pads=self.pads)
-        if self.square and shape(new)[0] >= self.bends:
-            return None
-        # a pour of its own net that hangs on the line is reached by the new way too, and no
-        # return path is worse than it was
-        line, cuts = LineString(new), room.cuts(*me, self.width, LineString(new))
-        if any(g.intersects(old) and not g.intersects(line) for g in room.pours.get(me, ())) or \
-                any(mm > had[j] + 0.05 for j, mm in cuts.items()) or self.net in room.critical \
-                and room.bare(*me, line) > room.bare(*me, old) + 0.05:
-            return None
-        return new
+        if pts is None or squared_only:
+            return pts if pts is not None and len(pts) > 1 and sound(pts) else None
+        ends = [(lambda k: True) if f else None for f in self.free]
+        if self.square:
+            new = straighten(pts, fits, *ends, pads=self.pads, good=good)
+            return new if shape(new)[0] < self.bends else None
+        # an odd angle or a hairpin has to go: at best without a fault, on any way there is
+        new = straighten(pts, fits, *ends, tidy=True, pads=self.pads, good=good)
+        if not good(new):
+            ways = [merged([pts[0], *mid, pts[-1]]) for mid in _between(pts[0], pts[-1])]
+            new = next((w for w in ways if shape(w) and all(map(fits, w, w[1:])) and good(w)), new)
+        return new if len(new) > 1 and sound(new) else None
 
 
 def lines(cu):
@@ -407,15 +425,30 @@ CLEARANCE_RULE = re.compile(r'\(\s*constraint\s+(?:clearance|hole_clearance|edge
 MM = {'mm': 1.0, 'mil': 0.0254, 'in': 25.4, 'um': 0.001}
 
 
+@dataclass
+class Manners:
+    """What the rules ask of a track beside its clearance; none of it may be worse on a straighter
+    way.  rules.routing makes them, by the measures of its checks."""
+    critical: frozenset = frozenset()           # nets that keep the plane next to them (R5) ...
+    planes: frozenset = frozenset()             # ... and the nets that make one
+    spaced: object = None       # (net, other) -> the one of them that the other keeps 3W from (R2)
+    spare: float = 0.0                          # mm that they may run closer
+    crystals: tuple = ()                        # (layers, area, its nets): for no others (R2)
+    feedback: frozenset = frozenset()           # nets that keep `reach` mm from ...
+    loud: dict = field(default_factory=dict)    # ... {layer: switch-node copper} (R2)
+    reach: float = 0.0
+    corners: object = None      # (LineString, Pad) -> times it crosses the pad near a corner (R6)
+
+
 class Room:
     """Where a new track may run on a board as it stands, by each net's clearance and the board's
     constraints (repair.Limits).  It rather says no than yes: the strictest clearance of a custom
-    rule holds everywhere, and the pours of other nets, but for ground, stay as they are.
-    `critical` nets keep the plane next to them (R5; `planes`: the nets that make one): no way
-    leads under or over their tracks, and none takes them off it."""
+    rule holds everywhere, and the pours of other nets, but for ground, stay as they are.  No way
+    leads under or over the tracks of critical nets, and none takes them off their plane."""
 
-    def __init__(self, cu, limits, outline, areas=(), ground=(), rules='', critical=(), planes=()):
-        self.limits, self.outline = limits, outline
+    def __init__(self, cu, limits, outline, areas=(), ground=(), rules='', manners=None):
+        self.limits, self.outline, self.manners = limits, outline, manners or Manners()
+        critical, planes = self.manners.critical, self.manners.planes
         self.cu, self.critical, self.planes, self._cover = cu, critical, planes, {}
         self.beside = {L: [t for t in cu.tracks if t.net in critical and t.layer in cu.adjacent(L)]
                        for L in cu.layers if cu.fill_of(planes, L) is not None}
@@ -450,7 +483,11 @@ class Room:
         for a in areas:
             for L in a.layers if 'tracks' in a.bans else ():
                 put(L, a.shape, 0.0, None, 0.0)
-        self.items = items
+        self.items, self.pads = items, {}       # (net, layer) -> its pads there
+        for p in cu.pads:
+            for L in p.layers:
+                self.pads.setdefault((p.net, L), []).append(p)
+        self.widest = max((t.width for t in cu.tracks), default=0.0)
         self.trees = {L: shapely.STRtree([x[0] for x in xs]) for L, xs in items.items() if xs}
         nets = {x[2] for xs in items.values() for x in xs if x[2]}
         self.reach = max([limits.clearance(n) for n in nets] + [self.floor, self.hole]) + max(
@@ -479,6 +516,35 @@ class Room:
             fills = [self.cu.fill_of(self.planes, L) for L in self.cu.adjacent(layer)]
             self._cover[layer] = shapely.union_all([g for g in fills if g is not None])
         return line.difference(self._cover[layer]).length
+
+    def faults(self, net, layer, width, pts):
+        """{what: how much} of the faults that the rules would find in a track of the net along
+        `pts` as it lies between the others (Manners)."""
+        m, line, out = self.manners, LineString(pts), {}
+        if m.spaced is not None and layer in self.trees:
+            near, wide = {}, line.buffer(3 * max(width, self.widest) + self.widest)
+            for j in self.trees[layer].query(wide):
+                g, half, of, _, uuid = self.items[layer][j]
+                first = m.spaced(net, of) if uuid is not None and of and of != net else None
+                if first == net:                # of the other's track, what is near the line
+                    near.setdefault(of, []).append(g.intersection(line.buffer(2.5 * width + half)))
+                elif first:
+                    near.setdefault(of, []).append(line.intersection(
+                        g.buffer(5 * half + width / 2)))
+            out |= {('near', of): max(shapely.union_all(gs).length - m.spare, 0.0)
+                    for of, gs in near.items()}
+        for k, (layers, area, own) in enumerate(m.crystals):
+            if layer in layers and net not in own and line.intersects(area):
+                out['crystal', k] = line.intersection(area).length
+        if net in m.feedback and layer in m.loud:
+            out['feedback', ''] = max(m.reach - line.distance(m.loud[layer]), 0.0)
+        if m.corners is not None:
+            for p in self.pads.get((net, layer), ()):
+                if p.shape.intersects(line):
+                    ends = [LineString(x) for x in zip(pts, pts[1:])
+                            if any(p.shape.intersects(Point(q)) for q in x)]
+                    out['corner', (p.part, p.num, p.at)] = sum(m.corners(x, p) for x in ends)
+        return out
 
     def apart(self, a, b):
         return max(self.limits.apart(a, b) if b else self.limits.clearance(a), self.floor)

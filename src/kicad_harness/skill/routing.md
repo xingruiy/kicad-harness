@@ -143,7 +143,7 @@ ground plane whole.
    and in one order, and stay together across layer changes.
 3. **Layers.**
    - Two layers: route on top. A signal dips to the bottom only to cross another track,
-     as one straight jumper of 10 mm at most.
+     as one jumper of 10 mm at most, straight or with a single bend.
    - Four layers: route on layers 1 and 4, one mostly across and the other mostly along,
      so that they cross easily.
 4. **Shape.** Tracks run horizontally, vertically or at 45 degrees and bend by 45 or 90

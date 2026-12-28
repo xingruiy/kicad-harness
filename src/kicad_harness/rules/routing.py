@@ -404,8 +404,7 @@ def switch_nodes(ctx):
                     out.append(('warning', f'{_short(n2)} on {L2} runs next to switch '
                                 f'node {_short(net)} on {L} ({under[n2]:.1f} mm2 overlap): '
                                 'nothing but ground on the layer next to a switch node', net))
-    fbs = {p.net for p in cu.pads if p.net and p.net not in gnds and p.net not in sws
-           and (FEEDBACK_NET.match(_short(p.net)) or FEEDBACK_NET.match(p.pinfunction or '-'))}
+    fbs = _feedback_nets(ctx, sws)
     coils = [parts[p.ref].courtyard for p in cu.pads if p.net in sws and re.match(r'^L\d', p.ref)
              and p.ref in parts and parts[p.ref].courtyard is not None]
     coil = unary_union(coils) if coils else None
@@ -418,6 +417,26 @@ def switch_nodes(ctx):
             out.append(('warning', f'feedback {_short(fb)} runs over the inductor or within '
                         f'{FB_REACH:g} mm of the switch node at {_uv(ctx, bad[0].a)}: route it '
                         'from the output capacitor to FB away from both', fb))
+    return out
+
+
+def _crystal_areas(ctx):
+    """{reference: (layers, area, its nets, load capacitors)} of the crystals: nothing but ground
+    under them and their load capacitors, on their layer and the next one."""
+    from shapely.ops import unary_union
+    cu, parts, gnds, out = ctx.copper, ctx.board_parts, ctx.ground_nets, {}
+    for x in parts.values():
+        if not is_crystal(x):
+            continue
+        nets = {p.net for p in cu.pads_of(x.ref) if p.net and not _quiet_net(ctx, p.net, gnds)}
+        loads = sorted({p.ref for p in cu.pads if p.net in nets and re.match(r'^C\d', p.ref)},
+                       key=natural)
+        yards = [parts[r].courtyard for r in [x.ref] + loads
+                 if r in parts and parts[r].courtyard is not None]
+        side = {L for p in cu.pads_of(x.ref) for L in p.layers}
+        if yards:                               # a plane shields the layers behind it
+            out[x.ref] = (side | {L2 for L in side for L2 in cu.adjacent(L)}, unary_union(yards),
+                          {p.net for p in cu.pads_of(x.ref)}, loads)
     return out
 
 
@@ -445,7 +464,7 @@ def clocks(ctx):
     fast = {n for n, u in uses.items() if u.kind in ('clock', 'high_speed')}
     if not xtals and not fast:
         raise Skip('no crystals, oscillators or clock nets')
-    out = []
+    out, areas = [], _crystal_areas(ctx)
     for x in sorted(xtals, key=lambda p: natural(p.ref)):
         nets = {p.net for p in cu.pads_of(x.ref) if p.net and not _quiet_net(ctx, p.net, gnds)}
         for net in sorted(nets, key=natural):
@@ -453,16 +472,9 @@ def clocks(ctx):
             if nv:
                 out.append(('warning', f'{x.ref}: {_short(net)} has {nv} vias: crystal traces '
                             "stay on the IC's layer, short, with no vias", x.ref))
-        loads = sorted({p.ref for p in cu.pads if p.net in nets and re.match(r'^C\d', p.ref)},
-                       key=natural)
-        yards = [parts[r].courtyard for r in [x.ref] + loads
-                 if r in parts and parts[r].courtyard is not None]
-        if not yards:
+        if x.ref not in areas:
             continue
-        area = unary_union(yards)
-        mine = {p.net for p in cu.pads_of(x.ref)}
-        side = {L for p in cu.pads_of(x.ref) for L in p.layers}
-        near = side | {L2 for L in side for L2 in cu.adjacent(L)}   # a plane shields the rest
+        near, area, mine, loads = areas[x.ref]
         under = {t.net for t in cu.tracks if t.net not in mine and t.net not in gnds
                  and t.layer in near and t.line.intersects(area)}
         if under:
@@ -488,12 +500,14 @@ def clocks(ctx):
                 if any(t.net in nets and o.net in nets for nets in own):
                     continue                   # one crystal's two lines, side by side by nature
                 run = o.line.intersection(t.line.buffer(t.width / 2 + 2 * t.width
-                                                        + o.width / 2, 8)).length
-                if run > 0:
-                    pair = (t.net, o.net)      # two fast nets: said once
-                    key = (*(sorted(pair) if o.net in fast else pair), layer)
-                    near[key] = max(near.get(key, 0.0), run)
-    for (a, b, layer), run in sorted(near.items()):
+                                                        + o.width / 2, 8))
+                if run.length > 0:
+                    near.setdefault((t.net, o.net, layer), []).append(run)
+    runs = {}                                   # the pieces of a run together
+    for (a, b, layer), pieces in near.items():
+        key = (*(sorted((a, b)) if b in fast else (a, b)), layer)       # two fast nets: said once
+        runs[key] = max(runs.get(key, 0.0), unary_union(pieces).length)
+    for (a, b, layer), run in sorted(runs.items()):
         if run > COUPLED:
             out.append(('warning', f'{_short(a)} runs within two track widths of {_short(b)} '
                         f'for {run:.1f} mm on {layer}: keep 3W (two widths between) from a '
@@ -1100,7 +1114,51 @@ def track_room(ctx):
             rules = f.read()
     cu = copper(ctx.board_tree)
     return Room(cu, Limits(base + '.kicad_pro'), ctx.outline, rule_areas(ctx.board_tree, cu),
-                ctx.ground_nets, rules, _critical_nets(ctx), _plane_nets(ctx))
+                ctx.ground_nets, rules, _manners(ctx))
+
+
+def _manners(ctx):
+    """What R2, R5 and R6 ask of a track beside its clearance (pcb.straight.Manners)."""
+    from shapely.ops import unary_union
+
+    from ..pcb.pair import partner
+    from ..pcb.straight import Manners
+    cu, uses, gnds = ctx.copper, ctx.net_uses, ctx.ground_nets
+    fast = {n for n, u in uses.items() if u.kind in ('clock', 'high_speed')}
+    own = [_crystal_nets(cu, x.ref, lambda n: _quiet_net(ctx, n, gnds))
+           for x in ctx.board_parts.values() if is_crystal(x)]
+
+    def spaced(a, b):
+        if a in gnds or b in gnds or partner(a) == b or any(a in s and b in s for s in own):
+            return None
+        return a if a in fast else b if b in fast else None
+    loud = {n for n, u in uses.items() if u.kind == 'switching'}
+    noisy = {L: [g for _, g in cu.items_on(L, loud)] for L in cu.layers}
+    return Manners(
+        frozenset(_critical_nets(ctx)), frozenset(_plane_nets(ctx)), spaced, COUPLED,
+        tuple((layers, area, mine | set(gnds)) for layers, area, mine, _ in
+              _crystal_areas(ctx).values()),
+        frozenset(_feedback_nets(ctx, loud)),
+        {L: unary_union(gs) for L, gs in noisy.items() if gs}, FB_REACH, _corners_crossed)
+
+
+def _feedback_nets(ctx, switching):
+    return {p.net for p in ctx.copper.pads if p.net and p.net not in ctx.ground_nets
+            and p.net not in switching and (FEEDBACK_NET.match(_short(p.net))
+                                            or FEEDBACK_NET.match(p.pinfunction or '-'))}
+
+
+def _corners_crossed(line, q):
+    """How often a track's line crosses the outline of a rectangular SMD pad near a corner (R6)."""
+    return len(_near_corners(line, q)) if q.smd and q.form in ('rect', 'roundrect') else 0
+
+
+def _near_corners(line, q):
+    from shapely.geometry import Point, Polygon
+    cross = line.intersection(Polygon(q.corners()).exterior)
+    return [(c.x, c.y) for c in (_parts(cross) if cross.geom_type != 'Point' else [cross])
+            if c.geom_type == 'Point' and min(c.distance(Point(k)) for k in q.corners()) < min(
+                CORNER * min(q.size), CORNER_MAX)]
 
 
 def spare_bends(ctx, room=None):
@@ -1224,7 +1282,10 @@ def signal_routing(ctx):
                         'R4); otherwise beside the pad', p.ref))
     if len(cu.layers) == 2:
         bottom = cu.layers[-1]
-        signal = {n for n, u in uses.items() if u.kind not in ('ground', 'power')} - zoned
+        signal, bent = {n for n, u in uses.items() if u.kind not in ('ground', 'power')} - zoned, {}
+        for net, L, p, dirs in _corners(cu):
+            if L == bottom and len(dirs) == 2 and _angle(*dirs) < 179.0:
+                bent.setdefault(net, set()).add(p)
         for net in sorted(signal, key=natural):
             ts = [t for t in cu.tracks if t.net == net and t.layer == bottom]
             runs = []
@@ -1233,16 +1294,16 @@ def signal_routing(ctx):
                 runs = [r for r in runs if r not in hit] + [[o for r in hit for o in r] + [t]]
             for r in runs:
                 length = sum(t.length for t in r)
-                ways = {round(math.degrees(math.atan2(t.b[1] - t.a[1], t.b[0] - t.a[0])) % 180)
-                        % 180 for t in r if t.length > 1e-6 and t.mid is None}
+                ends = {(round(p[0], 4), round(p[1], 4)) for t in r for p in (t.a, t.b)}
+                bends = len(ends & bent.get(net, set())) + sum(t.mid is not None for t in r)
                 if length > opts.jumper + 1e-6:
                     out.append(('warning', f'{_short(net)}: {length:.1f} mm on {bottom} from '
                                 f'{_uv(ctx, r[0].a)}, more than {opts.jumper:g} mm: a bottom '
                                 'jumper only crosses another track, short and straight, and '
                                 'cuts the ground plane', net))
-                elif len(ways) > 1 or any(t.mid is not None for t in r):
+                elif bends > 1:                 # two vias that are not in line need one
                     out.append(('warning', f'{_short(net)}: its jumper on {bottom} at '
-                                f'{_uv(ctx, r[0].a)} bends: one straight track', net))
+                                f'{_uv(ctx, r[0].a)} bends {bends} times: once at most', net))
     return out
 
 
@@ -1501,7 +1562,7 @@ def copper_cleanup(ctx):
     gets alike track widths on both pads; thermal spokes SPOKE wide at least; the copper
     of mirrored layers balanced within BALANCE."""
     import shapely
-    from shapely.geometry import Point, Polygon
+    from shapely.geometry import Point
     from shapely.ops import unary_union
     cu = _routed(ctx)
     out = []
@@ -1533,14 +1594,7 @@ def copper_cleanup(ctx):
                 if q.net != t.net or t.layer not in q.layers:
                     continue
                 widths.setdefault((q.ref, q.num), []).append(t.width)
-                rect = Polygon(q.corners())
-                cross = t.line.intersection(rect.exterior)
-                for c in _parts(cross) if cross.geom_type != 'Point' else [cross]:
-                    if c.geom_type != 'Point':
-                        continue
-                    if min(c.distance(Point(k)) for k in q.corners()) < min(
-                            CORNER * min(q.size), CORNER_MAX):
-                        across.append((t, q, (c.x, c.y)))
+                across += [(t, q, p) for p in _near_corners(t.line, q)]
     if across:
         t, q, p = across[0]
         out.append(('warning', f'{len(across)} track' + ('s' if len(across) > 1 else '')

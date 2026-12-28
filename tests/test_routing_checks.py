@@ -704,6 +704,43 @@ def test_a_straighter_way_leaves_return_paths_whole(tmp_path):
     assert has(shapes(tmp_path / 'd', top, ground), 'a straight track')
 
 
+CLOCK = {'name': 'Clock', 'kind': 'clock', 'track_width': 0.25, 'nets': ['SCK']}
+
+
+def test_a_straighter_way_keeps_its_distance_from_a_clock(tmp_path):
+    """The straight way fits, but runs beside a clock where the bend kept 3W from it."""
+    clock = seg((9, 4.4), (12, 4.4), 'SCK')
+    assert shapes(tmp_path / 'a', track(JOG, 'SIG'), clock, netclasses=[CLOCK]) == []
+    assert has(shapes(tmp_path / 'b', track(JOG, 'SIG'), clock.replace('SCK', 'LED')), 'a straight')
+    # and so for a clock that would come beside another net
+    led = seg((9, 4.4), (12, 4.4), 'LED')
+    assert shapes(tmp_path / 'c', track(JOG, 'SCK'), led, netclasses=[CLOCK]) == []
+
+
+def test_the_run_beside_a_clock_is_the_whole_of_it(tmp_path):
+    """Measured over all pieces of the two tracks, however they are cut."""
+    pieces = [(3, 5), (5, 5), (7, 5), (9, 5)]
+    for k, clock in enumerate((track(pieces, 'SCK'), seg((3, 5), (9, 5), 'SCK'))):
+        ctx = context(tmp_path / str(k), board(clock, track([(u, 5.5) for u, _ in pieces], 'LED')),
+                      netclasses=[CLOCK])
+        assert has(checks.clocks(ctx), 'SCK runs within two track widths of LED for 6.')
+
+
+def test_a_straighter_way_enters_a_pad_in_its_middle(tmp_path):
+    """One bend fewer would lead across the pad's corner (R6)."""
+    parts = fp('U1', 'P:U', 10, 10, pad('1', 'SIG', 0, 0, 2.0, 0.4))
+    line = [(10, 10), (12, 10), (13, 11), (13, 13), (14, 14), (18, 14)]
+    ctx = context(tmp_path / 'a', board(parts, track(line, 'SIG')))
+    from kicad_harness.pcb.straight import lines
+    from kicad_harness.rules.routing import spare_bends
+    assert [x.bends for x in lines(ctx.copper)] == [4]
+    for _, new in spare_bends(ctx):
+        laid = track([(u - X0, v - Y0) for u, v in new], 'SIG')
+        ctx = context(tmp_path / 'b', board(parts, laid))
+    assert not has(checks.copper_cleanup(ctx), 'across its corner')
+    assert checks.track_shapes(ctx) == []
+
+
 def test_a_pour_keeps_the_track_that_feeds_it(tmp_path):
     fed = zone('SIG', 'F.Cu', box(10, 5.6, 11, 9))
     assert shapes(tmp_path, track(JOG, 'SIG'), fed) == []
@@ -727,7 +764,8 @@ def test_signal_routing(tmp_path):
         fp('R1', 'R:R_0603', 20, 20, pad('1', 'A', 0, 0, 0.8, 0.9)),
         via((20, 20), 'A'), via((5, 2), 'B'), via((6, 2), 'B'), via((7, 2), 'B'),
         track([(1, 5), (13, 5)], 'C', layer='B.Cu'),
-        track([(1, 8), (4, 8), (6, 10)], 'D', layer='B.Cu'))
+        track([(1, 8), (4, 8), (6, 10)], 'D', layer='B.Cu'),
+        track([(1, 12), (3, 12), (4, 13), (6, 13)], 'E', layer='B.Cu'))
     found = messages(checks.signal_routing(context(tmp_path, text)))
     assert '1 signal net with more than 2 vias: B (3): route them on one layer, dipping only ' \
         'to cross' in found
@@ -735,7 +773,9 @@ def test_signal_routing(tmp_path):
                for m in found)
     assert any(m.startswith('C: 12.0 mm on B.Cu from (1.00, 5.00), more than 10 mm')
                for m in found)
-    assert 'D: its jumper on B.Cu at (1.00, 8.00) bends: one straight track' in found
+    # two vias that are not in line need one bend
+    assert 'E: its jumper on B.Cu at (1.00, 12.00) bends 2 times: once at most' in found
+    assert not any(m.startswith('D:') for m in found)
 
 
 # ------------------------------------------------------------------ R5

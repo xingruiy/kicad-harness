@@ -594,8 +594,8 @@
     sharper than 90 degrees and bends to spare (not of pairs, of KiCad's length-tuning
     patterns and of the nets in intent.routing.any_angle), signal nets with more than
     intent.routing.signal_vias vias, vias in SMD pads, and on two layers bottom jumpers
-    longer than intent.routing.jumper_mm or bent; DRC (R7) reports what is unrouted or too
-    near the edge.
+    longer than intent.routing.jumper_mm or bent more than once; DRC (R7) reports what is
+    unrouted or too near the edge.
   auto: [track_shapes, signal_routing]
 
 - id: R5

@@ -129,6 +129,8 @@ kh pcb straighten . --net 'I2C*'     # only these nets
 - A new way keeps every net class's clearance, the strictest one of a custom rule, the board's
   constraints and rule areas. It crosses no other net's pour but ground, cuts no plane next to a
   critical track (R5), and takes no critical track off its plane.
+- It breaks no other rule for the sake of a bend: it comes no closer to a clock (R2), a switch node or
+  a crystal than the old way did, and crosses no pad's corner that the old way didn't (R6).
 - As with any edit, the zones are filled again and nothing is written if KiCad finds the board worse.
 - A move can leave tracks beside it with bends that nothing asks for any more. That keeps no edit from
   being written, but the routing gate shut: straighten them in the same edit, or later.
