@@ -1,10 +1,13 @@
 {
-  "made": "2026-12-25T19:26:49+08:00",
-  "kicad_harness": "0.1.0",
+  "made": "2026-12-29T05:08:11+08:00",
+  "kicad_harness": "0.0.1.dev1+g85f4aa872 (now at 92b5159)",
   "kicad": "11.0.0",
   "board": "esp32_s3_devkit.kicad_pcb",
-  "board_sha256": "c67194743ecd4e3c7d5de790996fb37b5ff13fb987b6b9c8a04d27737c215147",
-  "git": null,
+  "board_sha256": "f562bed914b39c33959dd5feed96d8d155646cc77b167accaedeb09db6edcb0f",
+  "git": {
+    "commit": "92b515984e86b43c99a214b0c6f54f5f52f41b68",
+    "dirty": false
+  },
   "name": "esp32_s3_devkit",
   "house": "jlcpcb_mpn",
   "profile": {
@@ -100,22 +103,22 @@
   ],
   "files": {
     "esp32_s3_devkit-bom.csv": "cac5b4848615e40e79f59dc106f4d00075faf0a28178a42e5a58082ce41b0393",
-    "esp32_s3_devkit-bottom.png": "f995e1abcdbb3d0c188eaa3ccc0aab270b30d5bc70e4fba2d7ca25ecdc4b51f6",
+    "esp32_s3_devkit-bottom.png": "0feb7d9edb99f60de1f63a149d3e93260e2d6550550d7430f06a4433fb7968e7",
     "esp32_s3_devkit-cpl.csv": "715b70ccb47c59d6dd7556c9a104b038d6a673f11c996de0e75024e244c385df",
-    "esp32_s3_devkit-gerbers.zip": "82f27a5c5e7bf41cf73c30b4ac8aa08544ae4b728092d53306ed5ba8908f1e19",
-    "esp32_s3_devkit-top.png": "e05cf282e1cdb735bb9975768ced3a8217a305a00d666ce38092051ae193e12d",
-    "gerbers/esp32_s3_devkit-B_Cu.gbl": "45b348d4e0f66aef9b06bcd434f71198b3e6881ee6f8fdcdea8d1c7e36c28b34",
-    "gerbers/esp32_s3_devkit-B_Mask.gbs": "064c5457c1a97ebff2567adb27ed266a3b2279617037d1216461d778bda25451",
-    "gerbers/esp32_s3_devkit-B_Paste.gbp": "13345ff07a0d9e43823a2881422ae354bc630bb7fa3f1ce97133fb38ed5c850c",
-    "gerbers/esp32_s3_devkit-B_Silkscreen.gbo": "601fb390e9179600f071c600d27932bdb0667d014a88fdcbe2e5069d8f3ba8ef",
-    "gerbers/esp32_s3_devkit-Edge_Cuts.gm1": "8afe5c78a7aa62fa991e9852591c629ba910120f4ba6d08300cfe21cff1aec4e",
-    "gerbers/esp32_s3_devkit-F_Cu.gtl": "e3616105ee0c6ad4d42f9ae5c4a743a02a8aa20160e771242561bfc57493e4db",
-    "gerbers/esp32_s3_devkit-F_Mask.gts": "13eaf47bff35ad3a92c90758ede5bb6d5c987bed0da1f1b417cdcb6ef2aa46ee",
-    "gerbers/esp32_s3_devkit-F_Paste.gtp": "b8c4a3f2aab93664f1fbae4d237d127ad351f13c017cf5acb857181593eafc21",
-    "gerbers/esp32_s3_devkit-F_Silkscreen.gto": "5036ce6e5e74c808d8c94467a426eda504c90801802f01fe89c3a283a990bf08",
-    "gerbers/esp32_s3_devkit-In1_Cu.g1": "b22eefb7a1ad0e19fbb7a21d60f5aea3079d03b5dbc3bad0029b583134ec7722",
-    "gerbers/esp32_s3_devkit-In2_Cu.g2": "ca5b62cba1266bdf8d51b2a288b1c53b18953b827e94d9b3e1d1293cc96f6c0a",
-    "gerbers/esp32_s3_devkit-NPTH.drl": "642815b6f7a6ca924a7853a287f19d302411cfc28f4dad66a394d48cfa488d98",
-    "gerbers/esp32_s3_devkit-PTH.drl": "60be366062615e75f6abff00032d2ed458ec9bb8d06992fea9b7fdead2328e6e"
+    "esp32_s3_devkit-gerbers.zip": "43edc6e28d475252119afe5b67773b22a06f3db7259b258d848d745a5535a4d1",
+    "esp32_s3_devkit-top.png": "74f9ac09a194c68a0a747d122d67cbe8fb861e094c6e55971fdf92237c3d9d72",
+    "gerbers/esp32_s3_devkit-B_Cu.gbl": "83a084d77aaf8f1b10e30bcc5a54bd492a4e0739d5f5a054edc98aab414045cf",
+    "gerbers/esp32_s3_devkit-B_Mask.gbs": "78a4cb2e6de43c1cbc110e0e383e9348a114c743e41e4904f6c3006aae37fcb1",
+    "gerbers/esp32_s3_devkit-B_Paste.gbp": "4f65aa672c549dcddd1647457f79392c3961e1779422abab32fbf1716c3f2670",
+    "gerbers/esp32_s3_devkit-B_Silkscreen.gbo": "3dc8cce9d1256f1d30878202625c40f8f86bf0e984ae39a83c5cd8d69c1f0e63",
+    "gerbers/esp32_s3_devkit-Edge_Cuts.gm1": "5a9454861064cde590cfb141014f3551ca2e689b8bf34cd3ec68ec1847e0463f",
+    "gerbers/esp32_s3_devkit-F_Cu.gtl": "e355ee184495deeb437a1f8713f597ad99b49d57424806458e694ba9f6ba645a",
+    "gerbers/esp32_s3_devkit-F_Mask.gts": "6bf91da7e569e759f44a1ed791469009365c5299541ac11de243ba7cca492f01",
+    "gerbers/esp32_s3_devkit-F_Paste.gtp": "117747da628dea4353deca5a435a6c39de9ca6ee1bd61b9ea15a7e547a464ea5",
+    "gerbers/esp32_s3_devkit-F_Silkscreen.gto": "8479d6307bdd67b4cc7e49c808fc720dd372506ff2363d2491a75ba1859c1e7c",
+    "gerbers/esp32_s3_devkit-In1_Cu.g1": "f1f7bf0ee2459aaada71c8fc944a686c3786b05aa0ce8792596999ecb5c9bfaf",
+    "gerbers/esp32_s3_devkit-In2_Cu.g2": "98430ad03affa3c503735f58ce588905827753b022b145e9ba8cd993b28bd0e1",
+    "gerbers/esp32_s3_devkit-NPTH.drl": "59e7a3734da1f80259826ee91a078794e1821c37f6c1fbcab7f194491b602f77",
+    "gerbers/esp32_s3_devkit-PTH.drl": "f7c7b51e47ec49fe33f2624f673564df25a248a4f59d3b60761f818b73381389"
   }
 }

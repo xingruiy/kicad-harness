@@ -1,10 +1,13 @@
 {
-  "made": "2026-12-25T19:26:48+08:00",
-  "kicad_harness": "0.1.0",
+  "made": "2026-12-29T05:06:22+08:00",
+  "kicad_harness": "0.0.1.dev1+g85f4aa872 (now at 92b5159)",
   "kicad": "11.0.0",
   "board": "usb_pd_5v_supply.kicad_pcb",
-  "board_sha256": "d5114b5cb0328faca2f26cff80e19f600e1402ec0cab9989e76274f1e174c5b4",
-  "git": null,
+  "board_sha256": "e53c6a1b065df3155e1bef3cb92d712c2d4f4aeacaa5f15c7998bf190b4cad99",
+  "git": {
+    "commit": "92b515984e86b43c99a214b0c6f54f5f52f41b68",
+    "dirty": false
+  },
   "name": "usb_pd_5v_supply",
   "house": "jlcpcb_mpn",
   "profile": {
@@ -98,21 +101,21 @@
     "J2"
   ],
   "files": {
-    "gerbers/usb_pd_5v_supply-B_Cu.gbl": "c191c810c652ac9939185120a0e2491943a82034cc7015843b4a622d8ee5997c",
-    "gerbers/usb_pd_5v_supply-B_Mask.gbs": "f1268cbb7b3a6144d8749f6c15695444f9103342ba346ada1ae114fc7a791404",
-    "gerbers/usb_pd_5v_supply-B_Paste.gbp": "26159eaf5044d6480cc00ad95a8506243f53f56a3201f6a6a2407f0b3590b4b1",
-    "gerbers/usb_pd_5v_supply-B_Silkscreen.gbo": "eec123ee3dc284414c60788d63d3476b0d59c23f2ce9e82e49613d6e477c17ec",
-    "gerbers/usb_pd_5v_supply-Edge_Cuts.gm1": "7340342c59194e7e792522b05a15309ad639147cd317140534563670863f058c",
-    "gerbers/usb_pd_5v_supply-F_Cu.gtl": "4525dc1fb7f0d24e091615fbbc09dc112db03466a5bf718062ea6ee62ab5fde0",
-    "gerbers/usb_pd_5v_supply-F_Mask.gts": "e04985f4820defd45f332a6297222c883ef102163c3541d626fb17e299be0477",
-    "gerbers/usb_pd_5v_supply-F_Paste.gtp": "fe15cf3d92c733f78a2cfe7f01f14092714bad15987a004dd98187b3e31f6995",
-    "gerbers/usb_pd_5v_supply-F_Silkscreen.gto": "ab6d334f40421cb343151c3c1c2914f53bd21a725d50ae934621ef145d09637f",
-    "gerbers/usb_pd_5v_supply-NPTH.drl": "316784a2e82eeffd69fbfc38d3c36ea24d409be0b981d6752c279ec7aed28edf",
-    "gerbers/usb_pd_5v_supply-PTH.drl": "cb9e652ee68fc6753ab922e91a14463fab063999015e8e9d285ca037756ddc10",
+    "gerbers/usb_pd_5v_supply-B_Cu.gbl": "32a66339632c2d086bed4efb9866aa6ac88ba970dff6c3190a911499bef4b49e",
+    "gerbers/usb_pd_5v_supply-B_Mask.gbs": "9dc3d64252ffd258181962494e3e0ecd759103847e4003128e017637918e3a82",
+    "gerbers/usb_pd_5v_supply-B_Paste.gbp": "d9745039671784f9590568b3eb84a1c47029dfc46e6330a96c3823b0193aa5f2",
+    "gerbers/usb_pd_5v_supply-B_Silkscreen.gbo": "9f0c8ebf77f53e251a54037961816c0bb40ebfb7e9478ed4819328e35cda4a4b",
+    "gerbers/usb_pd_5v_supply-Edge_Cuts.gm1": "dd7ab5397d36ae9dd41c598d9c0b84a5ffb54c092ee17b621ad908ebb79e697f",
+    "gerbers/usb_pd_5v_supply-F_Cu.gtl": "548e75495c9fb048e21be1e4797db9a0753dbf2881c4f22a8e03e52555dd315a",
+    "gerbers/usb_pd_5v_supply-F_Mask.gts": "c896079da2ddc131c07dd2e2326c51b31182e91313a2f225d11fc507e6500604",
+    "gerbers/usb_pd_5v_supply-F_Paste.gtp": "a61124c85345652eeff09fe7dd2843532af8e85526ea08c3af08a91a00dfadf0",
+    "gerbers/usb_pd_5v_supply-F_Silkscreen.gto": "12f4d25ee00c237ab4b81c5dc8f3b357cb7682393028554095f768c35445fd70",
+    "gerbers/usb_pd_5v_supply-NPTH.drl": "a4785c9462bebc8c059e84fe30183781522e1cff8ed2f8fa70cd149a450296a6",
+    "gerbers/usb_pd_5v_supply-PTH.drl": "bb17e7b0b464d0e4c25c106836bcbc7d4580fdb8874d5df440b1d6d1508a5665",
     "usb_pd_5v_supply-bom.csv": "d05095b5b790fec1c665991039b6ed0ca06218f8db647e8c23d8974f013c23f4",
-    "usb_pd_5v_supply-bottom.png": "9fd2d0df4852287223c777696c521d271467aa414e5d501399f58e075b2b63f6",
+    "usb_pd_5v_supply-bottom.png": "eab6898b22d6571015f3681cb8a4ebfd276c740979734c68be0e57ea37f73286",
     "usb_pd_5v_supply-cpl.csv": "bb78c9cb843ffec3572bb572e5b399645960bef6c83daedee1b3563e221c293a",
-    "usb_pd_5v_supply-gerbers.zip": "cd0cb41f771e45184ddb57420d8bd8a1844ab9dc21526d81e055b2c3804e8c9d",
-    "usb_pd_5v_supply-top.png": "f633375f207836156b205d573445fe54e4d0a6f0050eb389c59c0deae8719701"
+    "usb_pd_5v_supply-gerbers.zip": "04c633703e909562ec63c6501c4eb662186b992347a55d92fb995437dbabaa15",
+    "usb_pd_5v_supply-top.png": "ec4f296a51738cf3ffb30a18983393edcb589d9d82df375c6951c28d4f9ed0be"
   }
 }

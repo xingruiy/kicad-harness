@@ -1,10 +1,13 @@
 {
-  "made": "2026-12-25T19:26:49+08:00",
-  "kicad_harness": "0.1.0",
+  "made": "2026-12-29T05:08:16+08:00",
+  "kicad_harness": "0.0.1.dev1+g85f4aa872 (now at 92b5159)",
   "kicad": "11.0.0",
   "board": "stm32g4_can_devkit.kicad_pcb",
-  "board_sha256": "133115ee2ee128dd00eae6eb855f8e6c6270d89e7baa1250322b06511e1dfa60",
-  "git": null,
+  "board_sha256": "5e0401b8708e9e668c4318c155c40bdd3584ccdce63b719d242da161059a4702",
+  "git": {
+    "commit": "92b515984e86b43c99a214b0c6f54f5f52f41b68",
+    "dirty": false
+  },
   "name": "stm32g4_can_devkit",
   "house": "jlcpcb_mpn",
   "profile": {
@@ -101,23 +104,23 @@
     "JP1"
   ],
   "files": {
-    "gerbers/stm32g4_can_devkit-B_Cu.gbl": "a06aad4e7f68ebf7e6a8aaef288575dbcf79937db5223829b6dd4daa77a8b7a4",
-    "gerbers/stm32g4_can_devkit-B_Mask.gbs": "f48e5b7d1c266b4e2456de3c6832d0543e0b366a5befee310e7633e637370a07",
-    "gerbers/stm32g4_can_devkit-B_Paste.gbp": "21dcad9e1669bc2c2ae66283f0f4f1496760cfa2569fa9886511af061d62576e",
-    "gerbers/stm32g4_can_devkit-B_Silkscreen.gbo": "fbacca7c1c303b2934133674eacd3190d07e3e95e303f6b55c805ba6440fb511",
-    "gerbers/stm32g4_can_devkit-Edge_Cuts.gm1": "497ad88d4d0e371233189a9ea2dcd418147d7d1e05a96024d7208c169a46e535",
-    "gerbers/stm32g4_can_devkit-F_Cu.gtl": "8e2830c75b99ce3738d1fef97c7fa21f08afdf2dbce8a466a9d85c0c0a58d75d",
-    "gerbers/stm32g4_can_devkit-F_Mask.gts": "751666a6d3a50c7c761db5969a53bed277a90c2107f5b62974870b4f35d3b788",
-    "gerbers/stm32g4_can_devkit-F_Paste.gtp": "edda7174cabbd41005ff1f02c825b57048422844b7242e5e1b3633bcc8d62c6f",
-    "gerbers/stm32g4_can_devkit-F_Silkscreen.gto": "ec924aad1946079228516b6a9f1a322e8b4d2b8ffd4bf440e54180ec5008b588",
-    "gerbers/stm32g4_can_devkit-In1_Cu.g1": "7bfc87912b0fd80d781e131dc92397f2318350e9464c765e7c017e007a79ce1f",
-    "gerbers/stm32g4_can_devkit-In2_Cu.g2": "2c0ad4eb60e1704f2ba3262ad83520f55b48a113df52a1ff98c76e31daadb421",
-    "gerbers/stm32g4_can_devkit-NPTH.drl": "aaa8c63e6c8699729e0cccd76a8f6fc0e3a92a0434c7e9ebc8ed10462e04b2fb",
-    "gerbers/stm32g4_can_devkit-PTH.drl": "9b67666ad71323cec02a369814bc15c0f721ac8ca681354d2b746999b5b775f6",
+    "gerbers/stm32g4_can_devkit-B_Cu.gbl": "94438957f367e3cc91e8bbb7caef4a08fd86f546cbbf1085da02bc0af5d6b991",
+    "gerbers/stm32g4_can_devkit-B_Mask.gbs": "abe4b396dd78a01ae7dab775e60dc4b126be6843b13f9491dd7dc6cbc5a908ca",
+    "gerbers/stm32g4_can_devkit-B_Paste.gbp": "ae1e05ff6420cf2431541dbbb0dba7cc416047d88f292969e96ff6e1d175db3e",
+    "gerbers/stm32g4_can_devkit-B_Silkscreen.gbo": "19f9f570a560dae930244bea66684be26439fd30e74f9513e801364286a0b871",
+    "gerbers/stm32g4_can_devkit-Edge_Cuts.gm1": "00fd2f8bdbb33339cdc145552c2d17f9cc9157c21f9840d5ad54e1811542bb70",
+    "gerbers/stm32g4_can_devkit-F_Cu.gtl": "069c493c0aa27635f7a52e726e1340888ceaa21c91f8473a68418fda4b575872",
+    "gerbers/stm32g4_can_devkit-F_Mask.gts": "31598135febb375e094c0893c1b5cf327daa2b82e9ab511aac4f1635001eeda1",
+    "gerbers/stm32g4_can_devkit-F_Paste.gtp": "df4f569723b00ca8a033b543447b4a0bc10b165b148c1dc60ec1c7dfe830573f",
+    "gerbers/stm32g4_can_devkit-F_Silkscreen.gto": "1f2daaef334f19defdd20cac38c22ecb0f873a76097c309aed2523c98aa0fb07",
+    "gerbers/stm32g4_can_devkit-In1_Cu.g1": "5aec8a9089909c4a2c2c701b5cae54da89b3b5d55f1998d7441e86b5b68441a9",
+    "gerbers/stm32g4_can_devkit-In2_Cu.g2": "42032471e6a4b6e5356088fc2f7812a8b32a7f3dba311a1ad87ca95d457069a9",
+    "gerbers/stm32g4_can_devkit-NPTH.drl": "ccbfaef23e8aa55beae3a1a695c7d7f3efdb9ad5cfe355abfc4454803c967ae1",
+    "gerbers/stm32g4_can_devkit-PTH.drl": "6fe8c98a1bb7d4ae64dbbe85f9f2b4263f870b7437ef4112c0b2b27448416992",
     "stm32g4_can_devkit-bom.csv": "06c824dae1cec7391fca97c2f97d587ef000eb57e6abba279d7a246ef998b4bd",
-    "stm32g4_can_devkit-bottom.png": "daef6b4f72f370d32daf61c351fcd3e2cd456f4f6690f9125e40f7c8280485b0",
+    "stm32g4_can_devkit-bottom.png": "57a9f66fecfca754c2cdd0192b1443212634298f7e0126a408b7607631847ada",
     "stm32g4_can_devkit-cpl.csv": "79d525d33d66afa7283d47f15a53505820e30b2da943dd21e2eac8974724f750",
-    "stm32g4_can_devkit-gerbers.zip": "1a1542fcdc825bfb456fb374ab1d64ce74a60b83749fe51574be19dde6d263c4",
-    "stm32g4_can_devkit-top.png": "5ea86333e75c6858d3866a8c141217bdfbd41ba7d3e862199730cdf58fb2d8e6"
+    "stm32g4_can_devkit-gerbers.zip": "21e79deeada1c69ca5c199be0b973b79ff9a907fa7e2e13db9302a97c7306e57",
+    "stm32g4_can_devkit-top.png": "a9c86d1e9aa14869f5b3a94aa5acc131c2012cd6c897c000ff5ea6eda5e5e3fd"
   }
 }
