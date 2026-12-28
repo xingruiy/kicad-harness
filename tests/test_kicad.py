@@ -15,6 +15,7 @@ from boards import (
     field,
     footprints,
     kicad_groups,
+    library_drc,
     library_part,
     move,
     page,
@@ -495,6 +496,33 @@ def test_drawer_copper(tmp_path, session):
     assert signature(tree) == original
     find(find(find(tree, 'zone'), 'connect_pads'), 'clearance')[1] += 0.01
     assert signature(tree) != original
+
+
+def test_an_outline_is_closed_when_kicad_says_so(tmp_path, session):
+    """The outline as the checks read it, from the board and from its Gerber (M1), and what KiCad's
+    DRC says of it: made from a DXF whose arcs end beside its lines, and with a gap a little under
+    and a little over what KiCad joins."""
+    from test_outline import slot
+
+    from kicad_harness.pcb import gerber
+    from kicad_harness.rules.board import board_outline
+
+    def gap(mm):
+        sides = [((0, 0), (20 - mm, 0)), ((20, 0), (20, 10)), ((20, 10), (0, 10)),
+                 ((0, 10), (0, 0))]
+        return lambda d: [d.segment(a, b, 'Edge.Cuts') for a, b in sides]
+    for name, draw, closed in (('dxf', lambda d: d.dxf_outline(slot(tmp_path)[0]), True),
+                               ('under', gap(0.0099), True), ('over', gap(0.0101), False)):
+        board = tmp_path / f'{name}.kicad_pcb'
+        d = drawer(session, write_board(board, None))
+        draw(d)
+        session.SaveBoard(board, d.board)
+        tools.kicad_cli('pcb', 'export', 'gerbers', '--layers', 'Edge.Cuts', '-o',
+                        f'{tmp_path / name}{os.sep}', board)
+        made = gerber.outline(gerber.load(str(tmp_path / name))['Edge.Cuts'])
+        assert (library_drc(board)['invalid_outline'] == 0) == closed, name
+        assert (made is not None) == closed, name
+        assert (board_outline(read_board(board)) is not None) == closed, name
 
 
 def test_a_zones_region_drawn_by_a_hook(tmp_path, session):

@@ -22,6 +22,8 @@ from shapely import affinity
 from shapely.geometry import GeometryCollection, LineString, Point, Polygon, box
 from shapely.ops import linemerge, unary_union
 
+from .outline import joined
+
 QS = 16                     # quarter-circle segments of round shapes
 EMPTY = GeometryCollection()
 
@@ -470,8 +472,8 @@ def load(src, only=None):
 
 def outline(layer):
     """The board shape from an outline layer's strokes (even-odd: cut-outs are holes), or
-    None when the strokes form no closed outline."""
-    lines = [LineString(p) for p in layer.paths if len(p) > 1]
+    None when the strokes form no closed outline.  They may have the gaps that joined() closes."""
+    lines = [LineString(p) for p in joined(p for p in layer.paths if len(p) > 1)]
     if not lines:
         return None
     noded = unary_union(lines)

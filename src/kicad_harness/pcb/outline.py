@@ -4,9 +4,13 @@ shapes and as a shapely polygon for the placer's inside-the-board test.
 Board coordinates (u, v) are mm from the outline's top-left corner, v down; the board's
 `origin` puts that corner on KiCad's page."""
 import math
+from collections import Counter
 
+from shapely import STRtree
 from shapely.geometry import Point, Polygon, box
 from shapely.ops import unary_union
+
+JOIN = 0.01             # mm: the ends of two strokes this close meet, as for KiCad's DRC
 
 
 def dxf_entities(path):
@@ -47,7 +51,7 @@ def dxf_frame(ents):
 
 def dxf_segments(path, arc_step=5.0):
     """The outline as board (u, v) shapes: [('line', a, b) | ('arc', a, mid, b)], plus a
-    polyline approximation of each for the polygon."""
+    polyline approximation of each for the polygon.  Ends that meet are the same point."""
     ents = dxf_entities(path)
     xmin, ymax = dxf_frame(ents)
 
@@ -69,21 +73,45 @@ def dxf_segments(path, arc_step=5.0):
             shapes.append(('arc', uv(cx + r * math.cos(a0), cy + r * math.sin(a0)),
                            uv(cx + r * math.cos(am), cy + r * math.sin(am)),
                            uv(cx + r * math.cos(a1), cy + r * math.sin(a1)), pts))
-    return shapes
+    # lines first, so that theirs stay: they are the file's own, an arc's ends are worked out
+    shapes.sort(key=lambda s: s[0] == 'arc')
+    ends = joined([s[1], s[2] if s[0] == 'line' else s[3]] for s in shapes)
+    return [('line', a, b) if s[0] == 'line' else ('arc', a, s[2], b, [a, *s[4][1:-1], b])
+            for s, (a, b) in zip(shapes, ends)]
 
 
-def chain(pieces, tol=1e-3):
+def joined(paths, tol=JOIN):
+    """The paths, lists of points, with their gaps closed: each end that is no other's is paired
+    with the nearest such end up to tol away, and the later one moves to the earlier."""
+    paths = [list(p) for p in paths]
+    ends = Counter(p for path in paths for p in (path[0], path[-1]))
+    loose = [p for p, n in ends.items() if n == 1]
+    if not loose:
+        return paths
+    points = [Point(p) for p in loose]
+    near = STRtree(points).query(points, predicate='dwithin', distance=tol)
+    moved, paired = {}, set()
+    for _, i, j in sorted((math.dist(loose[i], loose[j]), i, j) for i, j in near.T if i < j):
+        if not paired & {i, j}:
+            paired |= {i, j}
+            moved[loose[j]] = loose[i]
+    for path in paths:
+        path[0], path[-1] = (moved.get(p, p) for p in (path[0], path[-1]))
+    return paths
+
+
+def chain(pieces):
     """Join polylines end to end into closed rings."""
-    rings, todo = [], [list(p) for p in pieces]
+    rings, todo = [], joined(pieces)
     while todo:
         ring = todo.pop(0)
         grown = True
-        while grown and math.dist(ring[0], ring[-1]) > tol:
+        while grown and ring[0] != ring[-1]:
             grown = False
             for i, p in enumerate(todo):
-                if math.dist(ring[-1], p[0]) <= tol:
+                if ring[-1] == p[0]:
                     ring += p[1:]
-                elif math.dist(ring[-1], p[-1]) <= tol:
+                elif ring[-1] == p[-1]:
                     ring += p[::-1][1:]
                 else:
                     continue

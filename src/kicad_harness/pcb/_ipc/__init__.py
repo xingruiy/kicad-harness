@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 from kipy.board_types import BoardLayer as L, BoardPolygon, BoardRectangle, BoardSegment, Track, Via
 from kipy.geometry import Vector2
 from kipy.proto.board import board_types_pb2 as bt
-from kipy.util.units import from_mm, to_mm
+from kipy.util.units import to_mm
 
 from .. import ipc
 from .._shared import driver
@@ -47,7 +47,7 @@ class Session:
     PCB_LAYER_ID_COUNT = 0
     SHAPE_POLY_SET = Polys
     VECTOR2I = staticmethod(Vector2.from_xy)
-    FromMM = staticmethod(from_mm)
+    FromMM = staticmethod(lambda mm: round(mm * 1e6))  # kipy's from_mm makes 8199999 of 8.2
     ToMM = staticmethod(to_mm)
 
     def __init__(self, cli):

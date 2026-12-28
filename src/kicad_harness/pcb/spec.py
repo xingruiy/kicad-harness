@@ -72,7 +72,8 @@ class Hole(Strict):
 
 
 class Outline(Strict):
-    """Either a DXF (its top-left becomes (0, 0)) or a w x h rectangle with corner radius."""
+    """Either a DXF of lines and arcs (its top-left becomes (0, 0); ends up to 0.01 mm apart are
+    joined) or a w x h rectangle with corner radius."""
     dxf: Optional[str] = None
     size: Optional[XY] = Field(None, description='(w, h) of a rectangular board')
     corner: float = 0.0

@@ -53,6 +53,23 @@ def test_strokes_arcs_and_outline():
     assert gerber.outline(open_path) is None
 
 
+def strokes(*lines):
+    """An outline layer with a stroke for each (from, to)."""
+    return gerber.read_gerber(HEAD + '%ADD10C,0.05*%\nD10*\n' + ''.join(
+        f'{xy(*a)}D02*\n{xy(*b)}D01*\n' for a, b in lines) + 'M02*\n', 'Edge.Cuts')
+
+
+@pytest.mark.parametrize('gap, closed', [
+    (1e-6, True), (-1e-6, True), (0.0099, True), (0.0101, False)])
+def test_an_outline_may_have_the_gaps_that_kicad_allows(gap, closed):
+    """Between the ends of two strokes, or as far past each other; KiCad's DRC reports
+    invalid_outline from 0.01 mm."""
+    square = [((0, 0), (10 - gap, 0)), ((10, 0), (10, 10)), ((10, 10), (0, 10)), ((0, 10), (0, 0))]
+    board = gerber.outline(strokes(*square))
+    assert (board is not None) == closed
+    assert not closed or board.area == pytest.approx(100, abs=0.1)
+
+
 def test_inch_and_trailing_zeros():
     text = ('%FSTAX24Y24*%\n%MOIN*%\n%ADD10R,0.1X0.1*%\nD10*\nX01Y0D03*\nM02*\n')
     g = gerber.read_gerber(text).geom
