@@ -21,12 +21,14 @@ from boards import (
     library_drc,
     neck_rules,
     page,
+    part,
     read_board,
+    set_footprints,
     write_spec,
 )
-from conftest import FIXTURES
-from shapely.affinity import translate
-from shapely.geometry import GeometryCollection, LineString, Point, Polygon
+from conftest import FIXTURES, pad_file
+from shapely.affinity import rotate, translate
+from shapely.geometry import GeometryCollection, LineString, Point, Polygon, box
 from shapely.ops import unary_union
 
 from kicad_harness.pcb import setup
@@ -198,6 +200,34 @@ def test_turned_parts_still_match_their_library(demo, tmp_path):
             ref: rots.get(ref, 0) for ref in fixed}
         mismatches.append(library_drc(board)['lib_footprint_mismatch'])
     assert mismatches[0] == mismatches[1]
+
+
+def test_rectangles_turn_with_their_part(demo):
+    """Footprints drawn with rectangles, as many of KiCad's own are, between the quarter turns:
+    silkscreen, body and courtyard stand round the pads, and DRC finds no part over another."""
+    drawn = {'SilkS': 1.2, 'Fab': 1.0, 'CrtYd': 1.5}         # mm past the centres of the pads
+    plug = pad_file('Plug', '12', model=None).rstrip().removesuffix(')') + ''.join(
+        f'\t(fp_rect (start {-y} {-y}) (end {2 + y} {y}) (stroke (width 0.05) (type solid)) '
+        f'(fill no) (layer "F.{layer}"))\n' for layer, y in drawn.items()) + ')\n'
+    (demo / 'library' / 'demo.pretty' / 'Plug.kicad_mod').write_text(plug)
+    set_footprints(demo, dict.fromkeys(('C1', 'C2', 'R2'), 'demo:Plug'))
+    turned = dict(C1=dict(at=[12, 5], rot=45), C2=dict(at=[33, 20], rot=135),
+                  R2=dict(at=[10, 20], rot=217.5, side='bot'))
+    write_spec(demo, 'turned.yaml', **{**PLACEMENT, 'fixed': {**PLACEMENT['fixed'], **turned}})
+    board = demo / 'demo.kicad_pcb'
+    generate('place', demo / 'gen' / 'turned.yaml', '--out', board)
+    tree = read_board(board)
+    placed = board_parts(tree)
+    for ref, f in turned.items():
+        yard = rotate(box(-1.5, -1.5, 3.5, 1.5), -f['rot'], origin=(0, 0))
+        assert_same([(ref, translate(yard, *page(*f['at'])))], [(ref, placed[ref].courtyard)])
+        fp = part(tree, ref)                     # and in its own frame, as its library has them
+        assert_same([(layer, box(-y, -y, 2 + y, y)) for layer, y in drawn.items()],
+                    [(find(g, 'layer')[1][2:], Polygon([q[1:3] for q in find_all(p, 'xy')]))
+                     for g in find_all(fp, 'fp_poly') for p in find_all(g, 'pts')] +
+                    [(find(g, 'layer')[1][2:], box(*find(g, 'start')[1:], *find(g, 'end')[1:]))
+                     for g in find_all(fp, 'fp_rect')])
+    assert not library_drc(board)['courtyards_overlap']
 
 
 def test_geometry(copper):

@@ -267,3 +267,31 @@ def test_a_quarter_turn_leaves_pads_to_the_nanometre(rot):
         expected.append((centre[0] + x, centre[1] + y))
     orient(fp, rot)
     assert [(p.position.x, p.position.y) for p in fp.definition.pads] == expected
+
+
+@pytest.mark.parametrize('rot', [45, 135, 90, 217.5])
+def test_a_rectangle_goes_where_its_part_goes(rot):
+    """Off the quarter turns kipy makes a polygon of it, which its move then leaves behind."""
+    import math
+
+    from kipy.board_types import BoardRectangle, BoardSegment, FootprintInstance
+    from kipy.geometry import Vector2
+
+    from kicad_harness.pcb._ipc.geometry import paths
+    from kicad_harness.pcb._ipc.placement import stand
+    fp = FootprintInstance()
+    fp.position = Vector2.from_xy_mm(3, 4)
+    rectangle, diagonal = BoardRectangle(), BoardSegment()      # the segment was always right
+    rectangle.top_left = diagonal.start = Vector2.from_xy_mm(2, 2)
+    rectangle.bottom_right = diagonal.end = Vector2.from_xy_mm(6, 5)
+    fp.definition.add_item(rectangle)
+    fp.definition.add_item(diagonal)
+    stand(fp, rot, Vector2.from_xy_mm(120, 60))
+    sent = FootprintInstance(fp.proto).definition.shapes        # what KiCad gets
+    a = math.radians(rot)
+    want = [(120e6 + 1e6 * (x * math.cos(a) + y * math.sin(a)),
+             60e6 + 1e6 * (y * math.cos(a) - x * math.sin(a)))
+            for x, y in ((-1, -2), (-1, 1), (3, 1), (3, -2))]
+    corners, ends = (sorted(set(paths(shape))) for shape in sent)
+    assert corners == [pytest.approx(p, abs=2) for p in sorted(want)]        # nm
+    assert ends == [pytest.approx(p, abs=2) for p in sorted(want[::2])]

@@ -342,13 +342,16 @@ def orient(fp, rot):
 
 
 def stand(fp, rot, position):
-    """Turn and move a footprint, its own zones left alone: KiCad 11 has them in the footprint's
-    frame, and the setters of kipy 0.9.3 take them along as if they were on the page."""
+    """Move and turn a footprint, its own zones left alone: KiCad 11 has them in the footprint's
+    frame, and the setters of kipy 0.9.3 take them along as if they were on the page.
+
+    It moves first. Off the quarter turns kipy makes a polygon of a rectangle, and a move after
+    that would leave the polygon behind."""
     zones = [(z, type(z.proto)()) for z in fp.definition.items if isinstance(z, Zone)]
     for z, was in zones:
         was.CopyFrom(z.proto)
-    orient(fp, rot)
     fp.position = position
+    orient(fp, rot)
     kept = {was.id.value: was for _, was in zones}
     for z in fp.definition.items:
         if isinstance(z, Zone):
