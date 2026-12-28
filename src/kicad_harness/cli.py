@@ -467,7 +467,10 @@ def cmd_sch(args):
             boards.append((heading or os.path.splitext(os.path.basename(path))[0],
                            S.export(path)[1]))
         cols = tuple(args.columns.split(',')) if args.columns else S.BOM_COLUMNS
-        S.bom_md(boards, args.out, args.title or 'Bill of materials', cols)
+        if args.out.lower().endswith('.csv'):
+            S.bom_csv(boards, args.out, cols)
+        else:
+            S.bom_md(boards, args.out, args.title or 'Bill of materials', cols)
         emit(args, dict(written=[args.out]), args.out)
         return 0
     if args.sub == 'netdiff':
@@ -996,10 +999,11 @@ def parser():
     s.add_argument('-o', '--out', required=True)
     s.add_argument('--root-name', help='file name for the root sheet (default: its file)')
     s.add_argument('--clean', action='store_true', help='remove old SVGs first')
-    s = add(ss, 'bom', cmd_sch, 'BOM as Markdown, one table per schematic (SCH::Heading)')
+    s = add(ss, 'bom', cmd_sch, 'BOM as Markdown, one table per schematic (SCH::Heading); to a '
+            '.csv file as one CSV table')
     s.add_argument('sch', nargs='+')
     s.add_argument('-o', '--out', required=True)
-    s.add_argument('--title')
+    s.add_argument('--title', help='of the Markdown file')
     s.add_argument('--columns', help='comma-separated: Ref,Value,Footprint,LCSC or any field')
     s = add(ss, 'netdiff', cmd_sch, 'compare two netlists (rule S2): named nets by name, '
             "the ones KiCad named by their pins; exit 1 when they differ")

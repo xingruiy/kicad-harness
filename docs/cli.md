@@ -9,7 +9,7 @@ kh init .                                # or adopt the KiCad project already he
 kh rules --brief                         # the rulebook
 kh check my-board --stage schematic      # ERC, ratings, stock symbols, named nets, ...
 kh sch render my-board/my_board.kicad_sch -o my-board/docs/schematics
-kh sch bom my-board/my_board.kicad_sch -o my-board/docs/bom.md
+kh sch bom my-board/my_board.kicad_sch -o my-board/docs/bom.md    # or CSV, to a .csv file
 kh fp compare - < fp_compare.yaml        # footprints next to datasheet figures (in my-board)
 kh pcb layout-compare my-board --figures figures.yaml -o my-board/docs/layout
 kh edit my-board --script - --dry-run --json < edit.py     # what a change would do

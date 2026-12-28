@@ -5,12 +5,13 @@
   file's ERC exclusions with a comment;
 - bom_rules() / check(): ERC plus the BOM rules, as a CheckResult;
 - render(): every sheet as SVG, named after its file (and copy);
-- bom_md() / pinmap_md(): Markdown tables to keep next to the rendered sheets;
+- bom_md() / pinmap_md(): Markdown tables to keep next to the rendered sheets; bom_csv();
 - read_nets() / netdiff(): two netlists compared, for a sheet rearranged (rule S2);
 - field_fixes(): values that hold a rating, package or part number, hidden ratings,
   missing Package fields (rule S3); note_fixes(): notes as dot bullet points.
 """
 import copy
+import csv
 import json
 import os
 import re
@@ -718,14 +719,15 @@ BOM_NOTE = ('Generated from the KiCad schematics by the render script; edit the 
             'not this file.')
 
 
-def bom_cell(ref, c, col, lcsc_fields=('LCSC', 'LCSC_Reuse')):
+def bom_cell(ref, c, col, lcsc_fields=('LCSC', 'LCSC_Reuse'), marks=True):
+    """marks: Markdown in the cells of a part that is not fitted or has no footprint."""
     f = c['fields']
     if col == 'Ref':
         return ref
     if col == 'Value':
-        return c['value'] + (' **DNP**' if c['dnp'] else '')
+        return c['value'] + (' **DNP**' if c['dnp'] and marks else '')
     if col == 'Footprint':
-        return c['footprint'] or '*to draw*'
+        return c['footprint'] or ('*to draw*' if marks else '')
     if col == 'LCSC':
         return ' / '.join(x for x in (f.get(k, '') for k in lcsc_fields) if x)
     return f.get(col, '')
@@ -743,6 +745,21 @@ def bom_md(boards, path, title, columns=BOM_COLUMNS, note=BOM_NOTE):
             out.append('| ' + ' | '.join(x.replace('|', '/') for x in cells) + ' |')
     with open(path, 'w', encoding='utf-8') as fh:
         fh.write('\n'.join(out) + '\n')
+
+
+def bom_csv(boards, path, columns=BOM_COLUMNS):
+    """As bom_md(), in one CSV table: a DNP column says which parts are not fitted, and a Board
+    column whose they are if there are several boards.  Parts that KiCad excludes from the BOM
+    are left out."""
+    columns, several = list(dict.fromkeys([*columns, 'DNP'])), len(boards) > 1
+    with open(path, 'w', newline='', encoding='utf-8') as fh:
+        w = csv.writer(fh)
+        w.writerow(['Board'] * several + columns)
+        for heading, comps in boards:
+            for ref in sorted((r for r, c in comps.items() if c.get('in_bom', True)), key=natural):
+                cells = {col: bom_cell(ref, comps[ref], col, marks=False) for col in columns}
+                cells['DNP'] = 'DNP' if comps[ref]['dnp'] else ''
+                w.writerow([heading] * several + list(cells.values()))
 
 
 def pin_names(sch, ref):

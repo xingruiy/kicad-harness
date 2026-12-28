@@ -785,8 +785,9 @@ gerber.plot(layers, 'docs/fab/cu.png', layers=['F.Cu', 'B.Cu', 'Edge.Cuts'])
 `export(sch)` gives `(nets, comps)`. `check(sch)` returns a CheckResult. `render(sch,
 outdir)` writes the root and every sub-sheet; each copy of a repeated sheet gets its own
 `<file>-<sheet name>.svg`. Also `bom_md([(heading, comps)], path, title)`,
-`pin_names(sch, 'U3')` and `pinmap(nets, 'U3', names)`. `symbols(sch)` lists the placed
-symbols with their lib_id, and `sheet_tree(sch)` lists the sheet hierarchy.
+`bom_csv([(heading, comps)], path)`, `pin_names(sch, 'U3')` and `pinmap(nets, 'U3', names)`.
+`symbols(sch)` lists the placed symbols with their lib_id, and `sheet_tree(sch)` lists the
+sheet hierarchy.
 
 ## Building schematics (`kicad_harness.sheet`)
 

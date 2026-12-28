@@ -290,6 +290,30 @@ def test_exclude_erc(tmp_path):
     assert len(json.load(open(tmp_path / 'top.kicad_pro'))['erc']['erc_exclusions']) == 1
 
 
+def test_bom_in_a_csv_file_is_csv(tmp_path, monkeypatch, capsys):
+    """One table, its cells as they are in the schematic and without the parts that KiCad keeps
+    out of the BOM; Markdown under any other name."""
+    import csv
+
+    from kicad_harness.cli import main
+    part = dict(value='10k', footprint='Lib:R', dnp=False, in_bom=True, datasheet='',
+                fields={'Rating': '1/10 W, 1%', 'LCSC': 'C1', 'LCSC_Reuse': 'C2'})
+    parts = {'R10': part, 'R2': dict(part, dnp=True, footprint=''), 'TP1': dict(part, in_bom=False)}
+    monkeypatch.setattr(schematic, 'export', lambda sch: ({}, parts))
+
+    def bom(name, *args):
+        assert main(['sch', 'bom', *args, '-o', str(tmp_path / name)]) == 0
+        return (tmp_path / name).read_text(encoding='utf-8')
+    rows = list(csv.DictReader(bom('parts.CSV', 'a.kicad_sch').splitlines()))
+    fitted = dict(Ref='R10', Value='10k', Rating='1/10 W, 1%', Package='', Footprint='Lib:R',
+                  LCSC='C1 / C2', Note='', DNP='')
+    assert rows == [dict(fitted, Ref='R2', Footprint='', DNP='DNP'), fitted]
+    two = bom('two.csv', 'a.kicad_sch::Main', 'b.kicad_sch', '--columns', 'Ref,DNP,Value')
+    assert two.splitlines() == ['Board,Ref,DNP,Value', 'Main,R2,DNP,10k', 'Main,R10,,10k',
+                                'b,R2,DNP,10k', 'b,R10,,10k']
+    assert bom('parts.md', 'a.kicad_sch').startswith('# Bill of materials\n')
+
+
 def test_erc_counts_an_excluded_twin_as_excluded(tmp_path):
     """KiCad reports some pin conflicts twice with the same items and marks only the first
     as excluded: the second, with the same key, counts as excluded too."""
