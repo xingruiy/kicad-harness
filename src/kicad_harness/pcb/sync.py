@@ -615,8 +615,10 @@ class Plan:
         lists = dict(t=cu.tracks, v=cu.vias, p=cu.pads)
 
         def now(key):
+            if key[0] != 'p':
+                return None
             p = cu.pads[key[1]]
-            return self.now.get((p.part, p.num)) if key[0] == 'p' else None
+            return self.now.get((p.part, p.num))
         for net in cu.nets:
             after = Counter(n for i, p in enumerate(cu.pads) if p.net == net
                             for n in [now(('p', i))] if n is not None)

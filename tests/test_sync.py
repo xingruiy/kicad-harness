@@ -207,6 +207,16 @@ def test_nets_that_trade_names_are_renamed(board):
     assert board.nets('t1', 't2', 't3') == ['/VIN', '/DIV', '/VIN'] and not board.left.needed
 
 
+def test_the_pins_of_a_part_trade_nets_on_a_board_with_more_tracks_than_pads(lib):
+    """What follows a pad is asked of tracks and vias too, by their own numbers."""
+    more = [seg(f'x{i}', '/DIV', (19, 10 + i), (19, 11 + i)) for i in range(12)]
+    board = Board(lib, BOARD.replace('(gr_text', '\n'.join([*more, '(gr_text']), 1))
+    delta = board.sync(schematic({**NETS, 'J1': ('/DIV', '/VIN')}))
+    assert {p for n in delta.nets for p in n.pads} == {'J1.1', 'J1.2'}
+    assert board.changed == {'j1': ['pad j1p1', 'pad j1p2']}          # no copper is guessed at
+    assert {s.pad for s in board.left.shorts} == {'J1.1', 'J1.2'}
+
+
 def test_a_split_net_is_a_short_to_repair(board):
     delta = board.sync(schematic({**NETS, 'J1': ('/VIN', '/SENSE')}))
     assert [n.model_dump() for n in delta.nets] == [dict(
