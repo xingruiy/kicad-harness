@@ -1,5 +1,7 @@
 # kicad-harness
 
+English | [简体中文](README.zh-CN.md)
+
 kicad-harness lets coding agents such as Claude Code and Codex design, change and review KiCad 11
 boards. It is a Python library, a command-line tool called `kh`, and a set of design rules that the
 agent's work is checked against.
