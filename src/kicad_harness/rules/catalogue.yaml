@@ -692,7 +692,9 @@
   stage: fab
   title: Manufacturing files from a clean board, made by kicad-harness
   rule: >-
-    Review disabled checks and exclusions. Refill zones and check DRC and schematic parity.  Make the
+    Ask which exports and assembly house the user needs. For hand soldering or no
+    preference use the default assembly columns and vendor-neutral filenames. Keep
+    production files out of version control. Review disabled checks and exclusions. Refill zones and check DRC and schematic parity.  Make the
     Gerbers, drill files, BOM and placement file with `kh pcb fab`, again after every
     board or assembly change. Verify the ZIP, manifest and required uploads. Each assembled part carries the house's part number (fab.part_field);
     non-parts (wire pads, test points, holes, fiducials) and fab.exclude stay out.

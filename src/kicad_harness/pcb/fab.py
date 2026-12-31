@@ -141,7 +141,8 @@ def annotated(ref):
     return bool(ref) and not ref.endswith('?')
 
 
-def check_parts(parts, exclude=(), part_field='LCSC', house='jlcpcb', problems=None):
+def check_parts(parts, exclude=(), part_field='LCSC', house='jlcpcb', problems=None, *,
+                hand_solder=False):
     """(placed, left [(ref, why)], findings [(severity, message, where)]): the parts the
     house places, the rest, and what is wrong with them.  Errors are what makes the
     assembly order fail: an unannotated or duplicate reference, a missing part number or
@@ -178,9 +179,10 @@ def check_parts(parts, exclude=(), part_field='LCSC', house='jlcpcb', problems=N
     num = {id(p): p['fields'].get(part_field, '').strip() for p in placed}
     missing = [p for p in placed if not num[id(p)]]
     if missing:
-        out.append(('error', f'no {part_field} part number: '
+        level = 'warning' if hand_solder else 'error'
+        out.append((level, f'no {part_field} part number: '
                     f'{", ".join(p["ref"] for p in missing)}', ''))
-        problems += [problem(p, 'error', f'no {part_field} part number') for p in missing]
+        problems += [problem(p, level, f'no {part_field} part number') for p in missing]
     bad = [p for p in placed if num[id(p)] and not house.part_ok(num[id(p)])]
     if bad:
         what = house.part_number_name or f'{house.name} part numbers'
@@ -487,7 +489,9 @@ class FabResult:
         lines += [f'  wrote {os.path.relpath(f):{width}s}  {purpose(f)[1]}'.rstrip()
                   for f in top]
         if self.placed or self.left_out:
-            lines.append(f'  {len(self.placed)} parts placed by the house')
+            manual = self.order.get('hand_solder')
+            target = 'for hand soldering' if manual else 'placed by the house'
+            lines.append(f'  {len(self.placed)} parts {target}')
         if self.left_out:
             lines.append('  left out: ' + ', '.join(f'{r} ({w})' for r, w in self.left_out))
         rank = dict(error=0, warning=1)
@@ -525,6 +529,8 @@ def order_settings(house, assembly, part_field, exclude, rotation_field, sides, 
 
 def order_errors(record, expected):
     """Compare a stored manifest with the effective settings of this order."""
+    if record.get('hand_solder') and 'hand_solder' not in expected:
+        expected = dict(expected, hand_solder=False)
     return [f'manifest differs from order setting {key}: regenerate the package'
             for key, value in expected.items() if key not in record or record[key] != value]
 
@@ -560,7 +566,7 @@ def reference_errors(root, stem, house, part_field, expected):
 
 def make(pcb, outdir, house='jlcpcb', assembly=True, part_field='LCSC', exclude=(),
          rotation_field='Rotation Offset', preview=True, width=2200, sides='both',
-         rating_field='Rating', force=False, name=None):
+         rating_field='Rating', force=False, name=None, hand_solder=False):
     """Everything the house needs, into outdir:
       gerbers/                  Gerbers and drill files (gerbers())
       <board>-gerbers.zip       the same files, to upload
@@ -587,7 +593,7 @@ def make(pcb, outdir, house='jlcpcb', assembly=True, part_field='LCSC', exclude=
                   for w in (back_side_use(pcb, t) if sides == 'top' else ())]
     if assembly:
         placed, r.left_out, found = check_parts(board_parts(pcb, t), exclude, part_field,
-                                                house, r.problems)
+                                                house, r.problems, hand_solder=hand_solder)
         r.placed = [p['ref'] for p in placed]
         rows, bad = cpl_rows(placed, positions(pcb), rotation_field, r.problems)
         r.findings += found + bad
@@ -621,6 +627,8 @@ def make(pcb, outdir, house='jlcpcb', assembly=True, part_field='LCSC', exclude=
             r.files.append(png)
     settings = order_settings(house, assembly, part_field, exclude, rotation_field,
                               sides, rating_field)
+    if hand_solder:
+        settings['hand_solder'] = True
     r.order = settings
     r.files.append(manifest(pcb, outdir, r.files, name=stem, **settings))
     return r

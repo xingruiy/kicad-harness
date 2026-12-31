@@ -432,3 +432,35 @@ def test_effective_order_settings_and_custom_columns(tmp_path):
     cpl.write_text('Part\nR1\nR1\n')
     errors = fab.reference_errors(tmp_path, 'test', house, 'LCSC', ['R1', 'R2'])
     assert len(errors) == 1 and 'R2' in errors[0] and 'duplicates 1' in errors[0]
+
+
+def test_fab_choices(monkeypatch):
+    from argparse import Namespace
+
+    from kicad_harness.cli import fab_choices
+    from kicad_harness.project import Fab
+
+    args = Namespace(json=False, verify=False, non_interactive=False, files=None,
+                     no_assembly=False, no_preview=False, house=None)
+    monkeypatch.setattr('sys.stdin.isatty', lambda: True)
+    monkeypatch.setattr('sys.stdout.isatty', lambda: True)
+    answers = iter(['order', 'generic', 'boards', '', ''])
+    monkeypatch.setattr('builtins.input', lambda prompt: next(answers))
+    house, assembly, preview, manual = fab_choices(args, Fab())
+    assert (house.name, assembly, preview, manual) == ('generic', True, False, False)
+    assert fab_choices(args, Fab())[1:] == (False, False, False)
+    assert fab_choices(args, Fab()) == (Fab().profile(), True, True, True)
+    args.json = True
+    assert fab_choices(args, Fab(house='generic'))[0].name == 'generic'
+    args.house = 'hand-solder'
+    result = fab_choices(args, Fab(assembly=False, house='generic'))
+    assert result == (Fab().profile(), True, True, True)
+
+
+def test_hand_solder_numbers(tmp_path):
+    parts = fab.board_parts(demo_board(tmp_path))
+    for part in parts:
+        part['fields'].pop('LCSC', None)
+    _, _, findings = fab.check_parts(parts, hand_solder=True)
+    assert any(level == 'warning' and 'no LCSC' in msg for level, msg, _ in findings)
+    assert fab.order_errors({'hand_solder': True}, {})

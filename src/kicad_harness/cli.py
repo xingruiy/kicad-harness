@@ -599,6 +599,39 @@ def pcb_power(args):
     return 1 if any(r['problems'] for r in rows) else 0
 
 
+def fab_choices(args, config):
+    """Ask only in an interactive export. Explicit options also work in scripts."""
+    from .houses import house_names
+
+    interactive = (not args.json and not args.verify and not args.non_interactive
+                   and sys.stdin.isatty() and sys.stdout.isatty())
+
+    def ask(prompt, default):
+        try:
+            return input(f'{prompt} [{default}] ').strip() or default
+        except EOFError:
+            return default
+
+    files = args.files
+    if interactive and not files and not args.no_assembly and not args.no_preview:
+        files = ask('Files (all = Gerbers/drill + BOM/CPL + previews, order = no previews, '
+                    'boards = Gerbers/drill only)', 'all' if config.assembly else 'boards')
+    if files and files not in ('all', 'order', 'boards'):
+        raise ValueError('choose all, order or boards')
+    default_csv = config.assembly or args.house == 'hand-solder'
+    assembly = (files != 'boards' if files else default_csv) and not args.no_assembly
+    preview = files not in ('order', 'boards') and not args.no_preview
+    choice = args.house
+    default = config.house if 'house' in config.model_fields_set else 'hand-solder'
+    if interactive and assembly and not choice:
+        names = ', '.join(house_names(config.houses))
+        choice = ask(f'Assembly format ({names}, hand-solder = JLCPCB columns)', default)
+    choice = choice or default
+    manual = assembly and choice == 'hand-solder'
+    house = config.profile('jlcpcb' if choice == 'hand-solder' else choice)
+    return house, assembly, preview, manual
+
+
 def cmd_pcb(args):
     if args.sub == 'sync':
         from .pcb.sync import PROGRAM
@@ -740,18 +773,19 @@ def cmd_pcb(args):
             pcb = p.board
         f = p.config.fab
         try:
-            house = f.profile(args.house)
+            house, assembly, preview, manual = fab_choices(args, f)
         except ValueError as e:
             return fail(args, e, 2)
         out = os.path.abspath(args.out) if args.out else p.path(f.output)
-        kw = dict(house=house, assembly=f.assembly and not args.no_assembly,
-                  part_field=f.part_field, exclude=tuple(f.exclude) + tuple(args.exclude or ()),
+        kw = dict(house=house, assembly=assembly, hand_solder=manual,
+                  part_field='LCSC' if manual else f.part_field,
+                  exclude=tuple(f.exclude) + tuple(args.exclude or ()),
                   rotation_field=f.rotation_field, sides=f.sides,
                   rating_field=p.config.bom.rating_field, name=args.name or f.name)
         if args.verify:
             r = fab.verify(pcb, out, **kw)
         else:
-            r = fab.make(pcb, out, preview=not args.no_preview, force=args.force, **kw)
+            r = fab.make(pcb, out, preview=preview, force=args.force, **kw)
         emit(args, r.as_dict(),
              r.text(color=sys.stdout.isatty() and not os.environ.get('NO_COLOR')))
         return 0 if r.ok else 1
@@ -1140,8 +1174,11 @@ def parser():
     s.add_argument('project', nargs='?', default='.',
                    help='folder (with kicad-harness.toml), .kicad_pro, or the .kicad_pcb to use')
     s.add_argument('-o', '--out', help='output folder (default: fab.output)')
-    s.add_argument('--house', help='house profile: jlcpcb, generic or one of fab.houses '
-                   '(default: fab.house)')
+    s.add_argument('--files', choices=('all', 'order', 'boards'),
+                   help='all includes previews, order skips previews, boards skips assembly too')
+    s.add_argument('--non-interactive', action='store_true', help='use defaults without prompts')
+    s.add_argument('--house', help='jlcpcb, generic, a project profile or hand-solder '
+                   '(JLCPCB format with optional LCSC numbers, default unless configured)')
     s.add_argument('--no-assembly', action='store_true', help='bare boards: no BOM / '
                    'placement file, no part number check')
     s.add_argument('--exclude', nargs='+', metavar='REF', help='more refs the house does not '

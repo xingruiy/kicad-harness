@@ -320,7 +320,7 @@ def test_fab(demo, capsys):
     assert generate(['place', demo / 'gen' / 'placement.yaml']) == 0
     p = load(str(demo))
     os.replace(json.loads(capsys.readouterr().out)['output'], p.board)
-    assert main(['pcb', 'fab', str(demo), '--exclude', 'J1', '--json']) == 1
+    assert main(['pcb', 'fab', str(demo), '--house', 'jlcpcb', '--exclude', 'J1', '--json']) == 1
     res = json.loads(capsys.readouterr().out)
     assert res['placed'] == ['C1', 'C2', 'R1', 'R2', 'U1']
     assert res['left_out'] == [dict(ref='J1', why='fab.exclude')]
@@ -328,7 +328,8 @@ def test_fab(demo, capsys):
     assert res['stopped'] and res['files'] == [] and len(res['problems']) == 5
     fab_dir = demo / 'fab'
     assert not (fab_dir / 'gerbers').exists()           # the order would fail: nothing made
-    assert main(['pcb', 'fab', str(demo), '--exclude', 'J1', '--force', '--json']) == 1
+    assert main(['pcb', 'fab', str(demo), '--house', 'jlcpcb', '--exclude', 'J1',
+                 '--force', '--json']) == 1
     assert not json.loads(capsys.readouterr().out)['stopped']
     names = sorted(os.listdir(fab_dir / 'gerbers'))
     assert 'demo-F_Cu.gtl' in names and 'demo-Edge_Cuts.gm1' in names and \
@@ -344,7 +345,7 @@ def test_fab(demo, capsys):
     rep = rules.check(str(demo), 'fab')
     assert any(f.rule == 'M1' and 'another version of the board' in f.message
                for f in rep.findings), rep.text()
-    assert main(['pcb', 'fab', str(demo), '--json']) == 0
+    assert main(['pcb', 'fab', str(demo), '--house', 'jlcpcb', '--json']) == 0
     res = json.loads(capsys.readouterr().out)
     assert {os.path.basename(f) for f in res['files']} >= {
         'demo-gerbers.zip', 'demo-bom.csv', 'demo-cpl.csv', 'demo-top.png', 'demo-bottom.png'}

@@ -159,6 +159,14 @@ folder outside the project.
   gate. Show the decisions made with the user (house, layers, copper weight, net classes
   and their currents: R0), then one report entry per step: the nets routed
   (`kh pcb nets`), the checks, each switch node's area and each rail's drop.
+- **Fabrication choices.** Before exporting, ask once which files are needed (Gerbers
+  and drill, assembly BOM and CPL, previews) and which house will assemble the board.
+  Offer JLCPCB, generic, configured profiles and hand soldering. Honor any choices already
+  given. For no preference or hand soldering use `kh pcb fab --house hand-solder`
+  with JLCPCB columns and filenames based on the board or revision, without a vendor tag.
+  Use `--files all`, `order` (skip previews) or `boards` (Gerbers and drill only).
+  For a different house confirm its upload columns, units, side names and rotations
+  before using a custom profile. Keep production exports local and out of Git.
 - **Fab.** Both Gerber pictures, the parts left out and why, and the upload fields (M2).
 
 At the end of each stage, report the `kh check` summary, what you confirmed and how, the
